@@ -186,6 +186,7 @@
   },
   "ui": {
     "animation_foreground_y_offset_px": -100,
+    "live2d_enabled": true,
     "fullscreen_exit_shortcuts": [
       "ESC",
       "F11"

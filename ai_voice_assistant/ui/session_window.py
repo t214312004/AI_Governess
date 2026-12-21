@@ -4,6 +4,7 @@ The base constructor installs the real callbacks, polling and Windows guards.
 Only layout and startup-fixed interaction policies are replaced here.
 """
 from collections import deque
+from dataclasses import replace
 import ctypes
 import math
 from pathlib import Path
@@ -21,6 +22,7 @@ from ui.session_theme import (SessionIconButton as IconButton, SURFACE as PANEL,
     PRIMARY as GREEN, MUTED, GOLD, BLUE_SOFT, BLUE_LINE, WARM_SOFT,
     label, button, set_phase_style)
 from ui.session_layout import build_session_layout
+from ui.live2d_controller import session_animator, Live2DController
 from ui.embedded_html import NativeHtmlRenderer
 from ui.markdown_host import OwnedMarkdownRenderer
 from ui.fullscreen_host import FullscreenHost
@@ -77,6 +79,9 @@ class VoiceAssistantUI(AssistantWindow):
             self.settings['interaction']['voice_input'], self.settings['interaction']['voice_output'],
             self.settings['whiteboard']['html_daily_minutes'], self.settings['ui']['chat_font_size'],
             fast_mode=selected.get('fast_mode') is True)
+        reason = getattr(assistant, 'voice_input_unavailable_reason', None)
+        if isinstance(reason, str) and reason:
+            self.session = replace(self.session, voice_input=False)
         self.manual_mute = not self.session.voice_input
         self.speaker_muted = not self.session.voice_output
         self.pending = deque()
@@ -93,6 +98,8 @@ class VoiceAssistantUI(AssistantWindow):
         self.budget = None
         super().__init__(assistant)
         self.title('愛管家')
+        if isinstance(reason, str) and reason:
+            self.notify(reason)
         self._tick_job = self.after(250, self.tick)
 
     def _setup_ui(self):
@@ -110,6 +117,7 @@ class VoiceAssistantUI(AssistantWindow):
         self.html_whiteboard_renderer.stop()
         manager = getattr(self.assistant, 'whiteboard_manager', None)
         state_dir = manager.state_dir if manager else Path(self.assistant.app_dir) / 'whiteboard_state'
+        self.animator = session_animator(self, state_dir)
         self.html_whiteboard_renderer = NativeHtmlRenderer(state_dir,
             duck_volume=self.settings['whiteboard']['html_audio_duck_volume'], ui_post=self._post_to_ui)
         if manager:
@@ -719,6 +727,8 @@ class VoiceAssistantUI(AssistantWindow):
         self.destroy()
 
     def destroy(self):
+        if isinstance(self.__dict__.get('animator'), Live2DController):
+            self.animator.destroy()
         if 'music_renderer' in self.__dict__:
             self.music_renderer.stop()
         if 'music_worker' in self.__dict__:

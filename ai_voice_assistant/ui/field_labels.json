@@ -99,6 +99,7 @@
   "fullscreen_enter_shortcuts": "進入全螢幕快捷鍵",
   "animation_interval_ms": "角色動畫間隔毫秒",
   "animation_foreground_y_offset_px": "角色垂直位移",
+  "live2d_enabled": "啟用 Live2D 角色",
   "html_audio_duck_volume": "朗讀時 HTML 音效音量",
   "allow_markdown_links": "允許 Markdown 連結",
   "allow_markdown_images": "允許 Markdown 圖片",

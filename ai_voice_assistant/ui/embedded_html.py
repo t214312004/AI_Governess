@@ -8,6 +8,8 @@ from ui.html_whiteboard import HtmlWhiteboardRenderer, _WhiteboardRequestHandler
 from ui.windows_job import WindowsJob
 from ui.fullscreen_host import Bounds
 
+SWP_NOZORDER, SWP_NOACTIVATE = 0x0004, 0x0010
+
 
 class AssetHandler(_WhiteboardRequestHandler):
     def do_POST(self):

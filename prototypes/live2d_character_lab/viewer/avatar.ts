@@ -1,3 +1,4 @@
+import {PoseBlend} from './pose-blend';
 import { CubismFramework, Option, LogLevel } from '@cubism/live2dcubismframework';
 import { CubismUserModel } from '@cubism/model/cubismusermodel';
 import { CubismMatrix44 } from '@cubism/math/cubismmatrix44';
@@ -11,8 +12,12 @@ export class Avatar extends CubismUserModel {
   ids = new Map<string, any>();
   textures: WebGLTexture[] = [];
   static loads = 0;
+  private gl!:WebGLRenderingContext;
+  private poseBlend?:PoseBlend;
+  private restoreDrawables?: () => void;
   static async open(url: string, gl: WebGLRenderingContext, canvas: HTMLCanvasElement) {
     const avatar = new Avatar();
+    avatar.gl=gl;
     try {
       const info = await (await checked(url)).json();
       const base = new URL('.', new URL(url, location.href));
@@ -93,6 +98,8 @@ export class Avatar extends CubismUserModel {
     return { count: closed.length / 2, maxDelta: Math.max(...closed.map((x, i) => Math.abs(x - open[i]))) };
   }
   frame(dt: number, time: number, controls: any, mouth: number, canvas: HTMLCanvasElement) {
+    this.restoreDrawables?.();
+    this.restoreDrawables = undefined;
     this.set('ParamAngleX', controls.angle + Math.sin(time * 0.7) * 1.5);
     this.set('ParamAngleY', Math.sin(time * 0.5));
     this.set('ParamAngleZ', controls.tilt);
@@ -108,6 +115,8 @@ export class Avatar extends CubismUserModel {
     this.set('ParamMouthOpenY', mouth);
     for (const [id,value] of Object.entries(controls.parameters ?? {})) this.set(id, Number(value));
     this.getModel().update();
+    const restore = controls.editDrawables?.();
+    this.restoreDrawables = restore;
     // Authoring inspection only: isolate original hand meshes without moving them.
     // Restore Core's values after rendering so normal playback remains unaffected.
     const drawables=this.getModel().getModel().drawables;
@@ -121,10 +130,20 @@ export class Avatar extends CubismUserModel {
     const renderer = this.getRenderer();
     renderer.setMvpMatrix(matrix);
     renderer.setRenderState(null, [0, 0, canvas.width, canvas.height]);
-    renderer.drawModel('/generated/shaders/');
+    const draw=()=>renderer.drawModel('/generated/shaders/');
+    if(restore?.handChange && !controls.inspectDrawable){
+      const {weight,drawPose,drawLayer,registration}=restore.handChange;
+      if(weight<=0 || weight>=1)drawPose(weight>=1,draw);
+      else{
+        this.poseBlend??=new PoseBlend(this.gl);
+        this.poseBlend.render(weight,incoming=>drawPose(incoming,draw),registration,matrix.getArray(),layer=>drawLayer(layer,draw));
+      }
+    }else draw();
     if(savedOpacity) drawables.opacities.set(savedOpacity);
   }
   dispose(gl: WebGLRenderingContext) {
+    this.restoreDrawables?.();
+    this.poseBlend?.dispose();
     this.release();
     for (const texture of this.textures) gl.deleteTexture(texture);
     this.textures = [];

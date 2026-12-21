@@ -21,7 +21,6 @@ from core.audio_player import AudioPlayer, PlaybackProgressSnapshot
 from core.heartbeat import HeartbeatScheduler
 from core.schedule_poller import SchedulePoller
 from core.presence_tracker import PresenceTracker
-from core.speaker_recognizer import SpeakerRecognizer
 from core.schedule_manager import ScheduleManager
 from core.whiteboard_manager import (
     DEFAULT_MAX_HTML_BYTES,
@@ -41,7 +40,6 @@ from core.transcriber import (
     NOISY_TRANSCRIPT_PLACEHOLDER,
     NOISY_TRANSCRIPT_SYSTEM_HINT,
 )
-from core.vad import VoiceActivityDetector
 from core.wake_word import WakeWordDetector
 from core.whisper_audio_archive import WhisperAudioArchive
 from core.sentence_builder import SentenceBuilder
@@ -59,6 +57,7 @@ from llm.client_factory import create_llm_client
 from llm.semantic_chunker import SemanticChunker
 from tts.factory import create_tts_engine
 from utils.logger import get_logger, log_event, log_llm_io
+from utils.startup_diagnostics import is_windows_app_control_block
 from utils.value_parsing import parse_bool
 from config import config
 
@@ -227,10 +226,24 @@ class _TurnProgress:
                 pass
 
 
+# Keep the Torch-dependent imports out of text-only startup.
+def VoiceActivityDetector(**options):
+    from core.vad import VoiceActivityDetector as Detector
+
+    return Detector(**options)
+
+
+def SpeakerRecognizer(**options):
+    from core.speaker_recognizer import SpeakerRecognizer as Recognizer
+
+    return Recognizer(**options)
+
+
 class VoiceAssistant:
     def __init__(self):
         self.app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.voice_input_enabled = config.get('interaction', 'voice_input', default=True)
+        self.voice_input_unavailable_reason: str | None = None
         self.voice_output_enabled = config.get('interaction', 'voice_output', default=True)
         self.output_muted = not self.voice_output_enabled
         self._output_mute_epoch = 0
@@ -260,12 +273,19 @@ class VoiceAssistant:
             max_queue_chunks=self.runtime_selection.settings.playback_queue_chunks,
         )
 
-        self.vad = VoiceActivityDetector(
-            threshold=config.get("vad", "threshold"),
-            sampling_rate=config.get("audio", "input_sample_rate"),
-            min_silence_duration_ms=config.get("vad", "min_silence_duration_ms"),
-            speech_pad_ms=config.get("vad", "speech_pad_ms", default=30),
-        ) if self.voice_input_enabled else None
+        self.vad = None
+        if self.voice_input_enabled:
+            try:
+                self.vad = VoiceActivityDetector(
+                    threshold=config.get("vad", "threshold"),
+                    sampling_rate=config.get("audio", "input_sample_rate"),
+                    min_silence_duration_ms=config.get("vad", "min_silence_duration_ms"),
+                    speech_pad_ms=config.get("vad", "speech_pad_ms", default=30),
+                )
+            except (ImportError, OSError, RuntimeError) as exc:
+                if not is_windows_app_control_block(exc):
+                    raise
+                self._disable_blocked_voice_input()
 
         whisper_backend = self.backend_selection.stt
         groq_whisper_config = config.get("whisper", "groq", default={}) or {}
@@ -2735,9 +2755,11 @@ class VoiceAssistant:
         status("準備 TTS backend...")
         tts_warmup_future = self._submit_tts_warmup_if_needed() if getattr(self, 'voice_output_enabled', True) else None
 
-        status("載入 Whisper 語音辨識模型...")
         if getattr(self, 'voice_input_enabled', True):
+            status("載入 Whisper 語音辨識模型...")
             self._wait_for_transcriber_ready()
+        if getattr(self, 'voice_input_unavailable_reason', None):
+            status(self.voice_input_unavailable_reason)
 
         status("等待 LLM backend ready...")
         if hasattr(llm_ready_future, "result"):
@@ -2801,6 +2823,12 @@ class VoiceAssistant:
             warmup_seconds=response.get("warmup_seconds"),
         )
 
+    def _disable_blocked_voice_input(self):
+        self.voice_input_enabled = False
+        self.voice_paused = True
+        self.voice_input_unavailable_reason = "Windows 應用程式控制原則封鎖了語音辨識元件，本次改用文字輸入。"
+        logger.warning(self.voice_input_unavailable_reason)
+
     def _wait_for_transcriber_ready(self):
         wait_until_ready = getattr(self.transcriber, "wait_until_ready", None)
         if not callable(wait_until_ready):
@@ -2813,6 +2841,11 @@ class VoiceAssistant:
 
             load_error = getattr(self.transcriber, "load_error", None)
             if load_error is not None:
+                if is_windows_app_control_block(load_error):
+                    self._disable_blocked_voice_input()
+                    self.transcriber.close()
+                    self.transcriber = self.vad = self.wake_word = self.speaker_recognizer = None
+                    return
                 raise RuntimeError(f"Whisper model failed to load: {load_error}") from load_error
             if time.monotonic() >= deadline:
                 raise RuntimeError("Whisper model did not load before startup timeout.")

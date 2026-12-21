@@ -302,6 +302,7 @@
   "ui": {
     "animation_interval_ms": 500,
     "animation_foreground_y_offset_px": -100,
+    "live2d_enabled": true,
     "fullscreen_exit_shortcuts": [
       "ALT+F4"
     ],

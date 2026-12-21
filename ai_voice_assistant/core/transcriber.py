@@ -9,7 +9,6 @@ import time
 import unicodedata
 import wave
 from typing import TYPE_CHECKING
-from faster_whisper import WhisperModel
 import httpx
 from utils.logger import get_logger, log_event
 
@@ -194,17 +193,23 @@ def _sanitize_transcript_text(text: str, initial_prompt: str | None) -> str:
     return text
 
 
-# On Windows, add the venv/Lib/site-packages/nvidia/*/bin to PATH to find CUDA DLLs
-if sys.platform == "win32":
-    venv_base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    site_packages = os.path.join(venv_base, "venv", "Lib", "site-packages")
-    if os.path.exists(site_packages):
-        for root, dirs, files in os.walk(site_packages):
-            if "bin" in dirs and "nvidia" in root:
-                bin_path = os.path.join(root, "bin")
-                if bin_path not in os.environ["PATH"]:
-                    logger.debug(f"Adding CUDA DLL path: {bin_path}")
-                    os.environ["PATH"] = bin_path + os.pathsep + os.environ["PATH"]
+def WhisperModel(model_size, **options):
+    """Load the optional native extension only for local speech recognition."""
+    from faster_whisper import WhisperModel as Model
+
+    # On Windows, add the venv/Lib/site-packages/nvidia/*/bin to PATH to find CUDA DLLs
+    if sys.platform == "win32":
+        venv_base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        site_packages = os.path.join(venv_base, "venv", "Lib", "site-packages")
+        if os.path.exists(site_packages):
+            for root, dirs, files in os.walk(site_packages):
+                if "bin" in dirs and "nvidia" in root:
+                    bin_path = os.path.join(root, "bin")
+                    if bin_path not in os.environ["PATH"]:
+                        logger.debug(f"Adding CUDA DLL path: {bin_path}")
+                        os.environ["PATH"] = bin_path + os.pathsep + os.environ["PATH"]
+    return Model(model_size, **options)
+
 
 class Transcriber:
     def __init__(

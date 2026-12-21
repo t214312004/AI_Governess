@@ -56,6 +56,11 @@ token.json
 !/ai_voice_assistant/models/README.md
 
 # Generated or experimental visual assets
+/ai_voice_assistant/assets/live2d/
+/ai_voice_assistant/assets/.live2d-build-*/
+/prototypes/live2d_character_lab/reports/**/*.zip
+/prototypes/live2d_character_lab/reports/**/Sophia.html
+/prototypes/live2d_character_lab/reports/v2-r25/session*/
 /ai_voice_assistant/assets/states/_diagnostics/
 /ai_voice_assistant/assets/states/generated_sources/
 /ai_voice_assistant/assets/states/layers_v*_preview/

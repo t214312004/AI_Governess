@@ -1,3 +1,4 @@
+from collections import deque
 from dataclasses import dataclass, replace
 import queue
 import threading
@@ -94,8 +95,39 @@ class AudioPlayer:
         self._last_progress_snapshot: PlaybackProgressSnapshot | None = None
         self._playback_deadline = 0.0
         self._status_events = queue.SimpleQueue()
+        self._output_levels = None
+        self.prefer_low_latency = False
+
+    def enable_output_levels(self, enabled: bool):
+        """Opt in to a short history of scalar levels, never PCM or text."""
+        self._output_levels = deque(maxlen=128) if enabled else None
+
+    def output_level(self, *, display_latency: float = 0.0) -> tuple[float, str]:
+        """Read the level due when a frame reaches the display.
+
+        Only compensate time already buffered by the output device. For a
+        missing DAC clock or a low-latency sink this falls back to current PCM.
+        """
+        generation, mute = self._response_generation, self._mute_epoch
+        epoch = f"{generation}:{mute}"
+        levels = self._output_levels
+        if levels and not self.muted and not self.interrupt_flag:
+            now = time.monotonic()
+            for start, end, gen, version, rms, buffered in reversed(levels.copy()):
+                when = now + min(display_latency, buffered)
+                if gen == generation and version == mute and start <= when < end:
+                    return rms, epoch
+        return 0.0, epoch
 
     def _output_callback(self, outdata: np.ndarray, frames: int, time_info, status: sd.CallbackFlags):
+        levels = self._output_levels
+        # The UI leaves SPEAKING when is_playing becomes false. Keep that
+        # deadline and the lips on the same clock, even with a deep device queue.
+        dac_time = None
+        if time_info is not None:
+            delay = getattr(time_info, 'outputBufferDacTime', 0.0) - getattr(time_info, 'currentTime', 0.0)
+            if 0 < delay < float('inf'):
+                dac_time = time.monotonic() + delay
         mute_epoch = self._mute_epoch
         callback_generation = self.response_generation
         if status:
@@ -216,12 +248,26 @@ class AudioPlayer:
         if copied_audio_samples > 0:
             with self._tracking_lock:
                 callback_time = time.monotonic()
+                if dac_time is None:
+                    dac_time = callback_time
                 if self._first_nonzero_pcm_at is None and np.any(outdata):
                     self._first_nonzero_pcm_at = callback_time
                 self._playback_deadline = max(
                     self._playback_deadline,
-                    callback_time + (copied_audio_samples / max(float(self.sample_rate), 1.0)),
+                    dac_time + (copied_audio_samples / max(float(self.sample_rate), 1.0)),
                 )
+            if levels is not None:
+                # Measure only the final int16 output, after all cancellation checks.
+                # Cast before squaring. No UI, I/O or consumer lock in PortAudio.
+                step = max(1, self.sample_rate // 50)
+                buffered = max(0.0, dac_time - callback_time)
+                samples = outdata[:, 0].astype(np.float32)
+                for start in range(0, frames, step):
+                    block = samples[start:start + step]
+                    rms = (float(block @ block) / len(block)) ** .5 / 32768
+                    levels.append((dac_time + start / self.sample_rate,
+                                   dac_time + (start + len(block)) / self.sample_rate,
+                                   callback_generation, mute_epoch, rms, buffered))
 
     @property
     def is_playing(self) -> bool:
@@ -247,21 +293,20 @@ class AudioPlayer:
             def finished_callback():
                 self._on_stream_finished(stream_holder.get("stream"))
 
-            try:
-                new_stream = sd.OutputStream(
-                    **({'device': self.device} if self.device is not None else {}),
-                    samplerate=self.sample_rate,
-                    channels=self.channels,
-                    dtype="int16",
-                    blocksize=self.blocksize,
-                    callback=self._output_callback,
-                    finished_callback=finished_callback,
-                )
-                stream_holder["stream"] = new_stream
-                self.stream = new_stream
-            except Exception:
-                self.stream = None
-                raise
+            options = dict(samplerate=self.sample_rate, channels=self.channels, dtype="int16",
+                           blocksize=self.blocksize, callback=self._output_callback,
+                           finished_callback=finished_callback)
+            if self.device is not None:
+                options["device"] = self.device
+            if self.prefer_low_latency:
+                try:
+                    new_stream = sd.OutputStream(**options, latency="low")
+                except sd.PortAudioError:
+                    logger.warning("Device refused low latency, retrying with its default buffer.")
+            if new_stream is None:
+                new_stream = sd.OutputStream(**options)
+            stream_holder["stream"] = new_stream
+            self.stream = new_stream
 
         try:
             self.interrupt_flag = False
@@ -317,6 +362,8 @@ class AudioPlayer:
             logger.info("Stopped audio player.")
         self._close_finished_streams()
         self._reset_progress_tracking()
+        if self._output_levels is not None:
+            self._output_levels.clear()
 
     @property
     def response_generation(self) -> int:

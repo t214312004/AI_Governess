@@ -1,0 +1,12 @@
+/local-review/
+/node_modules/
+# Only the six Sophia inputs used by stage 4 belong in the source checkout.
+/character/*
+!/character/original.moc3
+!/character/pose-presets.json
+!/character/clasp-ink-flow.json
+!/character/original.4096/
+/character/original.4096/*
+!/character/original.4096/sleeve-light.png
+!/character/original.4096/texture_01.png
+!/character/original.4096/texture_02.png

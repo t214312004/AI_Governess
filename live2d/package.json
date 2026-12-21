@@ -1,0 +1,7 @@
+{
+  "name": "governess-stage4-local-builder",
+  "version": "25.4.0",
+  "private": true,
+  "engines": { "node": "24.14.0", "npm": "11.21.2" },
+  "devDependencies": { "vite": "8.3.8" }
+}

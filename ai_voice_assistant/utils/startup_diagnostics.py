@@ -6,6 +6,20 @@ import re
 APP_DIR = Path(__file__).resolve().parents[1]
 
 
+def is_windows_app_control_block(error: Exception) -> bool:
+    """Native imports can report policy failures as localized text without winerror."""
+    if getattr(error, 'winerror', None) in (1260, 4551):
+        return True
+    if not isinstance(error, (ImportError, OSError, RuntimeError)):
+        return False
+    message = str(error).casefold()
+    return any(term in message for term in (
+        'application control policy', 'blocked by group policy',
+        '應用程式控制原則', '应用程序控制策略',
+        '由群組原則封鎖', '被组策略阻止',
+    ))
+
+
 def app_path(value):
     path = Path(value)
     return path if path.is_absolute() else APP_DIR / path
