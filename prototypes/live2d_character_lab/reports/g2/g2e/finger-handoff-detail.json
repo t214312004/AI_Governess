@@ -1,0 +1,267 @@
+{
+  "before": {
+    "samples": [
+      {
+        "arm": 0,
+        "side": 0,
+        "phase": 0.215,
+        "meanInkPixels": 3.6653066455857704,
+        "silhouetteMismatch": 0.15069593147751606
+      },
+      {
+        "arm": 0,
+        "side": 1,
+        "phase": 0.215,
+        "meanInkPixels": 3.557895768321866,
+        "silhouetteMismatch": 0.14911463187325255
+      },
+      {
+        "arm": 0,
+        "side": 0,
+        "phase": 0.218,
+        "meanInkPixels": 3.5708259063362062,
+        "silhouetteMismatch": 0.15931972789115648
+      },
+      {
+        "arm": 0,
+        "side": 1,
+        "phase": 0.218,
+        "meanInkPixels": 3.6069466980405984,
+        "silhouetteMismatch": 0.1574749932414166
+      },
+      {
+        "arm": 0,
+        "side": 0,
+        "phase": 0.221,
+        "meanInkPixels": 3.654171250339984,
+        "silhouetteMismatch": 0.16885268535137374
+      },
+      {
+        "arm": 0,
+        "side": 1,
+        "phase": 0.221,
+        "meanInkPixels": 3.610451748698014,
+        "silhouetteMismatch": 0.1689522764673615
+      },
+      {
+        "arm": 0,
+        "side": 0,
+        "phase": 0.224,
+        "meanInkPixels": 3.7137914885684173,
+        "silhouetteMismatch": 0.17870669098050218
+      },
+      {
+        "arm": 0,
+        "side": 1,
+        "phase": 0.224,
+        "meanInkPixels": 3.629942646828809,
+        "silhouetteMismatch": 0.17734745054332685
+      },
+      {
+        "arm": 1,
+        "side": 0,
+        "phase": 0.746,
+        "meanInkPixels": 4.4888726055237855,
+        "silhouetteMismatch": 0.39239482200647247
+      },
+      {
+        "arm": 1,
+        "side": 1,
+        "phase": 0.746,
+        "meanInkPixels": 4.484352256979128,
+        "silhouetteMismatch": 0.3956539565395654
+      },
+      {
+        "arm": 1,
+        "side": 0,
+        "phase": 0.749,
+        "meanInkPixels": 4.603560670167535,
+        "silhouetteMismatch": 0.40384615384615385
+      },
+      {
+        "arm": 1,
+        "side": 1,
+        "phase": 0.749,
+        "meanInkPixels": 4.724624244202802,
+        "silhouetteMismatch": 0.40963855421686746
+      },
+      {
+        "arm": 1,
+        "side": 0,
+        "phase": 0.752,
+        "meanInkPixels": 4.951726981353455,
+        "silhouetteMismatch": 0.41570247933884297
+      },
+      {
+        "arm": 1,
+        "side": 1,
+        "phase": 0.752,
+        "meanInkPixels": 5.013534068845444,
+        "silhouetteMismatch": 0.42176296921130324
+      },
+      {
+        "arm": 1,
+        "side": 0,
+        "phase": 0.755,
+        "meanInkPixels": 5.132786039800789,
+        "silhouetteMismatch": 0.4282147315855181
+      },
+      {
+        "arm": 1,
+        "side": 1,
+        "phase": 0.755,
+        "meanInkPixels": 5.106959404542304,
+        "silhouetteMismatch": 0.4316057774001699
+      }
+    ],
+    "foldedFrames": 2,
+    "poseBlendChecks": []
+  },
+  "after": {
+    "samples": [
+      {
+        "arm": 0,
+        "side": 0,
+        "phase": 0.215,
+        "meanInkPixels": 16.647914759698157,
+        "silhouetteMismatch": 0.5722014148980441
+      },
+      {
+        "arm": 0,
+        "side": 1,
+        "phase": 0.215,
+        "meanInkPixels": 16.682970991450077,
+        "silhouetteMismatch": 0.5701156546881454
+      },
+      {
+        "arm": 0,
+        "side": 0,
+        "phase": 0.218,
+        "meanInkPixels": 16.542899439378647,
+        "silhouetteMismatch": 0.5712947543713572
+      },
+      {
+        "arm": 0,
+        "side": 1,
+        "phase": 0.218,
+        "meanInkPixels": 16.64187412231683,
+        "silhouetteMismatch": 0.5700413223140496
+      },
+      {
+        "arm": 0,
+        "side": 0,
+        "phase": 0.221,
+        "meanInkPixels": 16.665197646357537,
+        "silhouetteMismatch": 0.5718594009983361
+      },
+      {
+        "arm": 0,
+        "side": 1,
+        "phase": 0.221,
+        "meanInkPixels": 16.704194588258645,
+        "silhouetteMismatch": 0.5702641353693768
+      },
+      {
+        "arm": 0,
+        "side": 0,
+        "phase": 0.224,
+        "meanInkPixels": 16.70923683152216,
+        "silhouetteMismatch": 0.5721118852032858
+      },
+      {
+        "arm": 0,
+        "side": 1,
+        "phase": 0.224,
+        "meanInkPixels": 16.642325356788223,
+        "silhouetteMismatch": 0.570425444031392
+      },
+      {
+        "arm": 1,
+        "side": 0,
+        "phase": 0.746,
+        "meanInkPixels": 5.581530798563124,
+        "silhouetteMismatch": 0.40857392825896766
+      },
+      {
+        "arm": 1,
+        "side": 1,
+        "phase": 0.746,
+        "meanInkPixels": 5.594872649334735,
+        "silhouetteMismatch": 0.41108817457977
+      },
+      {
+        "arm": 1,
+        "side": 0,
+        "phase": 0.749,
+        "meanInkPixels": 5.704509999932385,
+        "silhouetteMismatch": 0.40794117647058825
+      },
+      {
+        "arm": 1,
+        "side": 1,
+        "phase": 0.749,
+        "meanInkPixels": 5.662070330725068,
+        "silhouetteMismatch": 0.41213202497769846
+      },
+      {
+        "arm": 1,
+        "side": 0,
+        "phase": 0.752,
+        "meanInkPixels": 5.727335525574029,
+        "silhouetteMismatch": 0.4083382613837966
+      },
+      {
+        "arm": 1,
+        "side": 1,
+        "phase": 0.752,
+        "meanInkPixels": 5.693010013508998,
+        "silhouetteMismatch": 0.4102795311091073
+      },
+      {
+        "arm": 1,
+        "side": 0,
+        "phase": 0.755,
+        "meanInkPixels": 5.735366601542988,
+        "silhouetteMismatch": 0.4091721262656343
+      },
+      {
+        "arm": 1,
+        "side": 1,
+        "phase": 0.755,
+        "meanInkPixels": 5.795041823556598,
+        "silhouetteMismatch": 0.413595166163142
+      }
+    ],
+    "foldedFrames": 0,
+    "poseBlendChecks": [
+      {
+        "side": 0,
+        "t": 0.222,
+        "maxChannelError": 1,
+        "changed": 11963,
+        "sharedAlphaLoss": 1
+      },
+      {
+        "side": 0,
+        "t": 0.754,
+        "maxChannelError": 1,
+        "changed": 8800,
+        "sharedAlphaLoss": 1
+      },
+      {
+        "side": 1,
+        "t": 0.222,
+        "maxChannelError": 1,
+        "changed": 11907,
+        "sharedAlphaLoss": 1
+      },
+      {
+        "side": 1,
+        "t": 0.754,
+        "maxChannelError": 1,
+        "changed": 8610,
+        "sharedAlphaLoss": 1
+      }
+    ]
+  }
+}

@@ -34,10 +34,12 @@ def settings(monkeypatch):
     data['whisper'].update(backend='local', local_profile='standard')
     monkeypatch.setattr(assistant.config, '_config', data)
     monkeypatch.setattr('utils.audio_devices.resolve_audio_device', MagicMock())
-    for name in ('AudioPlayer', 'AudioCapture', 'VoiceActivityDetector', 'WakeWordDetector',
-                 'SpeakerRecognizer', 'WhisperAudioArchive', 'ScheduleManager', 'WhiteboardManager',
+    for name in ('AudioPlayer', 'AudioCapture', 'WakeWordDetector',
+                 'WhisperAudioArchive', 'ScheduleManager', 'WhiteboardManager',
                  'create_llm_client', 'create_tts_engine'):
         monkeypatch.setattr(assistant, name, MagicMock())
+    for name in ('_create_voice_activity_detector', '_create_speaker_recognizer'):
+        monkeypatch.setattr(assistant.VoiceAssistant, name, MagicMock())
     return data
 
 
@@ -66,8 +68,8 @@ def test_text_session_skips_recognition(settings, monkeypatch):
     status = prepare_and_start(app, monkeypatch)
     assert not any('Whisper' in message for message in status)
     assert app.voice_input_unavailable_reason is None
-    for component in (assistant.VoiceActivityDetector, assistant.BackgroundTranscriber,
-                      assistant.WakeWordDetector, assistant.SpeakerRecognizer):
+    for component in (app._create_voice_activity_detector, assistant.BackgroundTranscriber,
+                      assistant.WakeWordDetector, app._create_speaker_recognizer):
         component.assert_not_called()
 
 
@@ -76,12 +78,12 @@ def test_blocked_voice_only_disables_input_for_current_session(settings, monkeyp
     if stage == 'vad':
         error = OSError('private details')
         error.winerror = 4551
-        assistant.VoiceActivityDetector.side_effect = error
+        assistant.VoiceAssistant._create_voice_activity_detector.side_effect = error
         monkeypatch.setattr(assistant, 'BackgroundTranscriber', MagicMock())
     else:
         # Use the real BackgroundTranscriber thread, including its error handoff.
         model = MagicMock(side_effect=ImportError('private details: 應用程式控制原則已封鎖這個檔案。'))
-        monkeypatch.setattr('core.transcriber.WhisperModel', model)
+        monkeypatch.setattr('core.transcriber._create_whisper_model', model)
     app = assistant.VoiceAssistant()
     worker = app.transcriber
     status = prepare_and_start(app, monkeypatch)
@@ -92,8 +94,7 @@ def test_blocked_voice_only_disables_input_for_current_session(settings, monkeyp
         assert worker._closed
     assert app.transcriber is app.vad is app.wake_word is app.speaker_recognizer is None
     assert settings['interaction']['voice_input'] is True
-    assert app.voice_input_unavailable_reason in status
-    assert '文字輸入' in app.voice_input_unavailable_reason
+    assert any(app.voice_input_unavailable_reason in message and '文字輸入' in message for message in status)
     assert 'private details' not in app.voice_input_unavailable_reason
 
 

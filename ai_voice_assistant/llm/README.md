@@ -48,6 +48,7 @@
 - 啟動後會先做 `initialize`、`initialized`、`account/read`
 - 若 `thread_id` 可恢復，會先嘗試 `thread/resume`，失敗再回退到 `thread/start`
 - 每次對話使用 `turn/start`
+- 回合中補充文字使用 `turn/steer`，以 `expectedTurnId` 指定目前回合
 - 預設使用 `danger-full-access` + `approval_policy=never`，不依賴 app-server 的互動式 approval request
 - 取消時會等 `turn/started` 後送 `turn/interrupt`，避免 `turn/start` response 與 started notification 之間的 race
 - active turn 尚未產生文字時會定期送 `STREAM_ACTIVITY_KEEPALIVE`
@@ -56,18 +57,19 @@
 
 ## `antigravity_acp_client.py`
 
-- backend key 保留 `antigravity_cli`；正式模型呼叫直接使用 Google 官方 `agy_acp_server.exe`，與同版本 `localharness_external.exe` 一起安裝。
-- 初始 UI 可查詢 model／effort、登入 personal Pro、安裝／更新官方 ACP。更新讀取官方 Registry 最新版本，驗證 ZIP hash、Google signatures 與雙 binary receipt 後才切換；平常啟動離線使用已啟用版本，已是最新版不重複下載。
+- backend key 為 `antigravity_cli`。模型查詢、登入與對話共用通過 Google 簽章驗證的 `agy acp --process-per-session`。
+- 內建 ACP 支援以同一 session 的追加 `session/prompt` 補充目前回合。等待相關請求結束後才關閉共用的輸出串流。
+- 初始 UI 可查詢 model 和 effort、登入 Google AI Pro，以及安裝或更新 Antigravity CLI。更新從官方 Registry 取得 Windows CLI，驗證 SHA256 和 Google Authenticode 簽章後才啟用。平常啟動可離線找到已啟用或本機已安裝的 CLI。
 - 直接繼承 `ACPStdioClient`，與 OpenCode／Grok 共用 process ownership、JSON-RPC、session、streaming、permissions 與取消。
-- 僅接受 `oauth-personal`；啟動與 session setup 驗證 Google AI Pro tier，身分或方案無法確認時拒絕推論。子程序不繼承 Google API／Cloud credentials 與 auth-routing overrides。
-- 模型與 effort 使用 session `configOptions`；舊 Gemini variant model 轉換為 family + effort，選項不可用時明示錯誤。預設 `mode=yolo`，每次建立／恢復 session 重新套用設定。
+- 共用 Antigravity CLI 的個人登入快取。初始 UI 的 OAuth 登入指定 `oauth-personal`，每次建立或恢復 session 都驗證 Google AI Pro tier。子程序會移除 Google API、Cloud 認證與路由覆寫設定。
+- 模型與 effort 使用 session `configOptions`。Gemini variant model 會轉換為 family 加 effort。預設模式為 `default`，權限請求依 `auto_approve` 和 `auto_approve_scope` 處理。
 - 預設工作目錄為 `agent_workspace/`；缺少的 `AGENTS.md`／`MEMORY.md` 由公開 template 補齊，既有 private 檔案維持原內容。Context 透過正式 ACP prompt 載入。
 - MCP servers 隨 session setup 傳入；`governess_filesystem` MCP 預設 roots 為 workspace、目前使用者 home（`~`）與 app 目錄，其他既存 task directory 可透過 `filesystem_roots` 設定；拒絕整個 volume root。
 - 使用 `final_segment`，工具活動與 thought 只送 keepalive；對話持續使用同一個 server，避免每輪重新啟動。
 
 ## `claude_code_client.py`
 
-- 使用 Claude Code CLI print mode：`claude -p --output-format stream-json --verbose --include-partial-messages`
+- 使用 Claude Code CLI print mode `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages`。首則訊息與執行中的補充訊息都經由 stdin 傳入，收到 `result` 後關閉 stdin 並讀完輸出。
 - 依官方 streaming 文件解析 `stream_event.event.delta.type == "text_delta"`，並保留舊版 top-level `content_block_delta` 相容性
 - 會帶入 `project_dir` 作為 subprocess `cwd`
 - public config 的 `permission_mode` 為空，不附加 `--permission-mode`，沿用 CLI 行為；`tools=default`。class／factory 未給此參數時的 fallback 是 `bypassPermissions`，若明確設定則會傳給 CLI，兩者不可混為同一個預設

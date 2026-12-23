@@ -9,6 +9,8 @@ from uuid import uuid4
 sys.dont_write_bytecode=True
 APP=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(APP))
+if __name__=='__main__':
+    os.environ.setdefault('AI_GOVERNESS_DISABLE_LOGGING','1')
 
 from config import config
 from core.music_catalog import catalog
@@ -23,7 +25,8 @@ def whiteboard(settings,app_dir=APP):
     if not options.get('enabled',True):
         return None
     return WhiteboardManager(app_dir,state_dir=options.get('state_dir','whiteboard_state'),
-                             html_daily_minutes=options.get('html_daily_minutes',30))
+                             html_daily_minutes=options.get('html_daily_minutes',30),
+                             music_daily_minutes=options.get('music_daily_minutes',30))
 
 
 def capabilities(manager,settings,board):
@@ -40,7 +43,7 @@ def capabilities(manager,settings,board):
             'music_model':'lyria-3.5','music_available':bool(ready and worker and settings.get('music',{}).get('enabled',True)
                 and settings.get('music',{}).get('model','lyria-3.5')=='lyria-3.5'),
             'player_available':board is not None,'worker_ready':worker,'cli_and_key_configured':ready,
-            'html_time_metered':False,'guide':str(APP/'tools/music/USAGE.md')}
+            'html_time_metered':False,'music_time_metered':True,'guide':str(APP/'tools/music/USAGE.md')}
 
 
 def load_payload(path,settings):

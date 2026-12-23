@@ -1,4 +1,4 @@
-# 從 GitHub 安裝 Sophia Live2D · Windows r25.04
+# 從 GitHub 安裝 Sophia Live2D · Windows v3-r3
 
 Sophia 是 JiaHong 為愛管家創作的原創角色。隨附的六個角色檔供本專案使用。Live2D SDK 元件依其各自條款處理。Git 不隨附 Core、Framework、預先編譯的 session.js 或驗收錄影。
 
@@ -42,7 +42,7 @@ if ($LASTEXITCODE -ne 0) { throw "安裝未完成，請檢查上方訊息" }
 if ($LASTEXITCODE -ne 0) { throw "驗證未通過" }
 ```
 
-若使用解壓目錄，將第一行換成 `.\live2d\install.cmd --sdk "D:\SDK\CubismSdkForWeb-5-r.5"`。預期驗證訊息為「已安裝 r25.04，24 個檔案、manifest 與背景均相符」。
+若使用解壓目錄，將第一行換成 `.\live2d\install.cmd --sdk "D:\SDK\CubismSdkForWeb-5-r.5"`。預期驗證訊息為「已安裝 v3-r3，24 個檔案、manifest 與背景均相符」。
 
 ## 5. 啟動愛管家
 
@@ -60,14 +60,14 @@ if ($LASTEXITCODE -ne 0) { throw "驗證未通過" }
 live2d/character/
   original.moc3
   original.4096/
-    sleeve-light.png
+    sleeve-light-00.png
     texture_01.png
     texture_02.png
   pose-presets.json
   clasp-ink-flow.json
 ```
 
-[stage4.lock.json](stage4.lock.json) 固定 SDK ZIP、80 個 SDK 輸入、角色 6 檔、7 個 viewer 原始檔、建置依賴、背景及 24 個執行檔案與 manifest 的 SHA-256。ZIP 必須符合原封存檔雜湊，目錄模式只讀清單內的檔案。建置工具將專案文字換行統一為 LF，在乾淨暫存目錄建置，驗證後才把結果移入 ai_voice_assistant/assets/live2d。session.js 的 SHA-256 應為 `8ef335eafde5105304f731a5b4db64fb8ae83ec337fb663a00dcc08567338a3f`。清單用於檢查版本一致，請從信任的提交取得。
+[stage4.lock.json](stage4.lock.json) 固定 SDK ZIP、80 個 SDK 輸入、角色 6 檔、8 個 viewer 原始檔、建置依賴、背景及 24 個執行檔案與 manifest 的 SHA-256。ZIP 必須符合原封存檔雜湊，目錄模式只讀清單內的檔案。建置工具將專案文字換行統一為 LF，在乾淨暫存目錄建置，驗證後才把結果移入 `ai_voice_assistant/assets/live2d`。`session.js` 的 SHA-256 應為 `e13d81215a7aeeaecf59a465ff6774af8c07f022e3949509ef820c6ca76a3088`。清單用於檢查版本一致，請從信任的提交取得。
 
 ## 缺件或回退
 

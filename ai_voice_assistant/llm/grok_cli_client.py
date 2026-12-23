@@ -3,6 +3,7 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
+from uuid import uuid4
 
 from .acp_stdio_client import ACPStdioClient
 from .workspace_context import bootstrap_workspace_files, resolve_project_dir
@@ -17,6 +18,8 @@ AGENT_WORKSPACE_TEMPLATE_DIR = APP_DIR / "agent_workspace_template"
 
 class GrokCLIClient(ACPStdioClient):
     """Grok Build ACP backend using ``grok agent stdio``."""
+
+    _steering_outcome = ("status", "queued")
 
     unavailable_message = (
         "Grok Build backend 尚未就緒，請確認 Grok Build 已安裝、已登入，"
@@ -234,7 +237,11 @@ class GrokCLIClient(ACPStdioClient):
             env["GROK_SUBAGENTS"] = "0"
         return env
 
+    def _steering_params(self, session_id: str, text: str) -> dict:
+        return {"sessionId": session_id, "text": text, "interjectionId": str(uuid4())}
+
     async def _after_initialize(self, init_result: dict) -> None:
+        self._steering_method = "_x.ai/interject"
         methods = {
             str(item.get("id"))
             for item in (init_result.get("authMethods") or [])

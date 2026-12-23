@@ -1040,7 +1040,14 @@
     "source": "speaking_3",
     "palmLandmarks": { "wrist": [977, 1003], "knuckles": [1099, 905] },
     "elbow": [804, 1296],
-    "supportGripShift": [-24, 38],
+    "clavicles": {
+      "activeRoot": [1030, 795], "supportRoot": [1195, 795],
+      "activeDegrees": -12, "supportDegrees": -12.5,
+      "upperArmDegrees": 8, "forearmDegrees": 14
+    },
+    "shoulderJoint": [865, 812],
+    "supportArm": { "shoulder": [1360, 812], "elbow": [1400, 1298], "wrist": [1005, 1316], "grip": [815, 1311] },
+    "supportGripOffset": [6, -11],
     "handPolygon": [
       [883, 1074], [919, 1010], [940, 978], [954, 958], [966, 917],
       [978, 895], [998, 872], [1016, 848], [1026, 830], [1034, 830],
@@ -1054,7 +1061,15 @@
       [1057, 998], [1014, 1019], [1000, 1036], [980, 1082], [950, 1146],
       [931, 1141], [908, 1128], [895, 1116], [882, 1088]
     ],
-    "motion": { "keyStart": 4, "palmStart": 0.89, "unfoldSpan": 0.075, "foldAmount": 0.32 }
+    "motion": {
+      "keyStart": 4,
+      "durationSeconds": 0.88,
+      "reachEnd": 0.91,
+      "fingerStart": 0.57,
+      "fingerKeys": [0, 0.36, 0.72, 1],
+      "blendWidth": 0.060,
+      "samples": [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]
+    }
   },
   "pointSleeveFit": {
     "viewport": { "left": -255, "top": 105, "size": 1540, "pixels": 900 },
@@ -1076,6 +1091,7 @@
     "skinCuffOffset": [4, 13]
   },
   "motion": {
+    "durationSeconds": 1.18,
     "lowerEnd": 0.44,
     "raiseStart": 0.48,
     "raiseEnd": 0.884,

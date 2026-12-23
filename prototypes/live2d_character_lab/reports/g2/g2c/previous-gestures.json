@@ -1,0 +1,50 @@
+{
+  "0-chest-0.65": {
+    "maxChannel": 1,
+    "pixelsOver8": 0
+  },
+  "0-chest-0": {
+    "maxChannel": 3,
+    "pixelsOver8": 0
+  },
+  "0-chest-1": {
+    "maxChannel": 4,
+    "pixelsOver8": 0
+  },
+  "0-point-0.65": {
+    "maxChannel": 89,
+    "pixelsOver8": 16
+  },
+  "0-point-0": {
+    "maxChannel": 1,
+    "pixelsOver8": 0
+  },
+  "0-point-1": {
+    "maxChannel": 1,
+    "pixelsOver8": 0
+  },
+  "1-chest-0.65": {
+    "maxChannel": 2,
+    "pixelsOver8": 0
+  },
+  "1-chest-0": {
+    "maxChannel": 1,
+    "pixelsOver8": 0
+  },
+  "1-chest-1": {
+    "maxChannel": 2,
+    "pixelsOver8": 0
+  },
+  "1-point-0.65": {
+    "maxChannel": 89,
+    "pixelsOver8": 16
+  },
+  "1-point-0": {
+    "maxChannel": 1,
+    "pixelsOver8": 0
+  },
+  "1-point-1": {
+    "maxChannel": 2,
+    "pixelsOver8": 0
+  }
+}

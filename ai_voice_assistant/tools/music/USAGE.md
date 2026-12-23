@@ -1,7 +1,7 @@
 # Music tools v1
 
 此工具由 app 提供；先呼叫 `capabilities`／`styles`，不讀取或輸出 API key。
-所有新音樂使用初始設定的 `lyria-3.5`，不切回 Clip。官方播放器不限 HTML 時間，一般遊戲仍有原配額。
+所有新音樂使用初始設定的 `lyria-3.5`，不切回 Clip。音樂小天地與 HTML 各有每日額度，預設各 30 分鐘。`show-player` 因額度被拒絕時，可從 `music_quota` 與 `message_for_user` 查原因。
 
 ## 創作
 
@@ -13,6 +13,7 @@
 
 同一要求保留 request_id，重送不重複扣費。其他欄位可填 `lyrics`、`language`、`vocal_description`；純音樂不填歌詞。JSON 必須 UTF-8。`genre_ids` 可多選，使用 styles 的穩定 ID；模型選擇由 app 決定，不傳 model。
 只有使用者要求創作才建立付費工作；僅要求播放時先 `list`，找不到才說明並釐清是否創作，不擅自生成。
+音樂小天地不再直接發起生成；表單提案會作為新對話交由 Sophia 先審查是否為亂碼或空泛內容，合理時由 Sophia 直接潤飾調整後呼叫 `generate` 排入創作。
 `queued`／`running` 只表示正在創作；`job-status --job-id <id>` 的 `completed` 才表示已驗證入庫，並提供 track_id。
 `cancel --job-id <id>` 可取消，但已送出的請求可能計費。`unknown_remote_result` 不自動重試。
 已生成不等於指定秒數、完全無人聲或歌詞逐字正確，請讓使用者試聽。

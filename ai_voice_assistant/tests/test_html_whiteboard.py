@@ -367,3 +367,112 @@ def test_html_server_serves_only_app_folder_and_reports_ducking(tmp_path):
         assert error.value.code == 403
     finally:
         renderer.stop()
+
+
+def test_native_html_renderer_disables_direct_composition_for_region_clipping(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    import ui.embedded_html as embedded_html
+
+    launched = []
+
+    class FakeJob:
+        def launch(self, command):
+            launched.append(list(command))
+            return SimpleNamespace(pid=4321)
+
+        def close(self):
+            return None
+
+    class FakeThread:
+        def __init__(self, *args, **kwargs):
+            return None
+
+        def start(self):
+            return None
+
+    renderer = embedded_html.NativeHtmlRenderer(tmp_path / "state", ui_post=lambda *a, **k: True)
+    renderer._server = SimpleNamespace(server_address=("127.0.0.1", 18421))
+    monkeypatch.setattr(renderer, "_find_edge_executable", lambda: tmp_path / "msedge.exe")
+    monkeypatch.setattr(embedded_html, "WindowsJob", FakeJob)
+    monkeypatch.setattr(embedded_html.threading, "Thread", FakeThread)
+
+    renderer._launch_browser_locked(1)
+
+    assert len(launched) == 1
+    assert "--disable-direct-composition" in launched[0]
+
+
+def test_native_html_renderer_reapplies_clip_when_os_region_is_reset(tmp_path):
+    from ui.embedded_html import NativeHtmlRenderer
+    from ui.fullscreen_host import Bounds
+
+    renderer = NativeHtmlRenderer(tmp_path / "state", ui_post=lambda *a, **k: True)
+    renderer._parent_hwnd = 999
+    renderer._find_input_window = MagicMock(return_value=202)
+    api = MagicMock()
+    api.SetWindowPos.return_value = True
+    renderer._viewport_api = MagicMock(return_value=api)
+    renderer._rect = MagicMock(return_value=Bounds(32, 87, 1294, 1169))
+    renderer._client_screen_rect = MagicMock(return_value=Bounds(40, 179, 1287, 1162))
+    renderer._clip_window = MagicMock()
+    region_ok = [True]
+    renderer._region_matches_locked = MagicMock(side_effect=lambda *a: region_ok[0])
+
+    assert renderer._fit_content_locked(101) is True
+    assert renderer._clip_window.call_count == 1
+
+    # Stable region: does not re-apply unnecessarily.
+    assert renderer._fit_content_locked(101) is True
+    assert renderer._clip_window.call_count == 1
+
+    # OS/Chromium cleared the window region: must re-apply SetWindowRgn.
+    region_ok[0] = False
+    assert renderer._fit_content_locked(101) is True
+    assert renderer._clip_window.call_count == 2
+
+
+def test_session_whiteboard_packs_html_controls_before_title(tmp_path):
+    from core.whiteboard_manager import WhiteboardManager
+    from ui.session_window import VoiceAssistantUI
+
+    ui = VoiceAssistantUI.__new__(VoiceAssistantUI)
+    ui._closing_event = threading.Event()
+    ui._whiteboard_rendered_content_id = None
+    ui._whiteboard_current_state = None
+    ui.board_visible = False
+    ui._account_budget = MagicMock()
+    ui._set_whiteboard_input_monitor_paused = MagicMock()
+    ui._sync_whiteboard_keyboard_guard = MagicMock()
+    ui._close_board_if_quota_blocked = MagicMock(return_value=False)
+    ui._update_quota_display = MagicMock()
+    ui._render_whiteboard_html = MagicMock()
+    ui._render_music = MagicMock()
+    for name in (
+        "board",
+        "restore_button",
+        "board_title",
+        "board_sound",
+        "board_reload",
+        "quota_row",
+        "html_whiteboard_renderer",
+        "music_renderer",
+    ):
+        setattr(ui, name, MagicMock())
+    ui.html_whiteboard_renderer.is_muted = False
+    ui.music_renderer.is_muted = False
+
+    manager = WhiteboardManager(tmp_path)
+    page = manager.apps_root / "long_title.html"
+    page.write_text("<!doctype html><h1>Hi</h1>", encoding="utf-8")
+    manager.show_html({"title": "超長標題" * 20, "html_path": str(page)})
+    ui._render_whiteboard_state(manager.get_active())
+
+    ui.board_sound.pack.assert_called_with(side="right", padx=4, before=ui.board_title)
+    ui.board_reload.pack.assert_called_with(side="right", padx=4, before=ui.board_title)
+    ui.quota_row.grid.assert_called_once()
+    ui._update_quota_display.assert_called_once_with("html")
+
+    assert manager.show_music()["status"] == "shown"
+    ui._render_whiteboard_state(manager.get_active())
+    assert ui.quota_row.grid.call_count == 2
+    ui._update_quota_display.assert_called_with("music")

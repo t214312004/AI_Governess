@@ -74,6 +74,16 @@ def test_init_exception(mock_sherpa, setup_files, mocker):
     assert detector.keyword_spotter is None
     logger_mock.error.assert_called_once_with("初始化喚醒詞模型失敗: Mock Error")
 
+
+def test_windows_app_control_block_is_reported_as_a_wake_word_failure(setup_files, mocker):
+    mocker.patch.object(wake_word_module, "_load_sherpa_onnx", side_effect=ImportError(
+        "DLL load failed while importing _sherpa_onnx: 應用程式控制原則已封鎖此檔案。"
+    ))
+    detector = WakeWordDetector(*setup_files)
+    assert "Windows 應用程式控制原則" in detector.unavailable_reason
+    assert detector.detect(np.zeros(160, dtype=np.int16)) is None
+
+
 def test_detect_not_initialized():
 
     detector = WakeWordDetector("dummy", "dummy")

@@ -243,10 +243,9 @@
     },
     "antigravity_cli": {
       "project_dir": "./agent_workspace",
-      "executable": "",
       "model": "",
       "effort": "",
-      "mode": "yolo",
+      "mode": "default",
       "auth_method": "oauth-personal",
       "subscription_only": true,
       "auto_approve": true,
@@ -297,7 +296,8 @@
     "allow_markdown_links": false,
     "allow_markdown_images": false,
     "allow_raw_html": false,
-    "html_daily_minutes": 30
+    "html_daily_minutes": 30,
+    "music_daily_minutes": 30
   },
   "ui": {
     "animation_interval_ms": 500,

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 from PIL import Image
 
 from core.state_machine import State
-from ui.animation_controller import AnimationController
+from ui.animation_controller import AnimationController, MAX_CACHED_FRAME_SIDE
 
 
 def make_controller():
@@ -300,6 +300,8 @@ def test_load_images_uses_manifest_duration_when_animation_has_no_duration(mocke
 def test_set_image_size_resizes_loaded_frames_without_reloading():
     controller = make_controller()
     image = MagicMock()
+    source = object()
+    image.cget.side_effect = {"size": (320, 160), "light_image": source}.__getitem__
     controller._has_images = True
     controller._images = [image]
     controller._source_image_sizes[id(image)] = (1000, 500)
@@ -307,9 +309,83 @@ def test_set_image_size_resizes_loaded_frames_without_reloading():
 
     controller.set_image_size(200, 200)
 
-    image.configure.assert_called_once_with(size=(200, 100))
+    image.configure.assert_called_once_with(light_image=source, size=(200, 100))
     controller._load_images.assert_not_called()
     controller.label.configure.assert_called_once_with(image=image, text="")
+
+
+def test_set_image_size_preserves_resized_frames_in_cache_across_state_switches(mocker, tmp_path):
+    states_dir = tmp_path / "states"
+    layers_dir = states_dir / "layers"
+    layers_dir.mkdir(parents=True)
+    Image.new("RGBA", (8, 8), (255, 255, 255, 255)).save(layers_dir / "background.png")
+    Image.new("RGBA", (8, 8), (0, 0, 255, 255)).save(layers_dir / "idle_listen_1.png")
+    Image.new("RGBA", (8, 8), (0, 255, 0, 255)).save(layers_dir / "sending_1.png")
+
+    class FakeCTkImage:
+        def __init__(self, image, size):
+            self.light_image = image
+            self.size = size
+            self.configure_calls = []
+
+        def cget(self, attribute):
+            return getattr(self, attribute)
+
+        def configure(self, **kwargs):
+            self.configure_calls.append(kwargs)
+            if "size" in kwargs:
+                self.size = kwargs["size"]
+
+    ctk_mock = mocker.patch(
+        "customtkinter.CTkImage",
+        side_effect=lambda image, size: FakeCTkImage(image, size),
+    )
+    mocker.patch("ui.animation_controller.ASSETS_DIR", states_dir)
+
+    controller = make_controller()
+    controller.set_state(State.IDLE_LISTEN)
+    idle_frame = controller._images[0]
+    assert ctk_mock.call_count == 1
+
+    controller.set_image_size(400, 400)
+    assert idle_frame.size == (400, 400)
+    assert ctk_mock.call_count == 1
+
+    controller.set_state(State.SENDING)
+    assert ctk_mock.call_count == 2
+
+    controller.set_state(State.IDLE_LISTEN)
+    assert controller._images == [idle_frame]
+    assert ctk_mock.call_count == 2
+
+
+def test_resizing_animation_releases_old_photo_images(mocker, tmp_path):
+    Image.new("RGBA", (640, 320)).save(tmp_path / "idle_listen_1.png")
+    mocker.patch("ui.animation_controller.ASSETS_DIR", tmp_path)
+    make_photo = mocker.patch("PIL.ImageTk.PhotoImage", side_effect=lambda image: object())
+    controller = make_controller()
+    controller.set_state(State.IDLE_LISTEN)
+    frame = controller._images[0]
+    original = frame.create_scaled_photo_image(1.0, "light")
+
+    controller.set_image_size(400, 400)
+    resized = frame.create_scaled_photo_image(1.0, "light")
+    assert frame.create_scaled_photo_image(1.0, "light") is resized
+
+    controller.set_image_size(320, 320)
+    assert frame.create_scaled_photo_image(1.0, "light") is not original
+    assert make_photo.call_count == 3
+
+
+def test_large_animation_frame_uses_bounded_decoded_source(mocker, tmp_path):
+    Image.new("RGBA", (3000, 1500)).save(tmp_path / "idle_listen_1.png")
+    mocker.patch("ui.animation_controller.ASSETS_DIR", tmp_path)
+    controller = make_controller()
+    controller.set_state(State.IDLE_LISTEN)
+    frame = controller._images[0]
+
+    assert frame.cget("light_image").size == (MAX_CACHED_FRAME_SIDE, MAX_CACHED_FRAME_SIDE // 2)
+    assert frame.cget("size") == (320, 160)
 
 
 def test_tick_uses_gif_frame_duration():

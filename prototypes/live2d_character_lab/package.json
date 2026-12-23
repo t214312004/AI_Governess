@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:session": "node tools/build-v2-session.mjs",
     "prepare:assets": "node tools/prepare-assets.mjs",
     "dev": "npm run prepare:assets && vite --host 127.0.0.1 --port 5187 --strictPort",
     "build": "npm run prepare:assets && vite build",
@@ -19,7 +20,12 @@
     "test:head": "node tools/head-neck-test.mjs",
     "test:turn": "node tools/head-turn-test.mjs",
     "test:turn-blink": "node tools/head-turn-blink-test.mjs",
-    "test:gesture": "node tools/gesture-g2a-test.mjs"
+    "test:gesture": "node tools/gesture-g2a-test.mjs",
+    "test:gesture:contact": "node tools/gesture-chest-contact-test.mjs",
+    "test:gesture:palm": "node tools/gesture-palm-test.mjs",
+    "test:gesture:palm-transition": "node tools/palm-transition-test.mjs",
+    "test:gesture:palm-handoffs": "node tools/palm-handoff-test.mjs",
+    "test:gesture:idle": "node tools/idle-clasp-test.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.0",

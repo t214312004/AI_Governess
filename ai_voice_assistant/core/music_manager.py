@@ -102,6 +102,7 @@ class MusicManager:
         with self.connect() as db:
             if db.execute('PRAGMA user_version').fetchone()[0] not in (0,1,2):
                 raise ValueError('曲庫版本不受此程式支援；請使用對應版本或還原備份。')
+            db.execute('PRAGMA journal_mode=WAL')
             db.executescript('''
             CREATE TABLE IF NOT EXISTS tracks(id TEXT PRIMARY KEY, data TEXT NOT NULL, created REAL NOT NULL, sha TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS track_genres(track_id TEXT REFERENCES tracks(id) ON DELETE CASCADE, genre_id TEXT NOT NULL, PRIMARY KEY(track_id,genre_id));

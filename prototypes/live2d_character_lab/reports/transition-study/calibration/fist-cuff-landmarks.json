@@ -1,0 +1,62 @@
+{
+  "sending_1": {
+    "curl": [
+      848,
+      1389
+    ],
+    "top": [
+      1169,
+      1232
+    ],
+    "bottom": [
+      1188,
+      1384
+    ],
+    "cornerScores": [
+      0.851,
+      0.695
+    ],
+    "spanPx": 340.04,
+    "rigidMinWorstErrorPx": 38.52
+  },
+  "speaking_1": {
+    "curl": [
+      874,
+      1389
+    ],
+    "top": [
+      1178,
+      1238
+    ],
+    "bottom": [
+      1195,
+      1386
+    ],
+    "cornerScores": [
+      0.934,
+      0.834
+    ],
+    "spanPx": 321.01,
+    "rigidMinWorstErrorPx": 29.01
+  },
+  "speaking_3": {
+    "curl": [
+      932,
+      1389
+    ],
+    "top": [
+      1178,
+      1249
+    ],
+    "bottom": [
+      1195,
+      1390
+    ],
+    "cornerScores": [
+      1.0,
+      1.0
+    ],
+    "spanPx": 263.0,
+    "rigidMinWorstErrorPx": 0.0
+  }
+}

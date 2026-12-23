@@ -1,0 +1,65 @@
+{
+  "inverted": 0,
+  "measurements": [
+    {
+      "side": 0,
+      "progress": 0,
+      "before": 1,
+      "after": 1
+    },
+    {
+      "side": 0,
+      "progress": 0.25,
+      "before": 0.6,
+      "after": 0.6
+    },
+    {
+      "side": 0,
+      "progress": 0.5,
+      "before": 3.6666666666666665,
+      "after": 2.6666666666666665
+    },
+    {
+      "side": 0,
+      "progress": 0.75,
+      "before": 5.866666666666666,
+      "after": 1.2
+    },
+    {
+      "side": 0,
+      "progress": 1,
+      "before": 6.533333333333333,
+      "after": 2.2
+    },
+    {
+      "side": 1,
+      "progress": 0,
+      "before": 1.2,
+      "after": 1.2
+    },
+    {
+      "side": 1,
+      "progress": 0.25,
+      "before": 0.4666666666666667,
+      "after": 0.4666666666666667
+    },
+    {
+      "side": 1,
+      "progress": 0.5,
+      "before": 3.066666666666667,
+      "after": 2.2
+    },
+    {
+      "side": 1,
+      "progress": 0.75,
+      "before": 4.333333333333333,
+      "after": 1.8
+    },
+    {
+      "side": 1,
+      "progress": 1,
+      "before": 4.933333333333334,
+      "after": 2.933333333333333
+    }
+  ]
+}

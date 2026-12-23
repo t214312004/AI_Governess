@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from enum import Enum, auto
 from typing import AsyncGenerator
 
 
@@ -17,7 +18,23 @@ class LLMBackendUnavailableError(RuntimeError):
     """Raised when a backend cannot accept a request before streaming starts."""
 
 
+class SteerResult(Enum):
+    NOT_READY = auto()
+    REJECTED = auto()
+    ACCEPTED = auto()
+    UNCONFIRMED = auto()
+
+
 class BaseLLMClient(ABC):
+    supports_steering = False
+
+    def can_steer(self) -> bool:
+        return False
+
+    async def steer_message(self, text: str) -> SteerResult:
+        """Try to add user input to the active turn without cancelling it."""
+        return SteerResult.REJECTED
+
     @abstractmethod
     async def send_message(self, text: str) -> AsyncGenerator[str, None]:
         """Send a message and stream text chunks through an async generator."""

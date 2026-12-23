@@ -1,4 +1,4 @@
-"""Provider-specific subscription and session contracts for official ACP.
+"""Provider-specific subscription and session contracts for Antigravity CLI.
 
 Transport behavior is covered by the shared ACP suite. These tests use only
 synthetic profiles/workspaces and never contact Google or read real credentials.
@@ -21,13 +21,13 @@ from llm.base_client import AgentProgress, LLMBackendUnavailableError, STREAM_AC
 from tools import agent_progress_mcp
 
 
-@pytest.fixture
-def personal_profile(monkeypatch, tmp_path):
-    home = tmp_path / "synthetic-gemini-home"
-    profile = home / "antigravity-acp" / "settings.json"
+@pytest.fixture(autouse=True)
+def cli_settings(monkeypatch, tmp_path):
+    home = tmp_path / "synthetic-home"
+    profile = home / ".gemini" / "antigravity-cli" / "settings.json"
     profile.parent.mkdir(parents=True)
-    profile.write_text(json.dumps({"auth": {"type": "oauth-personal"}}), encoding="utf-8")
-    monkeypatch.setenv("GEMINI_HOME", str(home))
+    profile.write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("USERPROFILE", str(home))
     return profile
 
 
@@ -49,7 +49,7 @@ def session_result(*, session_id="synthetic-session", tier="g1-pro-tier"):
                 {"value": "gemini-4-argon"}, {"value": "gemini-3.8-flash"},
             ]},
             {"id": "mode", "category": "mode", "currentValue": "default", "options": [
-                {"value": "default"}, {"value": "yolo"},
+                {"value": "default"}, {"value": "accept-edits"},
             ]},
             {"id": "thinking_level", "category": "thought_level", "currentValue": "high", "options": [
                 {"value": "low"}, {"value": "medium"}, {"value": "high"},
@@ -58,13 +58,21 @@ def session_result(*, session_id="synthetic-session", tier="g1-pro-tier"):
     }
 
 
-def test_provider_uses_shared_transport_and_yolo_defaults(workspace):
+def initialize_result(*methods):
+    return {
+        "agentInfo": {"name": "Antigravity ACP Server", "version": "1.6.2"},
+        "authMethods": [{"id": method} for method in methods],
+    }
+
+
+def test_provider_uses_cli_acp_and_shared_transport(workspace, monkeypatch):
     client = AntigravityACPClient(project_dir=str(workspace))
+    monkeypatch.setattr("llm.antigravity_runtime.resolve_cli_executable", lambda: "agy.exe")
 
     assert isinstance(client, ACPStdioClient)
-    assert client.command_args == []
+    assert client._build_command() == ["agy.exe", "acp", "--process-per-session", "--disable-telemetry"]
     assert client.session_id is None
-    assert client.mode == "yolo"
+    assert client.mode == "default"
     assert client.auto_approve is True
     assert client.auto_approve_scope == "once"
     assert client.stream_mode == "final_segment"
@@ -86,7 +94,7 @@ def test_factory_preserves_provider_settings_and_drops_runtime_session_id(worksp
     extra_root = tmp_path / "authorized extra root"
     extra_root.mkdir()
     client = create_llm_client(
-        "antigravity_cli", project_dir=str(workspace), executable="synthetic-server.exe",
+        "antigravity_cli", project_dir=str(workspace),
         model="gemini-4-argon-medium", effort="medium", mode="default",
         auto_approve=False, startup_timeout_seconds=91, request_timeout_seconds=121,
         filesystem_roots=[str(extra_root)], session_id="must-not-resume-from-public-config",
@@ -95,7 +103,6 @@ def test_factory_preserves_provider_settings_and_drops_runtime_session_id(worksp
 
     assert isinstance(client, AntigravityACPClient)
     assert client.session_id is None
-    assert client.executable == "synthetic-server.exe"
     assert (client.model, client.config_reasoning_effort, client.mode) == ("gemini-4-argon", "medium", "default")
     assert client.auto_approve is False
     assert (client.startup_timeout_seconds, client.request_timeout_seconds) == (91, 121)
@@ -106,16 +113,15 @@ def test_factory_preserves_provider_settings_and_drops_runtime_session_id(worksp
     assert str(extra_root.resolve()) in json.loads(env["AI_GOVERNESS_FILESYSTEM_ROOTS"])
 
 
-def test_relative_profile_home_is_identical_in_parent_and_server(workspace, monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    client = AntigravityACPClient(project_dir=str(workspace), env_overrides={"GEMINI_HOME": "relative-home"})
-    profile = client.profile_path
+def test_subscription_settings_use_the_cli_subprocess_home(workspace, tmp_path):
+    home = tmp_path / "different CLI home"
+    profile = home / ".gemini" / "antigravity-cli" / "settings.json"
     profile.parent.mkdir(parents=True)
-    profile.write_text('{"auth":{"type":"oauth-personal"}}', encoding='utf-8')
-    client._verify_personal_profile()
-    env = client._build_subprocess_env()
-    assert Path(env["GEMINI_HOME"]).is_absolute()
-    assert Path(env["GEMINI_HOME"]) / "antigravity-acp/settings.json" == profile
+    profile.write_text('{"modelProvider":"gemini"}', encoding="utf-8")
+    client = AntigravityACPClient(project_dir=str(workspace), env_overrides={"USERPROFILE": str(home)})
+    assert client._build_subprocess_env()["USERPROFILE"] == str(home)
+    with pytest.raises(LLMBackendUnavailableError, match="個人訂閱"):
+        client._before_start()
 
 
 @pytest.mark.parametrize('roots', ['C:/task', [None], [''], ['missing-folder']])
@@ -136,38 +142,32 @@ def test_legacy_gemini_variant_maps_to_family_and_effort(workspace, variant, fam
     assert client.config_reasoning_effort == effort
 
 
-def test_personal_profile_accepts_only_personal_oauth(personal_profile, workspace):
-    client = AntigravityACPClient(project_dir=str(workspace))
-    client._verify_personal_profile()
-
-
-@pytest.mark.parametrize("auth", [
-    {}, {"type": "api-key"}, {"type": "oauth-enterprise"},
-    {"type": "vertex-ai"}, {"type": "unknown"}, None, [],
+@pytest.mark.parametrize("settings", [
+    {"modelProvider": "gemini"},
+    {"modelProvider": "agent-platform"},
+    {"gcp": {"project": "synthetic-paid-project"}},
 ])
-def test_wrong_profile_is_rejected(personal_profile, workspace, auth):
-    personal_profile.write_text(json.dumps({"auth": auth}), encoding="utf-8")
+def test_cli_settings_cannot_route_prompts_to_other_services(cli_settings, workspace, settings):
+    cli_settings.write_text(json.dumps(settings), encoding="utf-8")
     client = AntigravityACPClient(project_dir=str(workspace))
 
     with pytest.raises(LLMBackendUnavailableError):
-        client._verify_personal_profile()
+        client._verify_subscription_settings()
 
 
 @pytest.mark.parametrize("contents", ["{not-json", "[]", "null"])
-def test_invalid_profile_is_rejected(personal_profile, workspace, contents):
-    personal_profile.write_text(contents, encoding="utf-8")
+def test_invalid_cli_settings_are_rejected(cli_settings, workspace, contents):
+    cli_settings.write_text(contents, encoding="utf-8")
     client = AntigravityACPClient(project_dir=str(workspace))
 
     with pytest.raises(LLMBackendUnavailableError):
-        client._verify_personal_profile()
+        client._verify_subscription_settings()
 
 
-def test_missing_profile_does_not_use_general_cli_login(personal_profile, workspace):
-    personal_profile.unlink()
+def test_fresh_cli_can_start_without_a_settings_file(cli_settings, workspace):
+    cli_settings.unlink()
     client = AntigravityACPClient(project_dir=str(workspace))
-
-    with pytest.raises(LLMBackendUnavailableError):
-        client._verify_personal_profile()
+    client._before_start()
 
 
 def test_subprocess_environment_cannot_switch_to_api_or_cloud(monkeypatch, workspace):
@@ -190,6 +190,7 @@ def test_subprocess_environment_cannot_switch_to_api_or_cloud(monkeypatch, works
     child_env = client._build_subprocess_env()
 
     assert all(key not in child_env for key in blocked)
+    assert child_env["AGY_CLI_DISABLE_AUTO_UPDATE"] == "true"
     assert child_env["AI_GOVERNESS_SYNTHETIC_CANARY"] == "keep"
     assert all(os.environ[key] == value for key, value in blocked.items())
 
@@ -228,10 +229,10 @@ async def test_wrong_tier_session_never_sets_model_or_sends_prompt(workspace):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("restore_method", [None, "session/resume", "session/load"])
-async def test_session_setup_restores_model_effort_yolo_and_mcp(workspace, restore_method):
+async def test_session_setup_restores_model_effort_mode_and_mcp(workspace, restore_method):
     server = {"name": "synthetic-mcp", "command": "synthetic.exe", "args": [], "env": []}
     client = AntigravityACPClient(
-        project_dir=str(workspace), model="gemini-3.8-flash", effort="low",
+        project_dir=str(workspace), model="gemini-3.8-flash", effort="low", mode="accept-edits",
         mcp_servers=[server],
     )
     if restore_method:
@@ -260,7 +261,7 @@ async def test_session_setup_restores_model_effort_yolo_and_mcp(workspace, resto
     if restore_method:
         assert calls[0].args[1]["sessionId"] == "synthetic-existing"
     changes = {(item.args[1]["configId"], item.args[1]["value"]) for item in calls[1:]}
-    assert changes == {("model", "gemini-3.8-flash"), ("thinking_level", "low"), ("mode", "yolo")}
+    assert changes == {("model", "gemini-3.8-flash"), ("thinking_level", "low"), ("mode", "accept-edits")}
     assert client.session_id == "synthetic-session"
 
 
@@ -339,7 +340,7 @@ def test_progress_mailbox_keeps_latest_per_twenty_second_slot(tmp_path, monkeypa
 @pytest.mark.asyncio
 @pytest.mark.parametrize("finish_before_tick", [False, True])
 async def test_agy_chat_progress_is_separate_from_the_unchanged_prompt_and_answer(
-    personal_profile, workspace, monkeypatch, finish_before_tick
+    workspace, monkeypatch, finish_before_tick
 ):
     monkeypatch.setattr("llm.antigravity_acp_client._PROGRESS_INTERVAL_SECONDS", 0.20)
     client = AntigravityACPClient(project_dir=str(workspace), mode="default", instruction_files=[])
@@ -392,7 +393,7 @@ async def test_agy_chat_progress_is_separate_from_the_unchanged_prompt_and_answe
 
 
 @pytest.mark.asyncio
-async def test_cancelled_agy_turn_discards_unpublished_progress(personal_profile, workspace):
+async def test_cancelled_agy_turn_discards_unpublished_progress(workspace):
     client = AntigravityACPClient(project_dir=str(workspace), mode="default", instruction_files=[])
     client._send_request = AsyncMock(return_value={"result": session_result()})
     await client._setup_session()
@@ -455,22 +456,38 @@ def test_env_overrides_cannot_reintroduce_billing_route(workspace):
 
 
 @pytest.mark.asyncio
-async def test_noninteractive_initialize_checks_profile_without_starting_oauth(personal_profile, workspace):
+async def test_noninteractive_initialize_enables_steering_without_starting_oauth(workspace):
     client = AntigravityACPClient(project_dir=str(workspace))
     client._send_request = AsyncMock()
 
-    await client._after_initialize({"authMethods": [{"id": "oauth-personal"}, {"id": "api-key"}]})
+    await client._after_initialize(initialize_result("oauth-personal", "gemini-api-key"))
 
+    assert client.supports_steering
     client._send_request.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_initialize_cannot_choose_api_key_if_personal_unavailable(personal_profile, workspace):
+@pytest.mark.parametrize("agent_info", [
+    {"name": "unrecognized-agent", "version": "1.6.2"},
+    {"name": "Antigravity ACP Server", "version": "1.4.9"},
+])
+async def test_missing_cli_acp_identity_or_version_is_rejected(workspace, agent_info):
+    client = AntigravityACPClient(project_dir=str(workspace))
+    response = initialize_result("oauth-personal")
+    response["agentInfo"] = agent_info
+
+    with pytest.raises(LLMBackendUnavailableError, match="agy acp"):
+        await client._after_initialize(response)
+    assert not client.supports_steering
+
+
+@pytest.mark.asyncio
+async def test_initialize_cannot_choose_api_key_if_personal_unavailable(workspace):
     client = AntigravityACPClient(project_dir=str(workspace))
     client._send_request = AsyncMock()
 
     with pytest.raises(LLMBackendUnavailableError):
-        await client._after_initialize({"authMethods": [{"id": "api-key"}]})
+        await client._after_initialize(initialize_result("gemini-api-key"))
 
     client._send_request.assert_not_awaited()
 
@@ -479,11 +496,14 @@ async def test_initialize_cannot_choose_api_key_if_personal_unavailable(personal
 async def test_explicit_login_only_requests_personal_oauth(workspace):
     client = AntigravityACPClient(project_dir=str(workspace))
     client._interactive_authentication = True
-    client._send_request = AsyncMock(return_value={"result": session_result()})
+    client._send_request = AsyncMock(return_value={"result": {}})
 
-    await client._after_initialize({"authMethods": [{"id": "oauth-personal"}, {"id": "api-key"}]})
+    await client._after_initialize(initialize_result("oauth-personal", "gemini-api-key"))
 
     assert client._send_request.await_args.args == ("authenticate", {"methodId": "oauth-personal"})
+    assert client.account_tier is None
+    client._send_request.return_value = {"result": session_result()}
+    await client._setup_session()
     assert client.account_tier["id"] == "g1-pro-tier"
 
 
@@ -498,7 +518,7 @@ async def test_explicit_login_resets_interactive_flag_after_failure(workspace):
     assert client._interactive_authentication is False
 
 
-def test_context_bootstrap_preserves_existing_private_utf8_files(personal_profile, workspace):
+def test_context_bootstrap_preserves_existing_private_utf8_files(workspace):
     existing = {name: (workspace / name).read_bytes() for name in ("AGENTS.md", "MEMORY.md")}
     client = AntigravityACPClient(project_dir=str(workspace))
 
@@ -508,7 +528,7 @@ def test_context_bootstrap_preserves_existing_private_utf8_files(personal_profil
     assert (workspace / "TOOLS.md").is_file()
 
 
-def test_context_bootstrap_fills_only_missing_files(personal_profile, tmp_path):
+def test_context_bootstrap_fills_only_missing_files(tmp_path):
     root = tmp_path / "fresh synthetic workspace"
     client = AntigravityACPClient(project_dir=str(root))
 
@@ -519,14 +539,14 @@ def test_context_bootstrap_fills_only_missing_files(personal_profile, tmp_path):
     assert (root / "AGENTS.md").read_text(encoding="utf-8").strip()
 
 
-def test_context_missing_required_file_is_rejected(personal_profile, workspace):
+def test_context_missing_required_file_is_rejected(workspace):
     client = AntigravityACPClient(project_dir=str(workspace), required_context_files=["missing-required.md"])
 
     with pytest.raises(LLMBackendUnavailableError, match="missing-required.md"):
         client._before_start()
 
 
-def test_context_is_reloaded_on_change_and_on_new_session(personal_profile, workspace):
+def test_context_is_reloaded_on_change_and_on_new_session(workspace):
     client = AntigravityACPClient(project_dir=str(workspace), instruction_files=[])
     client._validate_session_result(session_result())
     client.session_id = "synthetic-session"
@@ -547,7 +567,7 @@ def test_context_is_reloaded_on_change_and_on_new_session(personal_profile, work
     assert "SYNTHETIC_RULES_KEEP" in new_session and "SYNTHETIC_MEMORY_UPDATED" in new_session
 
 
-def test_unsuccessful_prompt_does_not_consume_context(personal_profile, workspace):
+def test_unsuccessful_prompt_does_not_consume_context(workspace):
     client = AntigravityACPClient(project_dir=str(workspace), instruction_files=[])
     client._validate_session_result(session_result())
     client.session_id = "synthetic-session"
@@ -560,14 +580,14 @@ def test_unsuccessful_prompt_does_not_consume_context(personal_profile, workspac
 
 
 @pytest.mark.asyncio
-async def test_auth_change_between_turns_blocks_prompt_and_cleans_stream_state(personal_profile, workspace):
+async def test_auth_change_between_turns_blocks_prompt_and_cleans_stream_state(cli_settings, workspace):
     client = AntigravityACPClient(project_dir=str(workspace))
     client.session_id = "synthetic-session"
     client.process = MagicMock(returncode=None)
     client._validate_session_result(session_result())
     client.ensure_ready = AsyncMock(return_value=True)
     client._send_request = AsyncMock()
-    personal_profile.write_text(json.dumps({"auth": {"type": "api-key"}}), encoding="utf-8")
+    cli_settings.write_text(json.dumps({"modelProvider": "gemini"}), encoding="utf-8")
 
     with pytest.raises(LLMBackendUnavailableError):
         _ = [text async for text in client.send_message("must not be sent")]

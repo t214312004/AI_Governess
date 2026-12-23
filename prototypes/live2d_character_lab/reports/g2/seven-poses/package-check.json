@@ -1,0 +1,7 @@
+{
+  "model": "original.model3.json",
+  "files": 37,
+  "moc3Sha256": "5b1a12872e11d15518ac6a398111794d9cad7ecacab993f9d1cc0e4a40be34e2",
+  "runtimeZipSha256": "9ce72e6bfd97cd38d2f29f05c7e1f956684f3aaf5551876dadcbf341d23924c2",
+  "validatedWith": "Cubism SDK for Web 5-r.5, loaded from the unpacked runtime ZIP"
+}

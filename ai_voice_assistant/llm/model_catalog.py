@@ -37,16 +37,10 @@ class CliCatalog:
             raise ValueError('不支援的 Backend')
         deadline = time.monotonic() + timeout
         settings = deepcopy(self.settings())
-        if backend == 'antigravity_cli':
-            if update:
-                from llm.antigravity_runtime import install_runtime
-                installed = install_runtime(cancel=cancel, deadline=deadline, progress=progress, update=True)
-                # An explicit older executable must not make the post-update
-                # catalog silently query the old server again.
-                settings['llm'][backend]['executable'] = installed
-            self._executable(backend, settings)
-        else:
-            executable = self._executable(backend, settings)
+        if update and backend == 'antigravity_cli':
+            from llm.antigravity_runtime import install_cli
+            install_cli(cancel=cancel, deadline=deadline, progress=progress)
+        executable = self._executable(backend, settings)
         if update and backend != 'antigravity_cli':
             if progress: progress('正在更新 CLI；可按「取消查詢」停止。')
             updates = {'codex_cli': ['update'], 'claude_code': ['update'],
@@ -81,11 +75,11 @@ class CliCatalog:
     @staticmethod
     def _executable(backend, settings):
         if backend == 'antigravity_cli':
-            from llm.antigravity_runtime import resolve_runtime_executable
-            resolved = resolve_runtime_executable(settings['llm'][backend].get('executable', ''))
+            from llm.antigravity_runtime import resolve_cli_executable
+            resolved = resolve_cli_executable()
             if resolved:
                 return resolved
-            raise ValueError('尚未安裝官方 Antigravity ACP；請按「安裝／更新官方 ACP 並查詢模型」。')
+            raise ValueError('尚未安裝 Antigravity CLI，請按「安裝／更新 Antigravity CLI 並查詢模型」。')
         names = {'codex_cli': ('codex.exe', 'codex.cmd', 'codex'),
                  'claude_code': ('claude.exe', 'claude.cmd', 'claude'),
                  'opencode_cli': ('opencode.exe', 'opencode.cmd', 'opencode'),
@@ -176,7 +170,7 @@ class CliCatalog:
                            reasoning_effort='', mode='', load_private_context=False,
                            required_context_files=['AGENTS.md'], instruction_files=['MEMORY.md'])
             if backend == 'antigravity_cli':
-                options.update(effort='', mode='yolo', mcp_servers=[],
+                options.update(effort='', mcp_servers=[],
                                required_context_files=['AGENTS.md', 'MEMORY.md'])
             client = create_llm_client(backend, **options)
             if backend in ('codex_cli', 'antigravity_cli'):
@@ -215,6 +209,8 @@ class CliCatalog:
                 model_option = client._find_config_option(options, 'model')
                 models = client._config_option_values(model_option) if model_option else [
                     m['modelId'] for m in getattr(client, '_available_models', ())]
+                if backend == 'antigravity_cli':
+                    models = [model for model in models if model.startswith('gemini-')]
                 results = []
                 for model in models:
                     if model_option:

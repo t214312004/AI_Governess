@@ -1,8 +1,10 @@
 # 愛管家單一 Live2D 模型獨立驗證規劃書
 
-版本：1.3｜更新：2026-11-12｜階段：G1 基礎相容性與音訊嘴型已實作；目前進行 G2 原圖五官與手部精修，完整手勢與質感尚未驗收。實際進度見 [G1 紀錄](reports/g1/STATUS.md) 與 [G2 紀錄](reports/g2/STATUS.md)。
+2026-12-21 更新　Windows 整合已至[第四階段候選](reports/v2-r25/session4/results.md)。第三階段保留作基準。下一步為[收拳接觸的獨立 A/B 複驗](reports/v2-r25/session4/index.html)、串流對話與喇叭端實測、暖機後記憶體增長追蹤。第三階段已完成的 30 分鐘前景時間線見[實測 CSV](reports/v2-r25/session3/foreground-frames.csv)。
 
-## 1. 預期成果與範圍
+版本 2.7。**G5 已依[首輪評分](ACCEPTANCE.md#使用者質感評分)完成 [v2-r23 修正](reports/v2-r23/README.md)，[第二輪標記](ACCEPTANCE.md#v2-r23-審片回查)已在 [v2-r24](reports/v2-r24/README.md) 修正，[第三輪標記](ACCEPTANCE.md#v2-r24-第三輪審片回查)已於 [v2-r25](reports/v2-r25/README.md) 處理。使用者已於 2026-12-21 同意開始整合，已完成[本機主程式首輪實測](reports/v2-r25/session/README.md)。** [v2-r22](reports/v2-anatomy/README.md) 已在單一模型實播七個姿勢和 42 條有向轉場。已完成[五狀態示範](reports/v2-anatomy/dialogue.mp4)、[連續插話](reports/v2-anatomy/events.mp4)及[思考與說明](reports/v2-anatomy/explanation.mp4)，尚未通過全案質感審查。已核准的 v11 臉部與頭頸表現保留作回歸基準。[原生模型對照](http://127.0.0.1:5187/v2-anatomy.html) · [全案里程碑](#9-分階段工作與交付門檻)
+
+## 1. 獨立驗證階段的原訂成果與範圍
 
 交付一套可在 Windows 本機獨立啟動的角色展示工具：啟動後只載入一個愛管家 Live2D 模型，即可展示現有全部狀態、主要手勢、自然微動與音訊同步嘴型。使用者確認角色外觀、動作及聲畫同步達標後，才考慮整合進愛管家。
 
@@ -36,7 +38,7 @@
 
 **交付格式先固定為標準 Cubism 模型；製作端優先試驗開源 PSD2Live，必要時在 Cubism Editor 精修。** 這保留開源自動 rigging 的效率，也用實際目標 runtime 檢查交付品質。
 
-PSD2Live 官方專案說明支援由分層 PSD 產生網格、變形器、物理與動作，並匯出 `.moc3`、`.cmo3`。本次已用 3.6.7 實測愛管家拆件 PSD：匯出成功，moc3 可由官方 Core 載入並控制嘴型；cmo3 在 Cubism Editor 的可編輯性及高風險手勢仍待驗證。通過完整 G1 後才擴大使用。完整比較見 [OPEN_SOURCE_RIGGING.md](OPEN_SOURCE_RIGGING.md)。
+PSD2Live 官方專案說明支援由分層 PSD 產生網格、變形器、物理與動作，並匯出 `.moc3`、`.cmo3`。本次已用 3.6.7 實測愛管家拆件 PSD：匯出成功，moc3 可由官方 Core 載入並控制嘴型；cmo3 在 Cubism Editor 的可編輯性及高風險手勢仍待驗證。v11 已用 PSD2Live 原生工程重開並重現匯出雜湊。[v11 重匯出紀錄](reports/g2/v11-linux-roundtrip.json) 完整比較見 [OPEN_SOURCE_RIGGING.md](OPEN_SOURCE_RIGGING.md)。
 
 主路線：
 
@@ -69,9 +71,9 @@ prototypes/live2d_character_lab/
   tools/                        # 模型校驗、測試與報告腳本
   reports/<candidate-id>/        # 指標、截圖、錄影、問題與評分
   vendor/                       # 取得並固定版本的外部 dependencies
-  start_demo.ps1                # 本機建置／啟動入口（待實作）
+  start-lab.bat                 # 目前的 Windows 本機啟動入口
   package.json / package-lock.json
-  .gitignore / THIRD_PARTY_NOTICES.md
+  .gitignore / THIRD_PARTY.md
 ```
 
 所有輸出限定在實驗資料夾；下載、快取與 dependency 不寫入主程式 venv。素材以唯讀複本或明確匯入方式建立基線，展示成功後應可將整個 lab 移到其他位置啟動，不依賴上層 Python app。
@@ -115,7 +117,7 @@ Live2D 的 rigging 主要包含網格、變形器、參數與 keyform。骨架�
 
 ### 可重用控制與能力邊界
 
-以下為正式 rig 的製作要求，尚未由目前端點比對模型實現：
+以下是完整候選 rig 的製作要求。已完成的共用臉部、原生手勢及獨立試裝範圍見第 9 節。
 
 - 臉部控制分離：左右眼開合與視線、左右眉高度／角度／形狀、嘴開合與嘴形、頭部角度可各自調整。表情 preset 記錄這些控制的組合，不以原始影格編號作為正式表情介面。
 - 手臂控制分離：左右肩、肘、腕的可動範圍與手掌朝向明確記錄；局部手掌差分附帶側別、拇指方向、接合位置與適用角度。手掌不能永遠綁死在某一個表情或狀態上。
@@ -169,24 +171,32 @@ flowchart LR
 
 ## 9. 分階段工作與交付門檻
 
-以下為製作與工程工作量估算，非承諾日期；假設一位實作者可處理前端與基本建模，且能取得局部補畫支援。人工精修能力不足時，日程需重新估算。
+| 階段 | 目前狀態與證據 | 完成這一階段還需要什麼 |
+| --- | --- | --- |
+| G0 盤點與範圍 | 已完成。五個狀態、七類姿勢、30 張來源影格均有清冊。[原圖清冊](references/inventory.json) | 增加新姿勢時登錄其側別、接觸與手型 |
+| G1 工具與匯出 | 官方 Core 可載入模型並播放音訊嘴型。PSD2Live 工程可重開，v11 已重現匯出結果。[G1 實測](reports/g1/STATUS.md) · [v11 雜湊](reports/g2/v11-linux-roundtrip.json) | 原計畫的 Cubism Editor 開啟並回編 cmo3 尚缺確認。現行 PSD2Live 製作流程可繼續 |
+| **G2 素材與單模型** | 全身共用一份 moc3。七姿勢、14 手型、表情、上下臂、裙襬與雙腿已綁定。已調整[左袖垂臂輪廓](reports/v2-anatomy/relaxed-sleeve.jpg)與[腹前袖口垂墜](reports/v2-anatomy/compare-contact.jpg)。下身為站姿及小幅重心移動。[全身實播](reports/v2-anatomy/full-body.mp4) | 保留 r22 外觀基準，記錄袖緣和指距差異。待原畫質感審查與桌面 Viewer 複驗 |
+| **G3 動作與獨立展示** | [五狀態對話與插話](reports/v2-anatomy/README.md#g3-五狀態對話與插話)已用 Web Audio 播放示範音檔並驗證中斷。已匯出 42 條姿勢轉場，涵蓋五狀態間的 20 個方向。有低頭思考、靠耳循環、[連播](reports/v2-anatomy/all-42.mp4)與[一分鐘說話](reports/v2-anatomy/speech-60s.mp4) | 已測快速回應、45 秒等待與連續插話。主程式整合留到 G5 後另議 |
+| G4 全模型驗證 | 30 格參考、42 條轉場已做 SDK 幾何、層序及逐格袖口驗證。[結果](reports/v2-anatomy/README.md#驗證和限制) | [桌面長測](reports/v2-anatomy/desktop-endurance.json)完成 125 輪，[新版複測](reports/v2-anatomy/candidate-performance.json)完成 21 輪。已驗證[九種組合](reports/v2-anatomy/expression-grid.jpg)、快速改動作、[瀏覽器聲畫同步](reports/v2-anatomy/sync.json)和[角度邊界](reports/v2-anatomy/warning-review.json)。[同機雙瀏覽器離線測試](reports/v2-anatomy/offline-check.json)通過。待實體聲畫同步、第二台機器、Cubism 桌面複驗及其他連續參數組合檢查 |
+| G5 使用者質感審查 | r22 六項已有評分，聲畫同步 3/5，其餘 4–5 分。[五筆標記與回查](ACCEPTANCE.md#v2-r22-審片回查) | [r25 待機交握](reports/v2-r25/review.html)已修正，待使用者複評與整合決定 |
+| 主程式整合 | 待 G5 接受後另議。原型在獨立資料夾開發 | 接上狀態事件與實際播放時鐘，再驗證語音打斷、Windows DPI 及既有動圖回退 |
 
-| 階段 | 工作 | 交付與通過條件 | 預估人日 |
-|---|---|---|---:|
-| G0 現況與規劃 | 清冊、需求、工具比較、驗收方法 | 本文件包；實作尚未開始 | 本次已完成 |
-| G1 工具與高風險試驗 | 固定 PSD2Live 版本；樣本匯出；愛管家頭部及托腮→舉食指試驗 | 官方 runtime 可讀、工程可回編，轉場無重大破圖 | 2–4 |
-| G2 素材與模型 | 全部部件、七姿勢差分、頭眼嘴 rig、物理 | 一個模型；角色一致、所有姿勢可擺出 | 5–10 |
-| G3 動作與展示 | 五狀態 motion、20 轉場、音訊、獨立控制台 | 可獨立重播全部驗收流程 | 4–7 |
-| G4 視覺精修與測試 | 接縫、手勢、嘴型、效能、錄影 | 完整報告；重大缺陷歸零 | 4–8 |
-| G5 質感審查 | 使用者觀看候選版本、評分與修訂紀錄 | 使用者接受該版本；可開始討論整合 | 1–2 |
+### G2 手勢實際進度
 
-合計初估 16–31 人日，可能因素材返工增加；其中 G1 是優先執行的限時試驗。G1 不過便改採 Cubism Editor 製作同一標準模型，保留可用 PSD 與局部工程。不要為通過試驗而把交付格式改成其他 runtime。
+G2a 至 G2e 分別保留托腮至舉食指、靠胸、攤掌、待機交握、交握至托腮的開發紀錄。靠耳收音及雙手靠下巴的原畫手型現已接入同一份七姿勢模型，可與其他五個端點一起播放及疊圖。[七姿勢原生模型](reports/g2/seven-poses/README.md) · [舉食指](reports/g2/g2a/results.json) · [靠胸](reports/g2/g2b/contact-checks.json) · [攤掌](reports/g2/g2c/results.json) · [交握](reports/g2/g2d/results.json) · [交握到托腮](reports/g2/g2e/results.json)
 
-各階段可反覆修正，但早期基本嘴型 Demo 不等同於「所有動作完成」。G5 前須取得五狀態、七姿勢及轉場的完整證據。若主觀質感未過，留在 G2–G4 修正，不開始正式整合。
+| 共用轉場工作 | 狀態 | 下一個可驗收的交付 |
+| --- | --- | --- |
+| A　校準七個端點 | 七姿勢的肩肘腕投影已建，04 的袖口與腕心已分開。06 與 10 共用角色左拳。藏在袖內的肘心屬估計。[七姿勢疊圖](reports/transition-study/calibration/seven-poses.jpg) | 托腮與舉食指要同時對齊左拳接觸、袖口及外肘；將可見標記與匯出模型的定位點逐一核對 |
+| B　共用控制器及材質 | 七個原生端點共用軀幹。托腮、舉食指、靠胸已使用同一左拳及連續左袖，可獨立微調左右肩、肘與腕。[原生左袖外緣量測](reports/g2/seven-poses/left-sleeve-edge.json) | 在原生轉場補齊托肘接觸、指節顯露時機與右袖層序 |
+| C　全部組合 | 七姿勢正反向共 42 條均已匯出、用 SDK 檢查並錄影。[路徑](reports/v2-anatomy/path-check.json) · [實播](reports/v2-anatomy/all-42.mp4) | 逐段確認換型與接觸是否自然，擴充中途改道、鏡射和語音打斷情境 |
+| D　擴充能力 | 已可在單一模型將左右臂各自切換到七個端點，並獨立微調關節與嘴型 | 在新組合檢查接觸、指尖和袖口，再製作雙向動作，與語音嘴型同時播放 |
+
+**目前的關鍵路徑**是讓托肘的拳面、袖口和外側手臂同時接近原畫。r19 已校正拳緣，r20 改善[衣袖銜接](reports/v2-anatomy/sleeve-join.jpg)，仍要處理前臂露出長度、袖口折角與接觸陰影，再複查靠耳指距、托腮表情與翻掌過渡。維持共用骨長及手掌大小。需要局部補畫時先做全身母圖，再等比例裁切。[原畫量尺](reports/transition-study/calibration/fist-cuff-landmarks.jpg) · [接觸對照](reports/v2-anatomy/compare-support.jpg) · [全臂對照](reports/v2-anatomy/compare-arms.jpg)
 
 ## 10. 驗收標準與測試範圍
 
-以下都是預定目標，沒有已通過的效能或品質數據。執行表見 [ACCEPTANCE.md](ACCEPTANCE.md)。
+下表適用於完整候選。局部已通過的項目與現有量測見第 9 節，瀏覽器內驗證結果見[錄製與分析](reports/v2-anatomy/README.md#聲畫同步與音檔控制)，實體設備聲畫同步仍待量測。執行表見 [ACCEPTANCE.md](ACCEPTANCE.md)。
 
 | 項目 | 通過標準 | 驗證方法 |
 |---|---|---|

@@ -1,0 +1,12 @@
+{
+  "collecting_1": {
+    "columns": 20,
+    "rows": 30,
+    "rgbMAE": 0.0
+  },
+  "speaking_3": {
+    "columns": 11,
+    "rows": 6,
+    "rgbMAE": 4.444444444444445
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "samples": 41,
+  "maxBoneError": 0.3355867175100684,
+  "maxFingerError": 0.00007005167128681933,
+  "maxWristTravel": 8.54400374531753,
+  "depths": {
+    "Right": {
+      "upper": 29.087162405777768,
+      "lower": 54.156391826801105
+    },
+    "Left": {
+      "upper": 30.694538057735134,
+      "lower": 54.57460464578853
+    }
+  },
+  "sharedTorsoId": "ArtMeshImage_45",
+  "poses": [
+    "idle",
+    "point",
+    "chest",
+    "palm",
+    "palm-transition"
+  ],
+  "audioAndListening": true,
+  "modelLoads": 1
+}

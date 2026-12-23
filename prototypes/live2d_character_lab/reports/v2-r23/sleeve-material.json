@@ -1,0 +1,20 @@
+{
+  "moc3": "e0bd1c4c7376d19275408508c328ea9e0fd4d42f4e2af4ffcc87c7817c432d82",
+  "source": "original.4096/texture_00.png",
+  "sourceSha256": "7cda60fea9cbe0626cb6019b47b12c5a490f9c536cee8a6917bccd227395ee7d",
+  "material": "original.4096/sleeve-light.png",
+  "materialSha256": "e4e1f8ac4ee336159f930705de70617e8cee501178e6bdd5cabed8c7ed57672d",
+  "counts": {
+    "UpperArmR": 34641,
+    "ForearmSideR": 35654,
+    "ElbowTipR": 346,
+    "ElbowInkR": 258,
+    "ElbowFoldR": 427,
+    "UpperArmL": 34641,
+    "ForearmSideL": 44310,
+    "ElbowTipL": 346,
+    "ElbowInkL": 258,
+    "ElbowFoldL": 418,
+    "ElbowShadeL": 10301
+  }
+}

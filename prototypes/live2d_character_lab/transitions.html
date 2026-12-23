@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>愛管家｜肩肘腕校準</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2ed;color:#302d2a;font-family:"Microsoft JhengHei",sans-serif}main{max-width:1060px;margin:24px auto;padding:0 18px}h1{font-size:26px}button,select{font:inherit;padding:6px 10px}section{display:flex;flex-wrap:wrap;align-items:center;gap:10px}figure{margin:18px 0 0}canvas{width:100%;background:#eae6df}p,figcaption{line-height:1.65}.key{color:#1e655c}.art{color:#98385f}
+</style>
+<main><h1>七姿勢肩肘腕校準</h1>
+<section><label>起點 <select id="from"></select></label><button id="reset">定位到起點</button>
+<label>目標 <select id="to"></select></label><button id="play">切換至目標</button>
+<label><input id="mirror" type="checkbox">鏡射</label>
+<label><input id="fist" type="checkbox" checked>共用左拳試裝</label>
+<label><input id="sleeve" type="checkbox" checked>套上共用軀幹與左袖</label>
+<label><input id="bones" type="checkbox">顯示關節</label></section>
+<figure><canvas id="stage" width="1060" height="620" aria-label="左側為轉場骨架，右側為目標原畫與標記"></canvas>
+<figcaption>托腮、靠胸和舉食指共用左拳與整條左袖。其餘姿勢顯示骨架。開啟關節可比對<span class="key">綠色肩肘腕</span>、<span class="art">粉紅素材對位點</span>與試裝前的棕色肘心。播放中可更換目標。</figcaption></figure>
+<p id="note"></p><p id="status" role="status"></p>
+<details id="zoom" open><summary>放大比對左肩到肘部</summary>
+<figure><canvas id="detail" width="840" height="690" aria-label="左半為實際試裝，右半為目標原畫，兩側使用相同裁切"></canvas>
+<figcaption>左為播放中的袖型，右為目標原畫。兩側採相同的原圖座標和倍率。</figcaption></figure></details>
+</main><script type="module" src="/viewer/transitions.ts"></script></html>

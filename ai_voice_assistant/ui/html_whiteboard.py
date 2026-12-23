@@ -2,17 +2,22 @@
 from __future__ import annotations
 
 import ctypes
+from collections import deque
 import hashlib
+import hmac
 import json
 import mimetypes
 import os
 from pathlib import Path
 import re
+import secrets
 import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
+
+from core.whiteboard_bridge import MAX_BRIDGE_BODY_BYTES, validate_bridge_request
 
 
 _WINDOW_ENUM_CALLBACK_TYPE = None
@@ -36,55 +41,7 @@ HTML_AUDIO_BRIDGE = r"""
   const nativeConnect = window.AudioNode && window.AudioNode.prototype.connect;
   const masters = new Map();
   const mediaVolumes = new WeakMap();
-  const forwardedKeys = new Set();
-  const forwardedKeyMap = new Map([
-    [32, [' ', 'Space']],
-    [37, ['ArrowLeft', 'ArrowLeft']],
-    [38, ['ArrowUp', 'ArrowUp']],
-    [39, ['ArrowRight', 'ArrowRight']],
-    [40, ['ArrowDown', 'ArrowDown']],
-    [65, ['a', 'KeyA']],
-    [68, ['d', 'KeyD']],
-    [83, ['s', 'KeyS']],
-    [87, ['w', 'KeyW']]
-  ]);
   let currentLevel = 1;
-  let inputSyncPending = false;
-  let lastInputSequence = 0;
-
-  const activationTarget = document.createElement('div');
-  activationTarget.id = '__ai_governess_input_activation_target';
-  activationTarget.setAttribute('aria-hidden', 'true');
-  const activationStyle = {
-    position: 'fixed', left: '0', top: '0', width: '4px', height: '4px',
-    opacity: '0', zIndex: '2147483647', pointerEvents: 'auto',
-    background: 'transparent'
-  };
-  Object.entries(activationStyle).forEach(([name, value]) => {
-    activationTarget.style.setProperty(
-      name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
-      value,
-      'important'
-    );
-  });
-  document.documentElement.appendChild(activationTarget);
-  const swallowActivationEvent = (event) => {
-    if (event.target !== activationTarget) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    try {
-      window.focus();
-    } catch (_) {}
-  };
-  ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'].forEach((eventName) => {
-    window.addEventListener(eventName, swallowActivationEvent, true);
-  });
-  window.addEventListener('pointerdown', (event) => {
-    if (event.target === activationTarget) return;
-    fetch('/__ai_governess/focus', {
-      method: 'POST', cache: 'no-store', keepalive: true
-    }).catch(() => {});
-  }, true);
 
   if (nativeConnect) {
     window.AudioNode.prototype.connect = function(destination, ...args) {
@@ -141,6 +98,65 @@ HTML_AUDIO_BRIDGE = r"""
     } catch (_) {}
     applyMediaVolume(currentLevel);
   }
+
+  syncAudioState();
+  window.setInterval(syncAudioState, 100);
+})();
+</script>
+"""
+
+HTML_KEYBOARD_BRIDGE = r"""
+<script>
+(() => {
+  'use strict';
+  const forwardedKeys = new Set();
+  const forwardedKeyMap = new Map([
+    [32, [' ', 'Space']],
+    [37, ['ArrowLeft', 'ArrowLeft']],
+    [38, ['ArrowUp', 'ArrowUp']],
+    [39, ['ArrowRight', 'ArrowRight']],
+    [40, ['ArrowDown', 'ArrowDown']],
+    [65, ['a', 'KeyA']],
+    [68, ['d', 'KeyD']],
+    [83, ['s', 'KeyS']],
+    [87, ['w', 'KeyW']]
+  ]);
+  let inputSyncPending = false;
+  let lastInputSequence = 0;
+
+  const activationTarget = document.createElement('div');
+  activationTarget.id = '__ai_governess_input_activation_target';
+  activationTarget.setAttribute('aria-hidden', 'true');
+  const activationStyle = {
+    position: 'fixed', left: '0', top: '0', width: '4px', height: '4px',
+    opacity: '0', zIndex: '2147483647', pointerEvents: 'auto',
+    background: 'transparent'
+  };
+  Object.entries(activationStyle).forEach(([name, value]) => {
+    activationTarget.style.setProperty(
+      name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+      value,
+      'important'
+    );
+  });
+  document.documentElement.appendChild(activationTarget);
+  const swallowActivationEvent = (event) => {
+    if (event.target !== activationTarget) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    try {
+      window.focus();
+    } catch (_) {}
+  };
+  ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'].forEach((eventName) => {
+    window.addEventListener(eventName, swallowActivationEvent, true);
+  });
+  window.addEventListener('pointerdown', (event) => {
+    if (event.target === activationTarget) return;
+    fetch('/__ai_governess/focus', {
+      method: 'POST', cache: 'no-store', keepalive: true
+    }).catch(() => {});
+  }, true);
 
   function forwardedKeyboardTarget() {
     const active = document.activeElement;
@@ -214,27 +230,123 @@ HTML_AUDIO_BRIDGE = r"""
     }
   }
 
-  syncAudioState();
   syncForwardedInput();
-  window.setInterval(syncAudioState, 100);
   window.setInterval(syncForwardedInput, 30);
 })();
 </script>
 """
 
 
-def inject_audio_bridge(html_text: str) -> str:
-    """Insert the audio bridge before application scripts start running."""
+def build_message_bridge(token: str) -> str:
+    """Build the restricted one-way JS bridge that posts user messages to Sophia."""
+    encoded_token = json.dumps(str(token))
+    return (
+        "\n<script>\n"
+        "(() => {\n"
+        "  'use strict';\n"
+        f"  const bridgeToken = {encoded_token};\n"
+        "  async function sendMessage(input) {\n"
+        "    const body = typeof input === 'string'\n"
+        "      ? { kind: 'chat', text: input }\n"
+        "      : (input && typeof input === 'object' && !Array.isArray(input) ? input : null);\n"
+        "    if (!body) {\n"
+        "      throw new Error('傳送給愛管家的訊息格式無效。');\n"
+        "    }\n"
+        "    const controller = new AbortController();\n"
+        "    const timer = window.setTimeout(() => controller.abort(), 5000);\n"
+        "    try {\n"
+        "      const response = await fetch('/__ai_governess/message', {\n"
+        "        method: 'POST',\n"
+        "        cache: 'no-store',\n"
+        "        signal: controller.signal,\n"
+        "        headers: {\n"
+        "          'Content-Type': 'application/json',\n"
+        "          'X-AI-Governess-Token': bridgeToken\n"
+        "        },\n"
+        "        body: JSON.stringify(body)\n"
+        "      });\n"
+        "      let data = {};\n"
+        "      try {\n"
+        "        data = await response.json();\n"
+        "      } catch (_) {}\n"
+        "      if (!response.ok) {\n"
+        "        const error = new Error(data.message_for_user || '目前無法傳送訊息給愛管家，請稍後再試。');\n"
+        "        error.status = response.status;\n"
+        "        error.code = data.status || 'error';\n"
+        "        throw error;\n"
+        "      }\n"
+        "      return data;\n"
+        "    } catch (error) {\n"
+        "      if (error && error.name === 'AbortError') {\n"
+        "        throw new Error('傳送訊息逾時，請稍後再試。');\n"
+        "      }\n"
+        "      throw error;\n"
+        "    } finally {\n"
+        "      window.clearTimeout(timer);\n"
+        "    }\n"
+        "  }\n"
+        "  Object.defineProperty(window, 'aiGoverness', {\n"
+        "    value: Object.freeze({ version: 1, sendMessage }),\n"
+        "    writable: false,\n"
+        "    configurable: false\n"
+        "  });\n"
+        "})();\n"
+        "</script>\n"
+    )
+
+
+class BridgeRateLimiter:
+    """Thread-safe cooldown + sliding-window limiter for HTML bridge posts."""
+
+    def __init__(
+        self,
+        *,
+        min_interval_seconds: float = 2.0,
+        max_per_window: int = 10,
+        window_seconds: float = 60.0,
+        clock=time.monotonic,
+    ):
+        self.min_interval_seconds = max(0.0, float(min_interval_seconds))
+        self.max_per_window = max(1, int(max_per_window))
+        self.window_seconds = max(1.0, float(window_seconds))
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._timestamps: deque[float] = deque()
+
+    def allow(self) -> bool:
+        now = float(self._clock())
+        with self._lock:
+            cutoff = now - self.window_seconds
+            while self._timestamps and self._timestamps[0] <= cutoff:
+                self._timestamps.popleft()
+            if self._timestamps and now - self._timestamps[-1] < self.min_interval_seconds:
+                return False
+            if len(self._timestamps) >= self.max_per_window:
+                return False
+            self._timestamps.append(now)
+            return True
+
+
+def inject_audio_bridge(
+    html_text: str,
+    *,
+    keyboard_fallback: bool = True,
+    message_token: str | None = None,
+) -> str:
+    """Insert the host bridges before application scripts start running."""
+    bridge = HTML_AUDIO_BRIDGE + HTML_KEYBOARD_BRIDGE if keyboard_fallback else HTML_AUDIO_BRIDGE
+    if message_token:
+        bridge += build_message_bridge(message_token)
     head_match = re.search(r"<head\b[^>]*>", html_text, flags=re.IGNORECASE)
     if head_match:
-        return html_text[: head_match.end()] + HTML_AUDIO_BRIDGE + html_text[head_match.end() :]
+        return html_text[: head_match.end()] + bridge + html_text[head_match.end() :]
     html_match = re.search(r"<html\b[^>]*>", html_text, flags=re.IGNORECASE)
     if html_match:
-        return html_text[: html_match.end()] + HTML_AUDIO_BRIDGE + html_text[html_match.end() :]
+        return html_text[: html_match.end()] + bridge + html_text[html_match.end() :]
     doctype_match = re.match(r"\s*<!doctype\b[^>]*>", html_text, flags=re.IGNORECASE)
     if doctype_match:
-        return html_text[: doctype_match.end()] + HTML_AUDIO_BRIDGE + html_text[doctype_match.end() :]
-    return HTML_AUDIO_BRIDGE + html_text
+        return html_text[: doctype_match.end()] + bridge + html_text[doctype_match.end() :]
+    return bridge + html_text
 
 
 class _WhiteboardHTTPServer(ThreadingHTTPServer):
@@ -263,6 +375,7 @@ class _WhiteboardHTTPServer(ThreadingHTTPServer):
 
 
 class _WhiteboardRequestHandler(BaseHTTPRequestHandler):
+    keyboard_fallback = True
     server_version = "AIGovernessWhiteboard/1.0"
 
     def log_message(self, _format, *_args):
@@ -285,7 +398,130 @@ class _WhiteboardRequestHandler(BaseHTTPRequestHandler):
         )
         self.end_headers()
 
+    def _send_json(self, value: dict, status: int = 200) -> None:
+        body = json.dumps(value, ensure_ascii=False).encode("utf-8")
+        self._send_headers(status, "application/json; charset=utf-8", len(body))
+        self.wfile.write(body)
+
+    def _valid_host(self) -> bool:
+        return self.headers.get("Host") == f"127.0.0.1:{self.server.server_address[1]}"
+
+    def _is_valid_bridge_origin(self) -> bool:
+        return (self._valid_host()
+                and self.headers.get("Origin") == "http://" + self.headers["Host"])
+
+    def _is_bridge_active(self) -> bool:
+        checker = getattr(self.server, "bridge_active_checker", None)
+        if callable(checker):
+            try:
+                return bool(checker())
+            except Exception:
+                return False
+        active_method = getattr(self, "_active", None)
+        if callable(active_method):
+            try:
+                return bool(active_method())
+            except Exception:
+                return False
+        return True
+
+    def _handle_bridge_message_post(self) -> None:
+        handler = getattr(self.server, "message_handler", None)
+        token = getattr(self.server, "bridge_token", None)
+        if not callable(handler) or not token:
+            self.send_error(404)
+            return
+        supplied_token = self.headers.get("X-AI-Governess-Token", "")
+        if (not self._is_valid_bridge_origin() or not supplied_token.isascii()
+                or not hmac.compare_digest(supplied_token, token)):
+            self.send_error(403)
+            return
+        if not self._is_bridge_active():
+            self._send_json(
+                {
+                    "status": "renderer_unavailable",
+                    "message_for_user": "目前白板未顯示，無法傳送訊息。",
+                },
+                403,
+            )
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 1 <= length <= MAX_BRIDGE_BODY_BYTES:
+                raise ValueError("訊息大小超過限制或為空。")
+            raw_payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            source = str(getattr(self.server, "bridge_source", "html") or "html")
+            validated = validate_bridge_request(raw_payload, source=source)
+        except (ValueError, TypeError, RecursionError) as exc:
+            message = str(exc) if isinstance(exc, ValueError) else "訊息格式無效，請重新確認。"
+            self._send_json({"status": "invalid_request", "message_for_user": message}, 400)
+            return
+
+        limiter = getattr(self.server, "bridge_rate_limiter", None)
+        if limiter is not None and not limiter.allow():
+            self._send_json(
+                {
+                    "status": "rate_limited",
+                    "message_for_user": "傳送太快了，請稍等幾秒再送給愛管家喔。",
+                },
+                429,
+            )
+            return
+
+        envelope = {
+            "source": source,
+            "kind": validated["kind"],
+            "text": validated["text"],
+            "payload": validated["payload"],
+            "content_id": getattr(self.server, "content_id", None),
+        }
+        try:
+            result = handler(envelope)
+        except Exception:
+            self._send_json(
+                {
+                    "status": "unavailable",
+                    "message_for_user": "愛管家暫時無法接收訊息，請稍後再試。",
+                },
+                503,
+            )
+            return
+
+        if not isinstance(result, dict):
+            self._send_json(
+                {
+                    "status": "unavailable",
+                    "message_for_user": "愛管家暫時無法接收訊息，請稍後再試。",
+                },
+                503,
+            )
+            return
+
+        status_code = result.get("http_status")
+        if not isinstance(status_code, int):
+            if result.get("accepted"):
+                status_code = 200
+            else:
+                status_map = {
+                    "queue_full": 429,
+                    "rate_limited": 429,
+                    "renderer_unavailable": 403,
+                    "invalid_request": 400,
+                }
+                status_code = status_map.get(str(result.get("status") or ""), 503)
+        body = {
+            "status": str(result.get("status") or ("queued" if result.get("accepted") else "error")),
+            "message_for_user": str(
+                result.get("message_for_user")
+                or ("已送給愛管家處理。" if result.get("accepted") else "目前無法傳送訊息給愛管家。")
+            ),
+        }
+        self._send_json(body, status_code)
+
     def do_GET(self):
+        if not self._valid_host():
+            self.send_error(403)
+            return
         parsed_url = urlsplit(self.path)
         request_path = unquote(parsed_url.path)
         if request_path == "/__ai_governess/audio":
@@ -293,7 +529,7 @@ class _WhiteboardRequestHandler(BaseHTTPRequestHandler):
             self._send_headers(200, "application/json; charset=utf-8", len(body))
             self.wfile.write(body)
             return
-        if request_path == "/__ai_governess/input":
+        if request_path == "/__ai_governess/input" and self.keyboard_fallback:
             query = parse_qs(parsed_url.query)
             try:
                 since = max(0, int((query.get("since") or [0])[0]))
@@ -328,7 +564,11 @@ class _WhiteboardRequestHandler(BaseHTTPRequestHandler):
         try:
             if candidate.suffix.lower() in {".html", ".htm"}:
                 source = candidate.read_text(encoding="utf-8-sig")
-                body = inject_audio_bridge(source).encode("utf-8")
+                body = inject_audio_bridge(
+                    source,
+                    keyboard_fallback=self.keyboard_fallback,
+                    message_token=getattr(self.server, "bridge_token", None),
+                ).encode("utf-8")
                 content_type = "text/html; charset=utf-8"
             else:
                 body = candidate.read_bytes()
@@ -341,7 +581,10 @@ class _WhiteboardRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         request_path = unquote(urlsplit(self.path).path)
-        if request_path != "/__ai_governess/focus":
+        if request_path == "/__ai_governess/message":
+            self._handle_bridge_message_post()
+            return
+        if not self.keyboard_fallback or request_path != "/__ai_governess/focus":
             self.send_error(404)
             return
         self.server.keyboard_capture_notifier(True)
@@ -355,7 +598,17 @@ class HtmlWhiteboardRenderer:
     _FORWARDED_KEY_HOLD_SECONDS = 0.08
     _MAX_INPUT_EVENTS = 512
 
-    def __init__(self, state_dir: str | os.PathLike[str], *, duck_volume: float = 0.2):
+    def __init__(
+        self,
+        state_dir: str | os.PathLike[str],
+        *,
+        duck_volume: float = 0.2,
+        message_handler=None,
+        bridge_source: str = "html",
+        bridge_active_checker=None,
+        bridge_min_interval_seconds: float = 2.0,
+        bridge_max_per_minute: int = 10,
+    ):
         self.state_dir = Path(state_dir).resolve()
         self.profile_root = self.state_dir / "html_profile"
         self.profile_root.mkdir(parents=True, exist_ok=True)
@@ -377,6 +630,28 @@ class HtmlWhiteboardRenderer:
         self._lock = threading.RLock()
         self._generation = 0
         self.last_error = None
+        self.content_id = None
+        self._message_handler = message_handler
+        self._bridge_source = str(bridge_source or "html")
+        self._bridge_active_checker = bridge_active_checker
+        self._bridge_rate_limiter = BridgeRateLimiter(
+            min_interval_seconds=bridge_min_interval_seconds,
+            max_per_window=bridge_max_per_minute,
+        )
+
+    def set_content_id(self, content_id: str | None) -> None:
+        with self._lock:
+            self.content_id = content_id
+            if self._server is not None:
+                self._server.content_id = content_id
+
+    def _configure_message_bridge(self, server, *, content_id: str | None = None) -> None:
+        server.content_id = content_id if content_id is not None else self.content_id
+        server.bridge_source = self._bridge_source
+        server.bridge_active_checker = self._bridge_active_checker
+        server.bridge_rate_limiter = self._bridge_rate_limiter
+        server.message_handler = self._message_handler
+        server.bridge_token = secrets.token_urlsafe(32) if callable(self._message_handler) else None
 
     @staticmethod
     def _clamp_volume(value) -> float:
@@ -522,6 +797,7 @@ class HtmlWhiteboardRenderer:
                 self.input_state,
                 self.set_keyboard_capture,
             )
+        self._configure_message_bridge(server, content_id=self.content_id)
         thread = threading.Thread(target=server.serve_forever, name="html-whiteboard-server", daemon=True)
         thread.start()
         self._server = server

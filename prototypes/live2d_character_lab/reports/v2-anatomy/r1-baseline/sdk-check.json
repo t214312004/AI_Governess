@@ -1,0 +1,92 @@
+{
+  "poseChecks": [
+    {
+      "key": "idle_listen_1",
+      "loads": 1,
+      "torsoOpacity": 1,
+      "visHands": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partialHands": [],
+      "mouthThinkOpacity": 0
+    },
+    {
+      "key": "collecting_1",
+      "loads": 1,
+      "torsoOpacity": 1,
+      "visHands": [
+        "Hand03",
+        "Hand04"
+      ],
+      "partialHands": [],
+      "mouthThinkOpacity": 0
+    },
+    {
+      "key": "sending_1",
+      "loads": 1,
+      "torsoOpacity": 1,
+      "visHands": [
+        "Hand05",
+        "Hand10"
+      ],
+      "partialHands": [],
+      "mouthThinkOpacity": 1
+    },
+    {
+      "key": "hot_listen_1",
+      "loads": 1,
+      "torsoOpacity": 1,
+      "visHands": [
+        "Hand05",
+        "Hand07"
+      ],
+      "partialHands": [],
+      "mouthThinkOpacity": 0
+    },
+    {
+      "key": "speaking_1",
+      "loads": 1,
+      "torsoOpacity": 1,
+      "visHands": [
+        "Hand08",
+        "Hand10"
+      ],
+      "partialHands": [],
+      "mouthThinkOpacity": 0
+    },
+    {
+      "key": "speaking_3",
+      "loads": 1,
+      "torsoOpacity": 1,
+      "visHands": [
+        "Hand09",
+        "Hand10"
+      ],
+      "partialHands": [],
+      "mouthThinkOpacity": 0
+    },
+    {
+      "key": "speaking_7",
+      "loads": 1,
+      "torsoOpacity": 1,
+      "visHands": [
+        "Hand11",
+        "Hand12"
+      ],
+      "partialHands": [],
+      "mouthThinkOpacity": 0
+    }
+  ],
+  "speechCheck": {
+    "mouthThinkOpacityWhenSpeaking": 0,
+    "mouthOpenY": 0.800000011920929
+  },
+  "geomAudit": {
+    "maxHandSpanDriftPx": 0.000126,
+    "maxTorsoDriftPx": 0,
+    "maxOppositeDriftPx": 0,
+    "maxSleeveWidthDriftPx": 0
+  },
+  "pageErrors": []
+}

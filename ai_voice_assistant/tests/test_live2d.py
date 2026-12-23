@@ -2,6 +2,7 @@
 import hashlib
 from http.client import HTTPConnection
 import json
+import threading
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -9,7 +10,7 @@ import numpy as np
 import pytest
 import sounddevice as sd
 
-from core.audio_player import AudioPlayer
+from core.audio_player import AudioPlayer, PlaybackChunk
 from core.state_machine import State
 from ui.live2d_controller import Live2DController, session_animator
 from ui.live2d_renderer import Live2DRenderer, load_assets
@@ -71,6 +72,27 @@ def test_display_budget_cannot_predict_unbuffered_audio():
         assert player.output_level(display_latency=.030)[0] == 0
 
 
+def test_cancelled_first_slice_preserves_the_deadline_of_later_audio():
+    player = AudioPlayer(sample_rate=1000)
+    cancel = threading.Event()
+    assert player.play(PlaybackChunk(np.full(20, 8192, dtype=np.int16), cancel_signal=cancel))
+    assert player.play(np.full(21, 8192, dtype=np.int16))
+    out = np.empty((41, 1), dtype=np.int16)
+
+    def cancel_after_copying_second_slice(_metadata, count):
+        if count == 21:
+            cancel.set()
+
+    with patch.object(player, '_advance_playback_progress', side_effect=cancel_after_copying_second_slice), \
+            patch('core.audio_player.time.monotonic', return_value=10.) as clock:
+        player._output_callback(out, len(out), None, None)
+        assert np.all(out[:20] == 0) and np.all(out[20:] == 8192)
+        clock.return_value = 10.03
+        assert player.is_playing
+        clock.return_value = 10.05
+        assert not player.is_playing
+
+
 def test_levels_use_dac_time_and_actual_silence():
     player = AudioPlayer(sample_rate=1000)
     with patch('core.audio_player.time.monotonic', return_value=5.) as clock:
@@ -112,7 +134,7 @@ def test_old_level_cannot_reopen_mouth(cut):
 def test_corrupt_asset_is_rejected(tmp_path):
     (tmp_path / 'index.html').write_bytes(b'tampered')
     files = {'index.html': hashlib.sha256(b'good').hexdigest()}
-    (tmp_path / 'manifest.json').write_text(json.dumps({'revision': 'v2-r25', 'files': files}))
+    (tmp_path / 'manifest.json').write_text(json.dumps({'revision': 'v3-r3', 'files': files}))
     digest = hashlib.sha256((tmp_path / 'manifest.json').read_bytes()).hexdigest()
     with patch('ui.live2d_renderer.MANIFEST_SHA256', digest):
         with pytest.raises(ValueError, match='Corrupt Live2D asset: index.html'):
@@ -120,7 +142,7 @@ def test_corrupt_asset_is_rejected(tmp_path):
 
 
 def test_manifest_must_match_approved_stage(tmp_path):
-    (tmp_path / 'manifest.json').write_text(json.dumps({'revision': 'v2-r25', 'files': {}}))
+    (tmp_path / 'manifest.json').write_text(json.dumps({'revision': 'v3-r3', 'files': {}}))
     with pytest.raises(ValueError, match='Corrupt Live2D asset: manifest.json'):
         load_assets(tmp_path, 0)
 
@@ -128,8 +150,14 @@ def test_manifest_must_match_approved_stage(tmp_path):
 def test_stage_pins_match_installer():
     from pathlib import Path
     from ui.live2d_renderer import BACKGROUND_SHA256, MANIFEST_SHA256
-    lock = json.loads((Path(__file__).resolve().parents[2] / 'live2d/stage4.lock.json').read_bytes())
+    source = Path(__file__).resolve().parents[2] / 'live2d'
+    lock = json.loads((source / 'stage4.lock.json').read_bytes())
     assert (MANIFEST_SHA256, BACKGROUND_SHA256) == (lock['manifestSHA256'], lock['background'])
+    for name, digest in lock['character'].items():
+        data = (source / 'character' / name).read_bytes()
+        if name.endswith('.json'):
+            data = data.replace(b'\r\n', b'\n')
+        assert hashlib.sha256(data).hexdigest() == digest, name
 
 
 def test_missing_package_keeps_image_animator(tmp_path):

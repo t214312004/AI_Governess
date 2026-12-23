@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>愛管家 Sophia｜v2 解剖學階層骨架原生 Live2D</title>
+<style>
+  * { box-sizing: border-box; }
+  body { max-width: 1120px; margin: auto; padding: 20px; color: #342e29; background: #f6f3ee; font: 15px/1.6 "Microsoft JhengHei", sans-serif; }
+  h1 { font-size: 24px; margin: 0 0 12px; }
+  section { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  select, button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #c6beb4; background: #fff; cursor: pointer; }
+  button.active { background: #2c6d92; color: #fff; border-color: #2c6d92; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  figure { margin: 8px 0; }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  @media (max-width: 680px) { main { grid-template-columns: 1fr; } body { padding: 10px; } }
+  .bg-warm { background: #eae6df; }
+  .bg-white { background: #ffffff; }
+  .bg-dark { background: #1e2128; }
+  .bg-checker { background: repeating-conic-gradient(#d8d8d8 0% 25%, #b8b8b8 0% 50%) 50% / 24px 24px; }
+  main.overlay { max-width: 650px; grid-template-columns: 1fr; }
+  main.overlay figure { grid-area: 1/1; }
+  main.overlay figure:last-child { pointer-events: none; }
+  main.overlay figure:last-child figcaption { visibility: hidden; }
+  main.overlay #reference { background: transparent !important; }
+  .slider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; padding: 8px 0; }
+  .slider-grid label { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+  .slider-grid input[type=range] { width: 120px; }
+  #dialogue { padding: 10px 12px; background: #e5eeea; border-radius: 10px; gap: 8px; }
+  #dialogue-start { background: #185e63; color: white; border-color: #185e63; }
+  #dialogue-steps { display: flex; gap: 4px; flex-wrap: wrap; padding: 0; margin: 0; list-style: none; }
+  #dialogue-steps li { color: #536764; border-radius: 5px; padding: 3px 8px; }
+  #dialogue-steps [aria-current] { background: white; color: #115451; font-weight: bold; }
+  #dialogue-note { font-size: 13px; color: #395b58; }
+  button:disabled { cursor: default; opacity: .55; }
+  #viewer-error { position:sticky; top:8px; z-index:3; padding:12px; margin-bottom:12px; background:#fff0dc; color:#722a1f; border:1px solid #d09970; border-radius:8px; }
+  #viewer-error button { margin-left:12px; }
+  #status { min-height: 1.5em; color: #524941; font-size: 14px; }
+</style>
+<h1>愛管家 Sophia｜Live2D 動作對照 · v2-r25</h1>
+
+<aside id="viewer-error" role="alert" hidden><span></span><button type="button">重新載入</button></aside>
+<section id="dialogue" aria-label="對話展示">
+  <label>情境 <select id="scenario">
+    <option value="normal">標準對話</option>
+    <option value="fast">快速回應</option>
+    <option value="long">等待 45 秒</option>
+  </select></label>
+  <button id="dialogue-start" disabled type="button">試播五狀態對話</button>
+  <button id="interrupt" type="button" disabled>模擬插話</button>
+  <button id="reply-now" type="button" disabled>立即回覆</button>
+  <ol id="dialogue-steps"></ol>
+  <span id="dialogue-note" role="status">使用示範音檔，不開啟麥克風</span>
+</section>
+
+<section id="pose-buttons">
+  <strong>即時手勢</strong>
+</section>
+
+<section id="expression-controls">
+  <label>表情 <select id="expression">
+    <option value="auto">隨動作</option>
+    <option value="smile">微笑</option>
+    <option value="intent">專注</option>
+    <option value="curious">疑問</option>
+  </select></label>
+  <button id="explain" type="button" aria-pressed="false">試播思考與說明</button>
+  <label>取景 <select id="framing">
+    <option value="portrait">上半身</option>
+    <option value="full">全身</option>
+    <option value="legs">裙襬與雙腳</option>
+  </select></label>
+  <button id="balance" type="button" aria-pressed="false">試播重心移動</button>
+  <button id="thought" type="button" aria-pressed="false">試播低頭思考</button>
+  <label>30 格原畫定位 <select id="frame"><option value="" disabled>選擇原畫</option></select></label>
+  <button id="pause" type="button">暫停微動</button>
+  <label>轉場速度 <select id="speed">
+    <option value="1">1.0× 原速</option>
+    <option value="0.35">0.35× 慢速驗骨</option>
+    <option value="0.15">0.15× 逐格細看</option>
+  </select></label>
+  <label>幀率 <select id="fps">
+    <option value="auto">螢幕更新率</option>
+    <option value="30">30 fps</option>
+  </select></label>
+  <label>背景 <select id="bg">
+    <option value="bg-warm">原場景米色</option>
+    <option value="bg-white">純白</option>
+    <option value="bg-dark">深炭黑</option>
+    <option value="bg-checker">棋盤格</option>
+  </select></label>
+  <label><input id="mirror" type="checkbox"> 鏡射檢視</label>
+  <label><input id="overlay" type="checkbox"> 疊合原畫</label>
+  <label>原畫透明度 <input id="opacity" type="range" min="0" max="100" value="50" disabled></label>
+</section>
+
+<section>
+  <label><input id="voice" type="checkbox"> 語音驅動嘴型</label>
+  <audio id="audio" controls preload="none" src="/generated/audio/demo.wav"></audio>
+  <button id="demo-tour" type="button">巡迴 42 組轉場</button>
+  <button id="hand-loop" type="button" aria-pressed="false">循環試播展指與翻掌</button>
+  <button id="clasp-loop" type="button" aria-pressed="false">循環試播交疊與攤掌</button>
+  <button id="elbow-loop" type="button" aria-pressed="false">循環試播抬手肘形</button>
+  <button id="sleeve-loop" type="button" aria-pressed="false">循環試播袖口切換</button>
+</section>
+
+<details>
+  <summary>自由拖曳肩、肘、腕、手指、髖、膝與腳踝</summary>
+  <div class="slider-grid" id="joints"></div>
+  <button id="reset" type="button">重設手動覆寫</button>
+</details>
+
+<main>
+  <figure><figcaption>Sophia · 即時播放（手勢模式依語音開口）</figcaption><canvas id="native" class="bg-warm" width="700" height="900"></canvas></figure>
+  <figure><figcaption id="source-label">原畫對照（選擇上方原畫格可查看原始表情）</figcaption><canvas id="reference" class="bg-warm" width="700" height="900"></canvas></figure>
+</main>
+
+<details id="magnify">
+  <summary>同步局部放大鏡（點選上方人物任意處放大檢查接縫）</summary>
+  <p>點擊座標：<output id="point">尚未點選</output></p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <figure><figcaption>v2 模型局部</figcaption><canvas id="zoom-native" class="bg-warm" width="480" height="360"></canvas></figure>
+    <figure><figcaption>原畫局部</figcaption><canvas id="zoom-source" class="bg-warm" width="480" height="360"></canvas></figure>
+  </div>
+</details>
+
+<p id="status" role="status">載入 v2 模型中...</p>
+<script src="/generated/live2dcubismcore.min.js"></script>
+<script type="module" src="/viewer/v2-anatomy.ts"></script>
+</html>

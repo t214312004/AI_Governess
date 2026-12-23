@@ -1,0 +1,74 @@
+{
+  "rowRange": [
+    820,
+    1280
+  ],
+  "sampleIntervalMs": 50,
+  "endpoints": [
+    {
+      "pose": "sending_1",
+      "worst": {
+        "y": 1278,
+        "trial": 1370,
+        "source": 1478
+      },
+      "meanAbsPx": 68.26030368763557
+    },
+    {
+      "pose": "speaking_3",
+      "worst": {
+        "y": 1280,
+        "trial": 1486,
+        "source": 1486
+      },
+      "meanAbsPx": 0
+    },
+    {
+      "pose": "speaking_1",
+      "worst": {
+        "y": 1280,
+        "trial": 1390,
+        "source": 1486
+      },
+      "meanAbsPx": 54.657266811279825
+    }
+  ],
+  "routes": [
+    {
+      "from": "sending_1",
+      "to": "speaking_3",
+      "samples": 25,
+      "maxStepPx": 22
+    },
+    {
+      "from": "sending_1",
+      "to": "speaking_1",
+      "samples": 25,
+      "maxStepPx": 5
+    },
+    {
+      "from": "speaking_3",
+      "to": "sending_1",
+      "samples": 25,
+      "maxStepPx": 22
+    },
+    {
+      "from": "speaking_3",
+      "to": "speaking_1",
+      "samples": 25,
+      "maxStepPx": 20
+    },
+    {
+      "from": "speaking_1",
+      "to": "sending_1",
+      "samples": 25,
+      "maxStepPx": 4
+    },
+    {
+      "from": "speaking_1",
+      "to": "speaking_3",
+      "samples": 25,
+      "maxStepPx": 20
+    }
+  ]
+}

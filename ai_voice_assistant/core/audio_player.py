@@ -144,7 +144,6 @@ class AudioPlayer:
             raise sd.CallbackStop()
 
         filled_frames = 0
-        copied_audio_samples = 0
         cancellable_slices = []
         outdata.fill(0)
 
@@ -189,7 +188,6 @@ class AudioPlayer:
 
             if copied_frames:
                 self._advance_playback_progress(copied_metadata, copied_frames)
-                copied_audio_samples += copied_frames
                 filled_frames += copied_frames
                 continue
 
@@ -241,11 +239,13 @@ class AudioPlayer:
         if self.response_generation != callback_generation:
             outdata.fill(0)
             return
-        for start, count, signal in cancellable_slices:
+        playable_end = filled_frames
+        for start, count, signal in reversed(cancellable_slices):
             if signal.is_set():
                 outdata[start:start + count].fill(0)
-                copied_audio_samples -= count
-        if copied_audio_samples > 0:
+                if start + count == playable_end:
+                    playable_end = start
+        if playable_end:
             with self._tracking_lock:
                 callback_time = time.monotonic()
                 if dac_time is None:
@@ -254,7 +254,7 @@ class AudioPlayer:
                     self._first_nonzero_pcm_at = callback_time
                 self._playback_deadline = max(
                     self._playback_deadline,
-                    dac_time + (copied_audio_samples / max(float(self.sample_rate), 1.0)),
+                    dac_time + (playable_end / max(float(self.sample_rate), 1.0)),
                 )
             if levels is not None:
                 # Measure only the final int16 output, after all cancellation checks.

@@ -1,0 +1,18 @@
+{
+  "idle_listen_1": 2.693,
+  "idle_listen_4": 4.398,
+  "idle_listen_8": 20.5,
+  "collecting_1": 21.874,
+  "collecting_2": 25.013,
+  "collecting_4": 16.873,
+  "sending_1": 17.13,
+  "sending_2": 14.654,
+  "sending_5": 29.21,
+  "speaking_1": 8.906,
+  "speaking_3": 12.163,
+  "speaking_5": 13.056,
+  "speaking_7": 25.39,
+  "hot_listen_1": 15.827,
+  "hot_listen_2": 15.54,
+  "hot_listen_3": 14.27
+}

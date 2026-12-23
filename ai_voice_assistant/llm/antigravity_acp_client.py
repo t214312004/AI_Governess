@@ -1,4 +1,4 @@
-"""Google's official ACP runtime, restricted to personal subscription access."""
+"""Antigravity CLI in ACP mode, restricted to personal subscription access."""
 import asyncio
 from contextlib import suppress
 import hashlib
@@ -25,10 +25,10 @@ logger = get_logger(__name__)
 
 
 class AntigravityACPClient(ACPStdioClient):
-    unavailable_message = "Antigravity ACP 尚未就緒，請在初始設定安裝官方 runtime，並以 Google AI Pro 帳號登入。"
+    unavailable_message = "Antigravity CLI 尚未就緒，請在初始設定安裝並以 Google AI Pro 帳號登入。"
 
-    def __init__(self, project_dir="./agent_workspace", executable=None, model=None,
-                 effort=None, mode="yolo", auth_method="oauth-personal",
+    def __init__(self, project_dir="./agent_workspace", model=None,
+                 effort=None, mode="default", auth_method="oauth-personal",
                  subscription_only=True, auto_approve=True, auto_approve_scope="once",
                  stream_mode="final_segment", startup_timeout_seconds=90,
                  request_timeout_seconds=120, required_context_files=None,
@@ -45,7 +45,6 @@ class AntigravityACPClient(ACPStdioClient):
             if effort and effort != variant[2]:
                 raise ValueError("Gemini model variant 與 effort 不一致。")
             model, effort = variant[1], variant[2]
-        self.executable = str(executable or "").strip()
         self.auth_method = auth_method
         self.load_private_context = parse_bool(load_private_context, default=True)
         if filesystem_roots is not None and not isinstance(filesystem_roots, (list, tuple)):
@@ -63,7 +62,7 @@ class AntigravityACPClient(ACPStdioClient):
         self._progress_session = None
         super().__init__(
             backend_name="antigravity", project_dir=str(resolve_project_dir(project_dir, APP_DIR)),
-            executable_names=[], command_args=[],
+            executable_names=[], command_args=["acp", "--process-per-session", "--disable-telemetry"],
             initialize_params={"protocolVersion": 1, "clientCapabilities": {},
                                "clientInfo": {"name": "ai-governess", "version": "2.5"}},
             supported_protocol_versions={1}, model=model, reasoning_effort=effort,
@@ -76,30 +75,31 @@ class AntigravityACPClient(ACPStdioClient):
             mcp_servers=mcp_servers, env_overrides=env_overrides,
         )
 
-    @property
-    def profile_path(self):
-        home = self.env_overrides.get("GEMINI_HOME", os.environ.get("GEMINI_HOME", str(Path.home() / ".gemini")))
-        return Path(home).expanduser().resolve() / "antigravity-acp/settings.json"
-
-    def _verify_personal_profile(self):
+    def _verify_subscription_settings(self):
+        home = Path(self.env_overrides.get("USERPROFILE") or os.environ.get("USERPROFILE") or Path.home())
+        path = home / ".gemini" / "antigravity-cli" / "settings.json"
         try:
-            settings = json.loads(self.profile_path.read_text(encoding="utf-8-sig"))
+            settings = json.loads(path.read_text(encoding="utf-8-sig"))
+        except FileNotFoundError:
+            # A fresh installation can begin personal OAuth with no settings file.
+            return
         except (OSError, ValueError) as exc:
-            raise LLMBackendUnavailableError("請在初始設定完成 Antigravity 的 Google AI Pro personal OAuth 登入。") from exc
-        auth = settings.get("auth") if isinstance(settings, dict) else None
-        if not isinstance(auth, dict) or auth.get("type") != "oauth-personal":
-            raise LLMBackendUnavailableError("Antigravity authentication 必須為 oauth-personal；不會切換至 API Key 或 Cloud。")
+            raise LLMBackendUnavailableError("無法讀取 Antigravity CLI 的認證設定。") from exc
+        if not isinstance(settings, dict):
+            raise LLMBackendUnavailableError("Antigravity CLI 的設定檔格式無效。")
+        cloud = settings.get("gcp") or {}
+        if settings.get("modelProvider") or (isinstance(cloud, dict) and cloud.get("project")):
+            raise LLMBackendUnavailableError("Antigravity CLI 目前設定為自訂模型服務或 Google Cloud，請切回 Google AI Pro 個人訂閱。")
 
     def _find_executable(self):
-        from .antigravity_runtime import resolve_runtime_executable
-        executable = resolve_runtime_executable(self.executable)
+        from .antigravity_runtime import resolve_cli_executable
+        executable = resolve_cli_executable()
         if not executable:
-            raise LLMBackendUnavailableError("找不到完整的官方 Antigravity ACP runtime，請在初始設定安裝／修復。")
+            raise LLMBackendUnavailableError("找不到 Antigravity CLI，請在初始設定安裝。")
         return executable
 
     def _before_start(self):
-        if not self._interactive_authentication:
-            self._verify_personal_profile()
+        self._verify_subscription_settings()
         if self.load_private_context:
             bootstrap_workspace_files(self.project_dir, APP_DIR / "agent_workspace_template",
                                       [*self.required_context_files, *self.instruction_files])
@@ -112,13 +112,18 @@ class AntigravityACPClient(ACPStdioClient):
         from .antigravity_runtime import subscription_environment
         env = super()._build_subprocess_env()
         env = subscription_environment(env)
-        # A relative GEMINI_HOME must identify the same profile here and in the
-        # child, whose cwd is the agent workspace rather than the app's cwd.
-        env["GEMINI_HOME"] = str(self.profile_path.parent.parent)
+        # Updates go through the signed installer, including model catalog launches.
+        env["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true"
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         return env
 
     async def _after_initialize(self, init_result):
+        agent_info = init_result.get("agentInfo") or {}
+        version = re.match(r"(\d+)\.(\d+)\.(\d+)", str(agent_info.get("version", "")))
+        self._steering_method = None
+        if (agent_info.get("name") != "Antigravity ACP Server"
+                or not version or tuple(map(int, version.groups())) < (1, 5, 0)):
+            raise LLMBackendUnavailableError("請安裝支援 `agy acp` 的 Antigravity CLI 1.5.0 以上版本。")
         methods = {m.get("id") for m in init_result.get("authMethods", []) if isinstance(m, dict)}
         if "oauth-personal" not in methods:
             raise LLMBackendUnavailableError("官方 ACP server 未提供 personal OAuth authentication。")
@@ -126,9 +131,13 @@ class AntigravityACPClient(ACPStdioClient):
             response = await self._send_request("authenticate", {"methodId": "oauth-personal"},
                                                 timeout=self._authentication_timeout)
             self._handle_response_error(response, "authenticate")
-            self._validate_session_result(response.get("result") or {})
-        else:
-            self._verify_personal_profile()
+        self._steering_method = "session/prompt"
+
+    def _handle_response_error(self, response, method):
+        error = response.get("error")
+        if method == "session/new" and isinstance(error, dict) and error.get("code") == -32000:
+            raise LLMBackendUnavailableError("請先按「登入 Google AI Pro 並查詢模型」，或在 Antigravity CLI 登入。")
+        super()._handle_response_error(response, method)
 
     async def authenticate_personal(self, timeout_seconds=300):
         """Explicit setup-only browser login, never a model-key fallback."""
@@ -152,6 +161,18 @@ class AntigravityACPClient(ACPStdioClient):
         self.account_tier = {"id": tier["id"], "name": tier.get("name", "Google AI Pro")}
         self._context_session = None
         self._context_hashes = {}
+
+    async def _apply_session_config_options(self, config_options):
+        model_option = self._find_config_option(config_options or [], "model")
+        if not self.model and model_option:
+            current = model_option.get("currentValue") or ""
+            if not current.startswith("gemini-"):
+                models = self._config_option_values(model_option)
+                gemini = next((model for model in models if model.startswith("gemini-")), None)
+                if gemini is None:
+                    raise LLMBackendUnavailableError("Antigravity CLI 未提供 Gemini 模型。")
+                await self._set_config_option(config_options, "model", gemini)
+        await super()._apply_session_config_options(self._session_config_options or config_options)
 
     def _session_parameters(self, session_id=None):
         params = super()._session_parameters(session_id)
@@ -282,7 +303,7 @@ class AntigravityACPClient(ACPStdioClient):
     def _build_prompt(self, text):
         if self._catalog_only:
             raise LLMBackendUnavailableError("模型查詢 session 不可用於推論。")
-        self._verify_personal_profile()
+        self._verify_subscription_settings()
         if not self.account_tier:
             raise LLMBackendUnavailableError("Antigravity 尚未驗證 Google AI Pro entitlement。")
         sections = []

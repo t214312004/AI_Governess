@@ -3,7 +3,7 @@ import numpy as np
 import threading
 from unittest.mock import patch, MagicMock
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_config_params(mock_whisper_model_class):
     """BUG-5 fix: Transcriber should accept and use compute_type/language/initial_prompt constructor args."""
     mock_model_instance = MagicMock()
@@ -26,7 +26,7 @@ def test_transcriber_config_params(mock_whisper_model_class):
 
     mock_whisper_model_class.assert_called_once_with("tiny", device="cpu", compute_type="float16")
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_default_params(mock_whisper_model_class):
     """Default compute_type is int8, language zh, with sensible initial_prompt."""
     mock_whisper_model_class.return_value = MagicMock()
@@ -35,7 +35,7 @@ def test_transcriber_default_params(mock_whisper_model_class):
     assert t.language == "zh"
     assert "繁體中文" in t.initial_prompt or "逐字稿" in t.initial_prompt
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_empty_audio(mock_whisper_model_class):
     """Empty audio returns empty string without calling WhisperModel.transcribe."""
     mock_model_instance = MagicMock()
@@ -46,7 +46,7 @@ def test_transcriber_empty_audio(mock_whisper_model_class):
     assert result == ""
     mock_model_instance.transcribe.assert_not_called()
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_promo_phrase_detected(mock_whisper_model_class):
     """Promo keywords mean the whole Whisper result should be discarded."""
     mock_model_instance = MagicMock()
@@ -62,7 +62,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_promo_phrase_detected(moc
 
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_subtitle_credit_detected(mock_whisper_model_class):
     """Subtitle credit patterns should also invalidate the whole Whisper turn."""
     mock_model_instance = MagicMock()
@@ -78,7 +78,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_subtitle_credit_detected(
 
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_song_credit_detected(mock_whisper_model_class):
     """Song credit markers should also invalidate the whole Whisper turn."""
     mock_model_instance = MagicMock()
@@ -94,7 +94,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_song_credit_detected(mock
 
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_outro_phrase_detected(mock_whisper_model_class):
     """Outro thank-you phrases should also invalidate the whole Whisper turn."""
     mock_model_instance = MagicMock()
@@ -110,7 +110,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_outro_phrase_detected(moc
 
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_magic_savi_channel_detected(mock_whisper_model_class):
     """Known hallucinated promo lines should be filtered even with spaces and Latin letters."""
     mock_model_instance = MagicMock()
@@ -126,7 +126,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_magic_savi_channel_detect
 
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_video_credit_detected(mock_whisper_model_class):
     """Video credit hallucinations should also invalidate the whole Whisper turn."""
     mock_model_instance = MagicMock()
@@ -143,7 +143,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_video_credit_detected(moc
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_youtube_outro_detected(mock_whisper_model_class):
     """YouTube-style outro hallucinations should be filtered."""
     mock_model_instance = MagicMock()
@@ -197,7 +197,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_youtube_outro_detected(mo
         "請觀看下方的影片。",
     ],
 )
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_confirmed_h_series_hallucinations(mock_whisper_model_class, transcript):
     """Confirmed H-series Whisper hallucinations from June 2026 logs should be filtered."""
     mock_model_instance = MagicMock()
@@ -214,7 +214,7 @@ def test_transcriber_replaces_confirmed_h_series_hallucinations(mock_whisper_mod
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_exact_episode_done_detected(mock_whisper_model_class):
     """The short '本集完' hallucination should be filtered as an exact match."""
     mock_model_instance = MagicMock()
@@ -232,7 +232,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_exact_episode_done_detect
 
 
 @pytest.mark.parametrize("transcript", ["謝謝觀看", "請看", "請留意下方的內容。"])
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_july_8_short_whisper_hallucinations(mock_whisper_model_class, transcript):
     """Confirmed short hallucinations should be exact-match filtered."""
     mock_model_instance = MagicMock()
@@ -261,7 +261,7 @@ def test_transcriber_replaces_july_8_short_whisper_hallucinations(mock_whisper_m
         "請點讚、訂閱、分享!",
     ],
 )
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_july_22_to_23_confirmed_whisper_hallucinations(
     mock_whisper_model_class,
     transcript,
@@ -281,7 +281,7 @@ def test_transcriber_replaces_july_22_to_23_confirmed_whisper_hallucinations(
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_replaces_entire_whisper_turn_when_exact_do_not_imitate_detected(mock_whisper_model_class):
     """The short '請勿模仿' hallucination should be filtered as an exact match."""
     mock_model_instance = MagicMock()
@@ -298,7 +298,7 @@ def test_transcriber_replaces_entire_whisper_turn_when_exact_do_not_imitate_dete
     assert result == NOISY_TRANSCRIPT_PLACEHOLDER
 
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_keeps_longer_phrase_containing_short_please_look(mock_whisper_model_class):
     """Only the exact short '請看' hallucination is filtered; longer user requests can pass through."""
     mock_model_instance = MagicMock()
@@ -315,7 +315,7 @@ def test_transcriber_keeps_longer_phrase_containing_short_please_look(mock_whisp
     assert result == "請看這張圖片"
 
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_keeps_longer_phrase_containing_do_not_imitate(mock_whisper_model_class):
     """Only the exact short hallucination is filtered; longer user directives can pass through."""
     mock_model_instance = MagicMock()
@@ -332,7 +332,7 @@ def test_transcriber_keeps_longer_phrase_containing_do_not_imitate(mock_whisper_
     assert result == "請勿模仿剛剛那種語氣"
 
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_keeps_longer_phrase_containing_exact_content_notice(mock_whisper_model_class):
     """Only the exact content-notice hallucination is filtered."""
     mock_model_instance = MagicMock()
@@ -359,7 +359,7 @@ def test_transcriber_keeps_longer_phrase_containing_exact_content_notice(mock_wh
         "在這裡的字幕中，我會把字幕放在其他字幕中間的位置",
     ],
 )
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_keeps_longer_phrases_containing_july_22_to_23_markers(
     mock_whisper_model_class,
     transcript,
@@ -379,7 +379,7 @@ def test_transcriber_keeps_longer_phrases_containing_july_22_to_23_markers(
     assert result == transcript
 
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_drops_exact_initial_prompt_echo(mock_whisper_model_class):
     """Whisper sometimes returns the prompt itself for unclear audio; do not treat it as speech."""
     mock_model_instance = MagicMock()
@@ -395,7 +395,7 @@ def test_transcriber_drops_exact_initial_prompt_echo(mock_whisper_model_class):
 
     assert result == ""
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_drops_partial_initial_prompt_echo(mock_whisper_model_class):
     """Partial prompt echoes from Whisper should also be discarded."""
     mock_model_instance = MagicMock()
@@ -411,7 +411,7 @@ def test_transcriber_drops_partial_initial_prompt_echo(mock_whisper_model_class)
 
     assert result == ""
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_retries_without_prompt_when_initial_prompt_echo_detected(mock_whisper_model_class):
     """Prompt echo should get one no-prompt retry before giving up."""
     mock_model_instance = MagicMock()
@@ -435,7 +435,7 @@ def test_transcriber_retries_without_prompt_when_initial_prompt_echo_detected(mo
     assert mock_model_instance.transcribe.call_args_list[0].kwargs["initial_prompt"] == t.initial_prompt
     assert mock_model_instance.transcribe.call_args_list[1].kwargs["initial_prompt"] is None
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_successful_transcription(mock_whisper_model_class):
     """Successful transcription returns stripped text."""
     mock_model_instance = MagicMock()
@@ -450,7 +450,7 @@ def test_transcriber_successful_transcription(mock_whisper_model_class):
     result = t.transcribe(np.zeros(16000, dtype=np.float32))
     assert result == "Hello World"
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_uses_instance_language(mock_whisper_model_class):
     """transcribe() uses instance.language and instance.initial_prompt, not hardcoded."""
     mock_model_instance = MagicMock()
@@ -465,7 +465,7 @@ def test_transcriber_uses_instance_language(mock_whisper_model_class):
     assert call_kwargs["language"] == "en"
     assert call_kwargs["initial_prompt"] == "English speech."
 
-@patch("core.transcriber.WhisperModel")
+@patch("core.transcriber._create_whisper_model")
 def test_transcriber_exception_returns_empty(mock_whisper_model_class):
     """Exception in WhisperModel.transcribe → safe empty string return."""
     mock_model_instance = MagicMock()

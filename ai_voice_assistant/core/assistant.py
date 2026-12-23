@@ -52,6 +52,7 @@ from llm.base_client import (
     BaseLLMClient,
     LLMBackendUnavailableError,
     STREAM_ACTIVITY_KEEPALIVE,
+    SteerResult,
 )
 from llm.client_factory import create_llm_client
 from llm.semantic_chunker import SemanticChunker
@@ -139,11 +140,32 @@ class VoiceTurnTiming:
 
 class _OutputInterruptSignal:
     """A playback cancellation gate independent of backend-turn cancellation."""
-    def __init__(self, assistant, parent):
+    def __init__(self, assistant, parent, *, request_generation=None):
         self.assistant, self.parent = assistant, parent
         self.epoch = getattr(assistant, '_output_mute_epoch', 0)
+        generation = (
+            _REQUEST_CONTEXT_GENERATION.get()
+            if request_generation is None
+            else request_generation
+        )
+        ctx = getattr(assistant, 'state_context', None)
+        self._track_generation = None
+        self._stale_on_init = False
+        if generation is not None and isinstance(ctx, dict):
+            if ctx.get('current_request_generation') == generation:
+                self._track_generation = generation
+            else:
+                checker = getattr(assistant, '_is_current_request_context', None)
+                if callable(checker) and not checker():
+                    self._stale_on_init = True
 
     def is_set(self):
+        if self._stale_on_init:
+            return True
+        if self._track_generation is not None:
+            ctx = getattr(self.assistant, 'state_context', None)
+            if isinstance(ctx, dict) and ctx.get('current_request_generation') != self._track_generation:
+                return True
         return bool((self.parent and self.parent.is_set()) or
             getattr(self.assistant, 'output_muted', False) or
             self.epoch != getattr(self.assistant, '_output_mute_epoch', 0))
@@ -226,19 +248,6 @@ class _TurnProgress:
                 pass
 
 
-# Keep the Torch-dependent imports out of text-only startup.
-def VoiceActivityDetector(**options):
-    from core.vad import VoiceActivityDetector as Detector
-
-    return Detector(**options)
-
-
-def SpeakerRecognizer(**options):
-    from core.speaker_recognizer import SpeakerRecognizer as Recognizer
-
-    return Recognizer(**options)
-
-
 class VoiceAssistant:
     def __init__(self):
         self.app_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -276,16 +285,11 @@ class VoiceAssistant:
         self.vad = None
         if self.voice_input_enabled:
             try:
-                self.vad = VoiceActivityDetector(
-                    threshold=config.get("vad", "threshold"),
-                    sampling_rate=config.get("audio", "input_sample_rate"),
-                    min_silence_duration_ms=config.get("vad", "min_silence_duration_ms"),
-                    speech_pad_ms=config.get("vad", "speech_pad_ms", default=30),
-                )
+                self.vad = self._create_voice_activity_detector()
             except (ImportError, OSError, RuntimeError) as exc:
                 if not is_windows_app_control_block(exc):
                     raise
-                self._disable_blocked_voice_input()
+                self._disable_blocked_voice_input(exc)
 
         whisper_backend = self.backend_selection.stt
         groq_whisper_config = config.get("whisper", "groq", default={}) or {}
@@ -459,6 +463,7 @@ class VoiceAssistant:
         self._pending_cancel_trace_id = None
         self._cancel_metrics_lock = threading.Lock()
         self._active_request_task = None
+        self._active_request_generation = None
         self._speaker_task_lock = threading.Lock()
         self._speaker_active_future: Future | None = None
         self._speaker_tasks_closed = False
@@ -468,6 +473,22 @@ class VoiceAssistant:
         if os.path.isabs(raw_path):
             return raw_path
         return os.path.join(self.app_dir, raw_path)
+
+    def _create_voice_activity_detector(self):
+        from core.vad import VoiceActivityDetector
+
+        return VoiceActivityDetector(
+            threshold=config.get("vad", "threshold"),
+            sampling_rate=config.get("audio", "input_sample_rate"),
+            min_silence_duration_ms=config.get("vad", "min_silence_duration_ms"),
+            speech_pad_ms=config.get("vad", "speech_pad_ms", default=30),
+        )
+
+    def _disable_blocked_voice_input(self, error: Exception):
+        self.voice_input_enabled = False
+        self.voice_paused = True
+        self.voice_input_unavailable_reason = "Windows 應用程式控制原則封鎖了語音辨識元件。"
+        logger.warning("Continuing with text input after Windows blocked voice input (%s).", type(error).__name__)
 
     def _drain_capture_queue(self) -> int:
         """Drop already-captured microphone chunks that belong to a previous state."""
@@ -932,6 +953,8 @@ class VoiceAssistant:
             default=0.0,
         )
         try:
+            from core.speaker_recognizer import SpeakerRecognizer
+
             recognizer = SpeakerRecognizer(
                 profile_dir=profile_dir,
                 threshold=threshold,
@@ -991,6 +1014,7 @@ class VoiceAssistant:
         speaker_name: str | None,
         interrupt_notice: str | None = None,
         request_id: str | None = None,
+        extra_system_hint: str | None = None,
     ) -> str:
         sections: list[str] = []
         if interrupt_notice:
@@ -1013,6 +1037,9 @@ class VoiceAssistant:
             )
             if report_context:
                 sections.append(self._format_system_hint(report_context))
+
+        if extra_system_hint:
+            sections.append(self._format_system_hint(extra_system_hint))
 
         if transcript_text:
             sections.append(transcript_text)
@@ -1509,6 +1536,7 @@ class VoiceAssistant:
                 default=DEFAULT_MAX_HTML_BYTES,
             ),
             html_daily_minutes=config.get('whiteboard', 'html_daily_minutes', default=30),
+            music_daily_minutes=config.get('whiteboard', 'music_daily_minutes', default=30),
         )
 
     def _bootstrap_schedule_tool(self) -> None:
@@ -1912,6 +1940,7 @@ class VoiceAssistant:
                 if self.interrupt_signal is not None:
                     self.interrupt_signal.clear()
                 self._active_request_task = current_task
+                self._active_request_generation = request_generation
                 request_started = True
                 return await request_coro
             finally:
@@ -1919,6 +1948,7 @@ class VoiceAssistant:
                     request_coro.close()
                 if getattr(self, "_active_request_task", None) is current_task:
                     self._active_request_task = None
+                    self._active_request_generation = None
                 if turn_id is not None:
                     self._complete_pipeline_turn(turn_id)
                 _REQUEST_CONTEXT_TURN_ID.reset(turn_token)
@@ -2004,7 +2034,7 @@ class VoiceAssistant:
     def _complete_pipeline_turn(self, turn_id: str, *, outcome: str = "completed") -> bool:
         completed = self.pipeline_runtime.complete(turn_id, outcome=outcome)
         terminal_outcome = self.pipeline_runtime.terminal_outcome(turn_id)
-        if terminal_outcome != "cancelled":
+        if completed or terminal_outcome != "cancelled":
             self._emit_pipeline_metrics(turn_id)
         elif not getattr(self, "voice_input_enabled", True) and self._pending_cancel_trace_id == turn_id:
             self._flush_pending_cancel_metrics()
@@ -2758,8 +2788,8 @@ class VoiceAssistant:
         if getattr(self, 'voice_input_enabled', True):
             status("載入 Whisper 語音辨識模型...")
             self._wait_for_transcriber_ready()
-        if getattr(self, 'voice_input_unavailable_reason', None):
-            status(self.voice_input_unavailable_reason)
+        if reason := getattr(self, 'voice_input_unavailable_reason', None):
+            status(f'{reason}本次改用文字輸入。')
 
         status("等待 LLM backend ready...")
         if hasattr(llm_ready_future, "result"):
@@ -2823,12 +2853,6 @@ class VoiceAssistant:
             warmup_seconds=response.get("warmup_seconds"),
         )
 
-    def _disable_blocked_voice_input(self):
-        self.voice_input_enabled = False
-        self.voice_paused = True
-        self.voice_input_unavailable_reason = "Windows 應用程式控制原則封鎖了語音辨識元件，本次改用文字輸入。"
-        logger.warning(self.voice_input_unavailable_reason)
-
     def _wait_for_transcriber_ready(self):
         wait_until_ready = getattr(self.transcriber, "wait_until_ready", None)
         if not callable(wait_until_ready):
@@ -2842,7 +2866,7 @@ class VoiceAssistant:
             load_error = getattr(self.transcriber, "load_error", None)
             if load_error is not None:
                 if is_windows_app_control_block(load_error):
-                    self._disable_blocked_voice_input()
+                    self._disable_blocked_voice_input(load_error)
                     self.transcriber.close()
                     self.transcriber = self.vad = self.wake_word = self.speaker_recognizer = None
                     return
@@ -3561,7 +3585,11 @@ class VoiceAssistant:
                             logger,
                             logging.DEBUG,
                             "idle_listen.speech_ignored",
-                            reason="no_wake_word",
+                            reason=(
+                                "wake_word_unavailable"
+                                if getattr(self.wake_word, "unavailable_reason", None)
+                                else "no_wake_word"
+                            ),
                             audio_samples=len(result_audio),
                         )
                         last_result_audio = None
@@ -3877,7 +3905,11 @@ class VoiceAssistant:
                         reason="noisy_transcript",
                     )
                     self.on_message("assistant", _NOISY_TRANSCRIPT_RETRY_MESSAGE, update_existing=False)
-                    self._submit_coroutine(self._speak_standalone_message_async(_NOISY_TRANSCRIPT_RETRY_MESSAGE, target_state=State.IDLE_LISTEN))
+                    self._submit_coroutine(self._speak_standalone_message_async(
+                        _NOISY_TRANSCRIPT_RETRY_MESSAGE,
+                        target_state=State.HOT_LISTEN if self._hot_listen_enabled() else State.IDLE_LISTEN,
+                        voice_execution_generation=execution_generation,
+                    ))
                     if pipeline_turn_id is not None:
                         self._complete_pipeline_turn(
                             pipeline_turn_id,
@@ -3951,7 +3983,7 @@ class VoiceAssistant:
                     utterance_id=utterance_id,
                     duration_seconds=duration_seconds,
                 )
-                self._update_state(State.IDLE_LISTEN)
+                self._update_state(State.HOT_LISTEN if self._hot_listen_enabled() else State.IDLE_LISTEN)
                 if pipeline_turn_id is not None:
                     self._complete_pipeline_turn(
                         pipeline_turn_id,
@@ -4253,7 +4285,7 @@ class VoiceAssistant:
                     )
                     self.chunker.set_queue_pressure(pressure)
                 for sentence in self.chunker.add_token(chunk):
-                    if self.interrupt_signal.is_set():
+                    if self.interrupt_signal.is_set() or not self._is_current_request_context():
                         break
                     if self.sm.current_state == State.SENDING:
                         log_event(logger, logging.DEBUG, "llm.first_sentence_ready", mode=input_mode, request_id=request_id)
@@ -4267,7 +4299,8 @@ class VoiceAssistant:
                 completed_normally
                 and not full_response
                 and (
-                    self.sm.current_state not in (State.SENDING, State.SPEAKING)
+                    not self._is_current_request_context()
+                    or self.sm.current_state not in (State.SENDING, State.SPEAKING)
                     or self.interrupt_signal.is_set()
                 )
             ):
@@ -4289,7 +4322,11 @@ class VoiceAssistant:
                 empty_response_notice = _LLM_EMPTY_RESPONSE_MESSAGE
                 self.on_message("assistant", _LLM_EMPTY_RESPONSE_MESSAGE, update_existing=False)
 
-            if self.sm.current_state in [State.SENDING, State.SPEAKING] and not self.interrupt_signal.is_set():
+            if (
+                self._is_current_request_context()
+                and self.sm.current_state in [State.SENDING, State.SPEAKING]
+                and not self.interrupt_signal.is_set()
+            ):
                 flushed_sentences = list(self.chunker.flush())
                 if (
                     flushed_sentences
@@ -4318,8 +4355,15 @@ class VoiceAssistant:
             await sentence_queue.put(None)
             await worker_task
 
-            while self.audio_player.is_playing and not self.interrupt_signal.is_set():
+            while (
+                self.audio_player.is_playing
+                and not self.interrupt_signal.is_set()
+                and self._is_current_request_context()
+            ):
+                self._drain_audio_status_events()
                 await asyncio.sleep(0.1)
+            if self._is_current_request_context():
+                self._drain_audio_status_events()
             if completed_normally and full_response and not interrupted and not failure_reason:
                 self._mark_session_activity()
                 self._mark_delivered_reports_for_request(
@@ -4327,7 +4371,11 @@ class VoiceAssistant:
                     delivered_by=speaker_name,
                     response_text=full_response,
                 )
-            allow_hot_listen = self._hot_listen_enabled() and not self.interrupt_signal.is_set()
+            allow_hot_listen = (
+                self._hot_listen_enabled()
+                and not self.interrupt_signal.is_set()
+                and self._is_current_request_context()
+            )
 
         except asyncio.CancelledError:
             interrupted = True
@@ -4359,7 +4407,12 @@ class VoiceAssistant:
                 await sentence_queue.put(error_msg)
                 await sentence_queue.put(None)
                 await worker_task
-                while self.audio_player.is_playing and not self.interrupt_signal.is_set():
+                while (
+                    self.audio_player.is_playing
+                    and not self.interrupt_signal.is_set()
+                    and self._is_current_request_context()
+                ):
+                    self._drain_audio_status_events()
                     await asyncio.sleep(0.1)
 
             if full_response:
@@ -4402,10 +4455,17 @@ class VoiceAssistant:
             if interrupted or failure_reason or not (completed_normally and full_response):
                 self._clear_report_delivery_for_request(request_id)
             if self._is_current_request_context():
+                self._drain_audio_status_events()
                 if allow_hot_listen and self.sm.current_state == State.SPEAKING:
                     self._update_state(State.HOT_LISTEN)
                 elif self.sm.current_state in (State.SENDING, State.SPEAKING):
                     self._update_state(State.IDLE_LISTEN)
+            elif not getattr(self, "voice_input_enabled", True):
+                player_drain = getattr(self.audio_player, "drain_status_events", None)
+                player_events = player_drain() if callable(player_drain) else []
+                if isinstance(player_events, list):
+                    for status in player_events:
+                        logger.warning(f"Audio output status: {status}")
 
             turn_id = _REQUEST_CONTEXT_TURN_ID.get()
             if turn_id is not None:
@@ -4438,7 +4498,11 @@ class VoiceAssistant:
                 if sentence is None:
                     break
                 if not self.interrupt_signal.is_set() and not getattr(self, 'output_muted', False):
-                    speech_signal = _OutputInterruptSignal(self, self.interrupt_signal)
+                    speech_signal = _OutputInterruptSignal(
+                        self,
+                        self.interrupt_signal,
+                        request_generation=response_generation,
+                    )
                     if hasattr(
                         self.tts_engine,
                         "synthesize_stream",
@@ -4919,11 +4983,14 @@ class VoiceAssistant:
             scheduled=False,
         )
 
+        outcome = "incomplete"
         try:
-            await self._execute_heartbeat_request(heartbeat_id)
+            outcome = await self._execute_heartbeat_request(heartbeat_id)
         except asyncio.CancelledError:
+            outcome = "cancelled"
             log_event(logger, logging.INFO, "heartbeat.cancelled", heartbeat_id=heartbeat_id)
         except Exception as exc:
+            outcome = f"exception:{type(exc).__name__}"
             log_event(
                 logger,
                 logging.ERROR,
@@ -4934,7 +5001,7 @@ class VoiceAssistant:
             )
         finally:
             if pipeline_turn_id is not None:
-                self._complete_pipeline_turn(pipeline_turn_id)
+                self._complete_pipeline_turn(pipeline_turn_id, outcome=outcome)
             with self.request_lock:
                 self._heartbeat_active = False
                 self._heartbeat_cancel_event = None
@@ -5002,7 +5069,6 @@ class VoiceAssistant:
                     heartbeat_id=heartbeat_id,
                     schedule_id=scheduled_claim.get("schedule_id"),
                 )
-                pipeline_turn_id = None
                 start_result = self.pipeline_runtime.begin_turn(
                     TurnSource.SCHEDULE,
                     request_id=heartbeat_id,
@@ -5020,11 +5086,14 @@ class VoiceAssistant:
                     )
                     return
                 pipeline_turn_id = start_result.lease.context.turn_id
+                outcome = "incomplete"
                 try:
-                    await self._execute_scheduled_job_request(heartbeat_id, scheduled_claim)
+                    outcome = await self._execute_scheduled_job_request(heartbeat_id, scheduled_claim)
                 except asyncio.CancelledError:
+                    outcome = "cancelled"
                     raise
                 except Exception as exc:
+                    outcome = f"exception:{type(exc).__name__}"
                     log_event(
                         logger,
                         logging.ERROR,
@@ -5034,8 +5103,7 @@ class VoiceAssistant:
                         error=str(exc),
                     )
                 finally:
-                    if pipeline_turn_id is not None:
-                        self._complete_pipeline_turn(pipeline_turn_id)
+                    self._complete_pipeline_turn(pipeline_turn_id, outcome=outcome)
                     log_event(
                         logger,
                         logging.INFO,
@@ -5163,7 +5231,7 @@ class VoiceAssistant:
             update_existing=False,
         )
 
-    async def _execute_scheduled_job_request(self, heartbeat_id: str, scheduled_claim: dict):
+    async def _execute_scheduled_job_request(self, heartbeat_id: str, scheduled_claim: dict) -> str:
         prompt = self._build_scheduled_task_prompt(scheduled_claim)
         schedule = scheduled_claim.get("schedule") or {}
         log_llm_io(
@@ -5211,16 +5279,20 @@ class VoiceAssistant:
                         response_text=full_response,
                         heartbeat_id=heartbeat_id,
                         error_type="cancelled",
-                        error_message="Schedule was preempted by user activity.",
+                        error_message=(
+                            "Schedule was preempted by user activity."
+                            if termination_status == "preempted"
+                            else "Schedule was cancelled."
+                        ),
                     )
                     log_event(
                         logger,
                         logging.INFO,
-                        "schedule.preempted",
+                        f"schedule.{termination_status}",
                         heartbeat_id=heartbeat_id,
                         reason="cancel_requested",
                     )
-                    return
+                    return termination_status
                 if self.sm.current_state != State.IDLE_LISTEN:
                     termination_status = "preempted"
                     await llm_client.cancel()
@@ -5240,7 +5312,7 @@ class VoiceAssistant:
                         reason="state_changed",
                         state=self.sm.current_state.name,
                     )
-                    return
+                    return termination_status
 
                 timeout_stage, timeout = self._next_llm_stream_timeout(
                     first_token_received,
@@ -5270,7 +5342,7 @@ class VoiceAssistant:
                         error_type="cancelled",
                         error_message="Schedule was cancelled.",
                     )
-                    return
+                    return termination_status
                 except asyncio.TimeoutError:
                     await llm_client.cancel()
                     failure_reason = f"timeout:{timeout_stage}"
@@ -5302,7 +5374,7 @@ class VoiceAssistant:
                             else None
                         ),
                     )
-                    return
+                    return failure_reason
 
                 if self._is_stream_activity_keepalive(chunk):
                     stream_activity_count += 1
@@ -5332,7 +5404,7 @@ class VoiceAssistant:
                         error_type="backend_error_output",
                         error_message=backend_error_reason,
                     )
-                    return
+                    return failure_reason
                 full_response = candidate_response
 
         except asyncio.CancelledError:
@@ -5373,7 +5445,7 @@ class VoiceAssistant:
                 error_type=type(exc).__name__,
                 error=str(exc),
             )
-            return
+            return failure_reason
         finally:
             await self._close_async_generator(
                 gen,
@@ -5381,7 +5453,7 @@ class VoiceAssistant:
                 heartbeat_id=heartbeat_id,
             )
             if completed_normally:
-                status = "completed"
+                status = "completed" if full_response.strip() else "empty_response"
             elif failure_reason:
                 status = failure_reason
             elif termination_status:
@@ -5411,7 +5483,7 @@ class VoiceAssistant:
                 error_type="empty_response",
                 error_message="Schedule produced no response.",
             )
-            return
+            return "empty_response"
 
         self._record_llm_success()
         result = self._complete_scheduled_claim(
@@ -5422,10 +5494,11 @@ class VoiceAssistant:
         )
         if (schedule.get("report") or {}).get("required"):
             self._present_pending_report_notice(scheduled_claim, result)
-            return
-        await self._present_scheduled_no_report_response(heartbeat_id, full_response)
+        else:
+            await self._present_scheduled_no_report_response(heartbeat_id, full_response)
+        return "completed"
 
-    async def _execute_heartbeat_request(self, heartbeat_id: str):
+    async def _execute_heartbeat_request(self, heartbeat_id: str) -> str:
         prompt = self._build_heartbeat_prompt()
         log_llm_io(
             "llm_input",
@@ -5462,12 +5535,12 @@ class VoiceAssistant:
                     log_event(
                         logger,
                         logging.INFO,
-                        "heartbeat.preempted",
+                        f"heartbeat.{termination_status}",
                         heartbeat_id=heartbeat_id,
                         reason="cancel_requested",
                     )
                     self._reset_heartbeat_nop_streak()
-                    return
+                    return termination_status
                 if self.sm.current_state != State.IDLE_LISTEN:
                     termination_status = "preempted"
                     await llm_client.cancel()
@@ -5480,7 +5553,7 @@ class VoiceAssistant:
                         state=self.sm.current_state.name,
                     )
                     self._reset_heartbeat_nop_streak()
-                    return
+                    return termination_status
 
                 timeout_stage, timeout = self._next_llm_stream_timeout(
                     first_token_received,
@@ -5505,12 +5578,12 @@ class VoiceAssistant:
                     log_event(
                         logger,
                         logging.INFO,
-                        "heartbeat.preempted",
+                        f"heartbeat.{termination_status}",
                         heartbeat_id=heartbeat_id,
                         reason="cancel_requested",
                     )
                     self._reset_heartbeat_nop_streak()
-                    return
+                    return termination_status
                 except asyncio.TimeoutError:
                     await llm_client.cancel()
                     failure_reason = f"timeout:{timeout_stage}"
@@ -5535,7 +5608,7 @@ class VoiceAssistant:
                         request_id=heartbeat_id,
                     )
                     self._reset_heartbeat_nop_streak()
-                    return
+                    return failure_reason
 
                 if self._is_stream_activity_keepalive(chunk):
                     stream_activity_count += 1
@@ -5568,7 +5641,7 @@ class VoiceAssistant:
                         response_head=full_response[:200],
                     )
                     self._reset_heartbeat_nop_streak()
-                    return
+                    return failure_reason
                 full_response = candidate_response
 
         except asyncio.CancelledError:
@@ -5595,7 +5668,7 @@ class VoiceAssistant:
                 error=str(exc),
             )
             self._reset_heartbeat_nop_streak()
-            return
+            return failure_reason
         finally:
             await self._close_async_generator(
                 gen,
@@ -5603,7 +5676,7 @@ class VoiceAssistant:
                 heartbeat_id=heartbeat_id,
             )
             if completed_normally:
-                status = "completed"
+                status = "completed" if full_response.strip() else "empty_response"
             elif failure_reason:
                 status = failure_reason
             elif termination_status:
@@ -5628,7 +5701,7 @@ class VoiceAssistant:
                     "heartbeat.empty_response",
                     heartbeat_id=heartbeat_id,
                 )
-            return
+            return "empty_response"
 
         self._record_llm_success()
         action, spoken_text = self._parse_heartbeat_response(full_response)
@@ -5643,11 +5716,11 @@ class VoiceAssistant:
 
         if action == "nop":
             await self._handle_heartbeat_nop(heartbeat_id)
-            return
+            return "completed"
         self._reset_heartbeat_nop_streak()
         if action == "silent":
             log_event(logger, logging.INFO, "heartbeat.silent", heartbeat_id=heartbeat_id)
-            return
+            return "completed"
 
         now = time.time()
         seconds_since_last = now - self._last_heartbeat_speak_time
@@ -5659,7 +5732,7 @@ class VoiceAssistant:
                 heartbeat_id=heartbeat_id,
                 seconds_since_last=f"{seconds_since_last:.0f}",
             )
-            return
+            return "completed"
 
         if self.sm.current_state != State.IDLE_LISTEN:
             log_event(
@@ -5670,7 +5743,7 @@ class VoiceAssistant:
                 reason="state_changed",
                 state=self.sm.current_state.name,
             )
-            return
+            return "preempted"
 
         self.on_message("assistant", spoken_text, update_existing=False)
 
@@ -5682,7 +5755,7 @@ class VoiceAssistant:
                 "heartbeat.speak_text_only",
                 heartbeat_id=heartbeat_id,
             )
-            return
+            return "completed"
 
         if not self.presence_tracker.is_present():
             self._last_heartbeat_speak_time = now
@@ -5693,7 +5766,7 @@ class VoiceAssistant:
                 heartbeat_id=heartbeat_id,
                 reason="no_presence",
             )
-            return
+            return "completed"
 
         self._clear_interrupt_signal()
         self.audio_player.reset_interrupt()
@@ -5710,6 +5783,7 @@ class VoiceAssistant:
                 heartbeat_id=heartbeat_id,
                 spoken_chars=len(spoken_text),
             )
+        return "completed"
 
     def is_human_present(self) -> bool:
         return self.presence_tracker.is_present()
@@ -5798,8 +5872,19 @@ class VoiceAssistant:
             if self.user_activity_interrupt_signal and interrupted:
                 self.user_activity_interrupt_signal.clear()
 
-    async def _speak_standalone_message_async(self, text: str, target_state: State = State.IDLE_LISTEN):
+    async def _speak_standalone_message_async(
+        self,
+        text: str,
+        target_state: State = State.IDLE_LISTEN,
+        *,
+        voice_execution_generation: int | None = None,
+    ):
         """Speak a standalone alert and then restore the target state."""
+        if voice_execution_generation is not None and (
+            not self._is_voice_execution_current(voice_execution_generation)
+            or self.sm.current_state != State.SENDING
+        ):
+            return
         interrupted = False
         try:
             self._update_state(State.SPEAKING)
@@ -5817,12 +5902,16 @@ class VoiceAssistant:
             ):
                 self.on_message("system", "語音播放失敗，請檢查 TTS backend 或網路連線。")
             while self.audio_player.is_playing and (not self.interrupt_signal or not self.interrupt_signal.is_set()):
+                if not getattr(self, "voice_input_enabled", True):
+                    self._drain_audio_status_events()
                 await asyncio.sleep(0.05)
             interrupted = bool(self.interrupt_signal and self.interrupt_signal.is_set())
         except Exception as e:
             logger.warning(f"Standalone alert failed: {e}")
         finally:
-            if not interrupted:
+            if not getattr(self, "voice_input_enabled", True):
+                self._drain_audio_status_events()
+            if not interrupted and self._is_voice_execution_current(voice_execution_generation):
                 self._update_state(target_state)
 
     def deliver_pending_report_from_ui(
@@ -5937,7 +6026,43 @@ class VoiceAssistant:
         self.on_schedule_changed()
         return True, None
 
-    def send_text_message(self, text: str):
+    def steer_text_message(self, text: str):
+        """Send a text follow-up to the current foreground user turn."""
+        with self.request_lock:
+            active = self.pipeline_runtime.active
+            future = self.state_context["current_llm_future"]
+            client = self.state_context["current_llm_client"]
+            generation = self.state_context.get("current_request_generation")
+            if (
+                self._shutdown_started or self._backend_switch_in_progress
+                or not self.async_loop or future is None or future.done()
+                or active is None or active.context.source not in {TurnSource.TEXT, TurnSource.VOICE}
+                or not isinstance(client, BaseLLMClient) or not client.can_steer()
+            ):
+                return None
+
+        async def steer():
+            with self.request_lock:
+                if (
+                    self._shutdown_started or self._backend_switch_in_progress
+                    or self.state_context["current_llm_future"] is not future or future.done()
+                    or self._active_request_generation != generation
+                    or self.pipeline_runtime.active is not active
+                ):
+                    return SteerResult.NOT_READY
+            result = await client.steer_message(text)
+            if result in {SteerResult.ACCEPTED, SteerResult.UNCONFIRMED}:
+                self._mark_user_interaction()
+                log_llm_io("llm_input", text, actor="使用者", mode="text",
+                           request_id=active.context.request_id)
+            return result
+
+        try:
+            return self._submit_coroutine(steer())
+        except RuntimeError:
+            return None
+
+    def send_text_message(self, text: str, *, system_context: str | None = None):
         """Start a text-mode LLM request from the UI."""
         if not text.strip():
             log_event(logger, logging.INFO, "llm.request_rejected", mode="text", reason="empty")
@@ -5969,10 +6094,17 @@ class VoiceAssistant:
         llm_client = self.llm_client
         if self._should_skip_llm_request(mode="text", request_id=request_id):
             return True, None
-        self._clear_interrupt_signal()
+        previous_task = getattr(self, "_active_request_task", None)
+        if not (isinstance(previous_task, asyncio.Future) and not previous_task.done()):
+            self._clear_interrupt_signal()
         try:
             self._submit_request(
-                self._execute_text_llm_request(text, llm_client=llm_client, request_id=request_id),
+                self._execute_text_llm_request(
+                    text,
+                    llm_client=llm_client,
+                    request_id=request_id,
+                    system_context=system_context,
+                ),
                 llm_client,
                 source=TurnSource.TEXT,
                 request_id=request_id,
@@ -5992,13 +6124,24 @@ class VoiceAssistant:
             return False, "busy"
         return True, None
 
-    async def _execute_text_llm_request(self, text: str, llm_client=None, request_id: str | None = None):
+    async def _execute_text_llm_request(
+        self,
+        text: str,
+        llm_client=None,
+        request_id: str | None = None,
+        system_context: str | None = None,
+    ):
         """Use the existing streaming speech pipeline when voice output was selected."""
         if getattr(self, 'voice_output_enabled', False):
             self._update_state(State.SENDING)
             self.audio_player.reset_interrupt()
-            text = self._build_llm_text(text, speaker_name=None,
-                interrupt_notice=self._consume_pending_interrupt_notice(), request_id=request_id)
+            text = self._build_llm_text(
+                text,
+                speaker_name=None,
+                interrupt_notice=self._consume_pending_interrupt_notice(),
+                request_id=request_id,
+                extra_system_hint=system_context,
+            )
             return await self._execute_llm_request(
                 text, llm_client=llm_client, request_id=request_id, input_mode="text"
             )
@@ -6014,6 +6157,7 @@ class VoiceAssistant:
             speaker_name=None,
             interrupt_notice=interrupt_notice,
             request_id=request_id,
+            extra_system_hint=system_context,
         )
 
         current_time = datetime.now().strftime("%Y年%m月%d日 %H:%M（%A）")

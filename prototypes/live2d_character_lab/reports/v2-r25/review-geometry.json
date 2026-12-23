@@ -1,0 +1,103 @@
+{
+  "moc3": [
+    "df8a98438cdc88a9cd2f744428af23440d79f012250116e5889734abef625115",
+    "e0bd1c4c7376d19275408508c328ea9e0fd4d42f4e2af4ffcc87c7817c432d82",
+    "4b596f0e3c45d2d77600783d93cc1c37fa8694f1316bff264146e7f7d102fd57"
+  ],
+  "paths": 42,
+  "frames": 784,
+  "peak": {
+    "UpperArmR": 0,
+    "UpperArmL": 0,
+    "ForearmSideR": 0,
+    "ForearmSideL": 0,
+    "ForearmOpenFrontR": 0,
+    "ForearmOpenBackR": 0
+  },
+  "gaze": [
+    {
+      "key": "idle_listen_1",
+      "id": "ArtMeshFaceDetail2",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "idle_listen_1",
+      "id": "ArtMeshFaceDetail3",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "collecting_1",
+      "id": "ArtMeshFaceDetail2",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "collecting_1",
+      "id": "ArtMeshFaceDetail3",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "sending_1",
+      "id": "ArtMeshFaceDetail2",
+      "dx": 9.012313842773438,
+      "masks": 1
+    },
+    {
+      "key": "sending_1",
+      "id": "ArtMeshFaceDetail3",
+      "dx": 6.05543327331543,
+      "masks": 1
+    },
+    {
+      "key": "hot_listen_1",
+      "id": "ArtMeshFaceDetail2",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "hot_listen_1",
+      "id": "ArtMeshFaceDetail3",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "speaking_1",
+      "id": "ArtMeshFaceDetail2",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "speaking_1",
+      "id": "ArtMeshFaceDetail3",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "speaking_3",
+      "id": "ArtMeshFaceDetail2",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "speaking_3",
+      "id": "ArtMeshFaceDetail3",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "speaking_7",
+      "id": "ArtMeshFaceDetail2",
+      "dx": 0,
+      "masks": 1
+    },
+    {
+      "key": "speaking_7",
+      "id": "ArtMeshFaceDetail3",
+      "dx": 0,
+      "masks": 1
+    }
+  ]
+}

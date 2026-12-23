@@ -17,6 +17,8 @@ def _resolve_app_dir() -> Path:
 APP_DIR = _resolve_app_dir()
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
+if __name__ == "__main__":
+    os.environ.setdefault("AI_GOVERNESS_DISABLE_LOGGING", "1")
 
 from core.whiteboard_manager import (  # noqa: E402
     DEFAULT_MAX_HTML_BYTES,
@@ -95,6 +97,7 @@ def _manager() -> WhiteboardManager:
             config.get("whiteboard", "max_html_bytes", default=DEFAULT_MAX_HTML_BYTES),
         ),
         html_daily_minutes=config.get('whiteboard', 'html_daily_minutes', default=30),
+        music_daily_minutes=config.get('whiteboard', 'music_daily_minutes', default=30),
     )
 
 
@@ -203,4 +206,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())

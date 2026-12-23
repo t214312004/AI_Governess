@@ -44,12 +44,19 @@ def _read_json_file(path):
     return value
 
 
-def _migrate_antigravity_timeout(private_config):
-    """Normalize the obsolete CLI duration in memory, preserving sparse overrides."""
+def _migrate_antigravity_config(private_config):
+    """Normalize existing Antigravity settings, preserving other private overrides."""
     llm = private_config.get("llm")
     provider = llm.get("antigravity_cli") if isinstance(llm, dict) else None
-    if not isinstance(provider, dict) or "print_timeout" not in provider:
+    if not isinstance(provider, dict):
         return False
+    changed = provider.pop("executable", _MISSING) is not _MISSING
+    mode = provider.get("mode")
+    if mode in ("yolo", "auto_edit"):
+        provider["mode"] = "default" if mode == "yolo" else "accept-edits"
+        changed = True
+    if "print_timeout" not in provider:
+        return changed
     duration = provider.pop("print_timeout")
     if "response_timeout_seconds" in llm:
         return True
@@ -114,7 +121,7 @@ class Config:
                 "Using default configuration only."
             )
 
-        migrated = _migrate_antigravity_timeout(private_config)
+        migrated = _migrate_antigravity_config(private_config)
         with self._save_lock:
             self._defaults = deepcopy(default_config)
             self._overrides = deepcopy(private_config)

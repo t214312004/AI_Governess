@@ -1,0 +1,223 @@
+{
+  "canvasWidthPx": 900,
+  "pairs": [
+    {
+      "side": 0,
+      "t": 0.2,
+      "nativeMix": {
+        "samples": 1476,
+        "meanPx": 5.952,
+        "p95Px": 15.273
+      },
+      "registeredMix": {
+        "samples": 1545,
+        "meanPx": 1.296,
+        "p95Px": 4.123
+      },
+      "visiblePixels": 7138,
+      "meanChannelError": 0.23,
+      "p95ChannelError": 0.651
+    },
+    {
+      "side": 0,
+      "t": 0.245,
+      "nativeMix": {
+        "samples": 1542,
+        "meanPx": 3.434,
+        "p95Px": 9.487
+      },
+      "registeredMix": {
+        "samples": 1594,
+        "meanPx": 1.672,
+        "p95Px": 5.385
+      },
+      "visiblePixels": 6294,
+      "meanChannelError": 0.228,
+      "p95ChannelError": 0.671
+    },
+    {
+      "side": 0,
+      "t": 0.774,
+      "nativeMix": {
+        "samples": 630,
+        "meanPx": 2.182,
+        "p95Px": 6.325
+      },
+      "registeredMix": {
+        "samples": 655,
+        "meanPx": 1.148,
+        "p95Px": 5.519
+      },
+      "visiblePixels": 1618,
+      "meanChannelError": 0.226,
+      "p95ChannelError": 0.548
+    },
+    {
+      "side": 1,
+      "t": 0.2,
+      "nativeMix": {
+        "samples": 1493,
+        "meanPx": 6.013,
+        "p95Px": 15.556
+      },
+      "registeredMix": {
+        "samples": 1530,
+        "meanPx": 1.31,
+        "p95Px": 4.243
+      },
+      "visiblePixels": 7140,
+      "meanChannelError": 0.226,
+      "p95ChannelError": 0.638
+    },
+    {
+      "side": 1,
+      "t": 0.245,
+      "nativeMix": {
+        "samples": 1545,
+        "meanPx": 3.489,
+        "p95Px": 9.889
+      },
+      "registeredMix": {
+        "samples": 1615,
+        "meanPx": 1.684,
+        "p95Px": 5.657
+      },
+      "visiblePixels": 6286,
+      "meanChannelError": 0.231,
+      "p95ChannelError": 0.674
+    },
+    {
+      "side": 1,
+      "t": 0.774,
+      "nativeMix": {
+        "samples": 639,
+        "meanPx": 2.1,
+        "p95Px": 6.083
+      },
+      "registeredMix": {
+        "samples": 660,
+        "meanPx": 1.148,
+        "p95Px": 5.407
+      },
+      "visiblePixels": 1621,
+      "meanChannelError": 0.223,
+      "p95ChannelError": 0.542
+    }
+  ],
+  "reversePlayback": [
+    {
+      "frame": "0-0.19",
+      "maxDifference": 0
+    },
+    {
+      "frame": "0-0.2",
+      "maxDifference": 0
+    },
+    {
+      "frame": "0-0.235",
+      "maxDifference": 0
+    },
+    {
+      "frame": "0-0.245",
+      "maxDifference": 0
+    },
+    {
+      "frame": "0-0.255",
+      "maxDifference": 1
+    },
+    {
+      "frame": "0-0.718",
+      "maxDifference": 0
+    },
+    {
+      "frame": "0-0.764",
+      "maxDifference": 1
+    },
+    {
+      "frame": "0-0.774",
+      "maxDifference": 0
+    },
+    {
+      "frame": "0-0.784",
+      "maxDifference": 0
+    },
+    {
+      "frame": "1-0.19",
+      "maxDifference": 0
+    },
+    {
+      "frame": "1-0.2",
+      "maxDifference": 1
+    },
+    {
+      "frame": "1-0.235",
+      "maxDifference": 0
+    },
+    {
+      "frame": "1-0.245",
+      "maxDifference": 1
+    },
+    {
+      "frame": "1-0.255",
+      "maxDifference": 0
+    },
+    {
+      "frame": "1-0.718",
+      "maxDifference": 0
+    },
+    {
+      "frame": "1-0.764",
+      "maxDifference": 1
+    },
+    {
+      "frame": "1-0.774",
+      "maxDifference": 0
+    },
+    {
+      "frame": "1-0.784",
+      "maxDifference": 0
+    }
+  ],
+  "adjacentFrames": [
+    {
+      "side": 0,
+      "interval": [
+        0.19,
+        0.255
+      ],
+      "pairs": 65,
+      "worstP95Px": 1.414,
+      "at": 0.2
+    },
+    {
+      "side": 0,
+      "interval": [
+        0.707,
+        0.784
+      ],
+      "pairs": 77,
+      "worstP95Px": 1.0,
+      "at": 0.707
+    },
+    {
+      "side": 1,
+      "interval": [
+        0.19,
+        0.255
+      ],
+      "pairs": 65,
+      "worstP95Px": 1.414,
+      "at": 0.2
+    },
+    {
+      "side": 1,
+      "interval": [
+        0.707,
+        0.784
+      ],
+      "pairs": 77,
+      "worstP95Px": 1.0,
+      "at": 0.707
+    }
+  ]
+}

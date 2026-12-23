@@ -396,111 +396,231 @@ try {
   const chestChecks = [];
   const poseSelector = gesture.locator('#gesture-target');
   assert.ok(await poseSelector.isEnabled(), 'The same model has no chest gesture');
-  const palmStart = art.chest.motion.palmStart;
-  const beforePalm = (art.motion.raiseEnd + palmStart) / 2;
-  const midOpening = palmStart + art.chest.motion.unfoldSpan / 2;
-  const chestSamples = [0, .12, .16, .28, .31, .44, .48, .52, .6, .68, .78, .87, beforePalm, palmStart, midOpening, 1];
-  const originalAtCross = (await poseAt(art.motion.raiseStart)).meshes;
   await poseSelector.selectOption('chest');
   assert.ok(await gesture.locator('#GestureFlex').isDisabled());
-  const chestAtCross = (await poseAt(art.motion.raiseStart)).meshes;
-  for (const part of ['GestureCuff', 'GestureForearm', 'GesturechinHand']) {
-    const drift = Math.max(...native(chestAtCross, part).sourceVertices.map((value, i) =>
-      Math.abs(value - native(originalAtCross, part).sourceVertices[i])));
-    assert.ok(drift < .05, `${part} jumps as the chest route leaves the crossed pose`);
-  }
+  const chestSkins = ['GestureChestClosed', 'GestureChestRelease', 'GestureChestUnfold', 'GestureChestHand'];
+  const alignmentFrames = [0, .1, .2, .3, .4, .5, .57, .6, .65, .7, .75, .8, .85, .9, .95, 1];
+  const speedSamples = Array.from({ length: 41 }, (_, i) => i / 40);
+  const keys = armFit.sides[0].chestJoints.map(({ progress }) => progress);
+  const midpoints = keys.slice(1).map((key, i) => (key + keys[i]) / 2);
+  const chestSamples = [...new Set([...keys, ...midpoints, ...speedSamples, ...alignmentFrames]
+    .map(value => Number(value.toFixed(7))))].sort((a, b) => a - b);
+  const angle = (a, b) => Math.atan2(a[1] - b[1], a[0] - b[0]) * 180 / Math.PI;
+  const normalizeAngle = degrees => (degrees + 540) % 360 - 180;
+  const { wrist: baseWrist, axis: palmAxis } = fit.sourcePalms.chin;
+  const basePalm = baseWrist.map((value, i) => value + palmAxis[i] * fit.palmTarget.length);
+
   for (const side of [0, 1]) {
     await sidePicker.selectOption(String(side));
     const suffix = side ? 'Left' : '';
     const restMeshes = (await poseAt(0)).meshes;
     const mirror = ([x, y]) => [side ? 2 * art.mirrorAxis - x : x, y];
-    const chinElbow = mirror(art.chin.elbow).map((value, i) => value + armFit.sides[side].chinElbowShift[i]);
-    const chestWrist = mirror(art.chest.palmLandmarks.wrist).map((value, i) => value + armFit.sides[side].chestWristShift[i]);
-    let beforeSwitch, closedAtSwitch, maxForearmError = 0, maxWristGap = 0, chestWristDisplacement, palmLengthChange;
-    let foldedPalm;
+    const calibrated = armFit.sides[side];
+    const chinElbow = mirror(art.chin.elbow).map((value, i) => value + calibrated.chinElbowShift[i]);
+    const baseForearm = mirror(baseWrist).map((value, i) =>
+      value - (value - chinElbow[i]) * 70 / armFit.forearmLength);
+    const measurements = [];
+    const shapesSeen = new Set();
+    let maxForearmError = 0, maxPalmError = 0, maxWristOffset = 0, maxPalmAxisOffset = 0;
+    const support = art.chest.supportArm;
+    const rest = calibrated.chestJoints[0];
+    const sourcePoint = point => [point[0] - art.coordinateOrigin[0], point[1]];
+    const restSupport = sourcePoint(mirror(rest.supportElbow));
+    const restSupportWrist = sourcePoint(mirror(rest.supportWrist));
+    const restAxis = angle(restSupportWrist, restSupport);
+    let maxSupportRigidError = 0, maxSupportUpperError = 0, maxSupportSeam = 0, maxActiveSeam = 0;
+    const restShoulder = sourcePoint(mirror(art.chest.shoulderJoint));
+    const restSupportShoulder = sourcePoint(mirror(support.shoulder));
+    const sleeveMarkers = [
+      [['GestureChestSleeveBridge', [815, 878]], ['GestureChestSleeveBridge', [817, 1055]],
+       ['GestureChestSleeveBridge', [842, 1180]], ['GestureChestSleeveBridge', [865, 1000]]],
+      [['GesturePassiveShoulder', [1395, 865]], ['GesturePassiveShoulder', [1415, 980]],
+       ['GestureChestBody', [1410, 1115]], ['GestureChestBody', [1440, 1160]]],
+    ];
+    let maxUpperSleeveStrain = 0, maxShoulderSeam = 0;
+    let maxActiveUpperError = 0, maxSupportForearmError = 0;
+    let previousSpeedWrist, previousDrawing;
+    let maxElbowPathError = 0, minimumHandOpacity = 1;
+    let maxWristBend = 0, maxForearmAxisError = 0, maxHandStep = 0;
     for (const progress of chestSamples) {
       const { loads, meshes, renderOrders } = await poseAt(progress);
       const part = name => native(meshes, name + suffix);
       const order = name => renderOrders[meshId(name + suffix)];
       assert.equal(loads, 1);
-      assert.equal(part('GestureindexHand').opacity, 0);
-      assert.equal(native(meshes, 'GestureChestHand' + (side ? '' : 'Left')).opacity, 0);
-      for (const name of ['GestureSupportBack', 'GestureSupportFingers', 'GestureChestSleeveBridge']) {
+      for (const name of ['GestureSupportBack', 'GestureSupportFingers', 'GestureChestSleeveBridge', 'GestureChestBody', 'GestureCuff']) {
         assert.equal(part(name).opacity, 1, `${name} fades during the chest route`);
       }
-      for (const name of ['GestureSupportChin', 'GestureSupport', 'GestureElbowUnderlay']) {
+      for (const name of ['GestureSupportChin', 'GestureSupport', 'GestureElbowUnderlay', 'GestureForearm', 'GesturechinHand', 'GestureindexHand', 'GestureBody', 'GestureUpperSleeve']) {
         assert.equal(part(name).opacity, 0, `${name} produces an extra contour during the chest route`);
       }
-      for (const name of ['GestureCuff', 'GestureForearm', 'GesturechinHand', 'GestureChestHand']) {
-        assert.ok(order('GestureSupportBack') < order(name) && order(name) < order('GestureSupportFingers'),
-          `The supporting hand covers the wrong layer at ${progress}: ${name}`);
-      }
-      const placed = (name, marker) => projectWrist(native(restMeshes, name + suffix), native(meshes, name + suffix), marker);
+      const placed = (name, marker) => projectWrist(native(restMeshes, name + suffix), part(name), marker);
       const elbow = placed('GestureCuff', chinElbow);
-      const closedWrist = placed('GesturechinHand', mirror(art.chin.palmLandmarks.wrist));
-      const chestPalm = part('GestureChestHand');
-      assert.equal(chestPalm.opacity, Number(progress >= palmStart));
-      assert.equal(part('GesturechinHand').opacity, Number(progress < palmStart));
-      if (progress === beforePalm) {
-        beforeSwitch = meshes;
-        closedAtSwitch = closedWrist;
+      const shoulder = placed('GestureActiveYoke', mirror(art.chest.shoulderJoint));
+      const supportShoulder = placed('GesturePassiveYoke', mirror(support.shoulder));
+      for (const [cap, sleeve, marker] of [
+        ['GestureActiveYoke', 'GestureChestSleeveBridge', [907, 1007]],
+        ['GesturePassiveYoke', 'GesturePassiveShoulder', [1367, 985]],
+      ]) {
+        maxShoulderSeam = Math.max(maxShoulderSeam, distance(placed(cap, mirror(marker)), placed(sleeve, mirror(marker))));
       }
-      if (progress === palmStart) foldedPalm = chestPalm;
-      if (progress === midOpening) assert.notDeepEqual(chestPalm.sourceVertices, foldedPalm.sourceVertices);
-      if (progress >= palmStart) {
-        for (const name of ['GestureCuff' + suffix, 'GestureForearm' + suffix]) {
-          assert.deepEqual(native(meshes, name).sourceVertices, native(beforeSwitch, name).sourceVertices);
+      for (const markers of sleeveMarkers) {
+        const points = markers.map(([name, marker]) => placed(name, mirror(marker)));
+        markers.forEach(([, marker], i) => {
+          for (let j = 0; j < i; j++) {
+            const original = distance(marker, markers[j][1]);
+            maxUpperSleeveStrain = Math.max(maxUpperSleeveStrain, Math.abs(distance(points[i], points[j]) / original - 1));
+          }
+        });
+      }
+      const supportElbow = placed('GestureSupportBack', mirror(rest.supportElbow));
+      const supportWrist = placed('GestureSupportBack', mirror(rest.supportWrist));
+      const next = calibrated.chestJoints.findIndex(frame => frame.progress >= progress);
+      const before = calibrated.chestJoints[Math.max(0, next - 1)], after = calibrated.chestJoints[next];
+      const blend = after === before ? 0 : (progress - before.progress) / (after.progress - before.progress);
+      for (const [joint, actual] of Object.entries({ shoulder, supportShoulder, elbow, supportElbow, supportWrist })) {
+        const marker = before[joint].map((value, i) => value + blend * (after[joint][i] - value));
+        maxElbowPathError = Math.max(maxElbowPathError, distance(sourcePoint(mirror(marker)), actual));
+      }
+      maxActiveUpperError = Math.max(maxActiveUpperError,
+        Math.abs(distance(shoulder, elbow) - distance(restShoulder, sourcePoint(chinElbow))));
+      maxSupportForearmError = Math.max(maxSupportForearmError,
+        Math.abs(distance(supportElbow, supportWrist) - distance(restSupport, restSupportWrist)));
+      const supportDegrees = normalizeAngle(angle(supportWrist, supportElbow) - restAxis);
+      const radians = supportDegrees * Math.PI / 180;
+      maxSupportUpperError = Math.max(maxSupportUpperError,
+        Math.abs(distance(supportShoulder, supportElbow) - distance(restSupportShoulder, restSupport)));
+      for (const name of ['GestureSupportBack', 'GestureSupportFingers']) {
+        const initial = native(restMeshes, name + suffix).sourceVertices;
+        const actual = part(name).sourceVertices;
+        for (let i = 0; i < actual.length; i += 2) {
+          const x = initial[i] - restSupport[0], y = initial[i + 1] - restSupport[1];
+          const expected = [supportElbow[0] + Math.cos(radians) * x - Math.sin(radians) * y,
+            supportElbow[1] + Math.sin(radians) * x + Math.cos(radians) * y];
+          maxSupportRigidError = Math.max(maxSupportRigidError, distance(expected, actual.slice(i, i + 2)));
         }
       }
-      const wrist = progress >= palmStart ? placed('GestureChestHand', chestWrist) : closedWrist;
-      const { sourceVertices: forearm, indices: skinTriangles } = part('GestureForearm');
-      let wristGap = Infinity;
-      for (let i = 0; i < skinTriangles.length; i++) {
-        const a = 2 * skinTriangles[i];
-        const b = 2 * skinTriangles[i % 3 === 2 ? i - 2 : i + 1];
-        const dx = forearm[b] - forearm[a], dy = forearm[b + 1] - forearm[a + 1];
-        const span = dx * dx + dy * dy;
-        if (!span) continue;
-        const t = Math.max(0, Math.min(1, ((wrist[0] - forearm[a]) * dx + (wrist[1] - forearm[a + 1]) * dy) / span));
-        wristGap = Math.min(wristGap, distance(wrist, [forearm[a] + t * dx, forearm[a + 1] + t * dy]));
+      maxSupportSeam = Math.max(maxSupportSeam, distance(supportElbow, placed('GestureChestBody', mirror(rest.supportElbow))));
+      maxActiveSeam = Math.max(maxActiveSeam, distance(elbow, placed('GestureChestSleeveBridge', chinElbow)));
+      const parts = chestSkins.filter(name => part(name).opacity > .01);
+      const opaque = Math.max(...parts.map(name => part(name).opacity));
+      minimumHandOpacity = Math.min(minimumHandOpacity, opaque);
+      assert.ok(opaque > .99 && parts.length === 1, `Expected one opaque hand drawing at ${progress}: ${parts}, opacity ${opaque}`);
+      assert.ok(parts.every(name => native(meshes, name + (side ? '' : 'Left')).opacity === 0));
+      if (progress <= art.chest.motion.fingerStart) assert.deepEqual(parts, ['GestureChestClosed']);
+      if (progress === 1) assert.deepEqual(parts, ['GestureChestHand']);
+      const wristPoints = [], palmPoints = [];
+      for (const name of parts) {
+        shapesSeen.add(name);
+        assert.ok(order('GestureSupportBack') < order(name) && order(name) < order('GestureCuff'));
+        assert.ok(order('GestureCuff') < order('GestureSupportFingers'));
+        const wrist = placed(name, mirror(baseWrist));
+        const knuckles = placed(name, mirror(basePalm));
+        const forearm = placed(name, baseForearm);
+        wristPoints.push(wrist);
+        palmPoints.push(knuckles);
+        const forearmError = distance(elbow, wrist) - targetForearm;
+        const palmError = distance(wrist, knuckles) - fit.palmTarget.length * displayScale;
+        const forearmAxisError = normalizeAngle(angle(wrist, forearm) - angle(wrist, elbow));
+        const wristBend = normalizeAngle(angle(knuckles, wrist) - angle(wrist, elbow));
+        maxForearmError = Math.max(maxForearmError, Math.abs(forearmError));
+        maxPalmError = Math.max(maxPalmError, Math.abs(palmError));
+        maxWristBend = Math.max(maxWristBend, Math.abs(wristBend));
+        maxForearmAxisError = Math.max(maxForearmAxisError, Math.abs(forearmAxisError));
+        assert.ok(distance(shoulder, elbow) < targetUpperArm + 1.5, `Upper arm overextends at ${progress}`);
       }
-      maxWristGap = Math.max(maxWristGap, wristGap);
-      // The cut edge sits inside the overlapping palm to hide its outline during the hand change.
-      assert.ok(wristGap < 17, `Forearm edge extends beyond the palm overlap at ${progress}: ${wristGap} px`);
-      maxForearmError = Math.max(maxForearmError, Math.abs(distance(elbow, wrist) - targetForearm));
-      if (progress === 1) {
-        assert.notDeepEqual(chestPalm.sourceVertices, foldedPalm.sourceVertices);
-        chestWristDisplacement = distance(wrist, closedAtSwitch);
-        assert.ok(chestWristDisplacement < 2, `Chest hand jumps by ${chestWristDisplacement} px`);
-        const knuckles = mirror(art.chest.palmLandmarks.knuckles).map((value, i) => value + armFit.sides[side].chestWristShift[i]);
-        const foldedWrist = projectWrist(chestPalm, foldedPalm, chestWrist);
-        const foldedKnuckles = projectWrist(chestPalm, foldedPalm, knuckles);
-        const openKnuckles = projectWrist(chestPalm, chestPalm, knuckles);
-        palmLengthChange = Math.abs(distance(foldedWrist, foldedKnuckles) - distance(wrist, openKnuckles));
-        assert.ok(palmLengthChange < 3, `Unfolding scales the palm by ${palmLengthChange} px`);
+      maxWristOffset = Math.max(maxWristOffset, distance(wristPoints[0], wristPoints.at(-1)));
+      maxPalmAxisOffset = Math.max(maxPalmAxisOffset, distance(palmPoints[0], palmPoints.at(-1)));
+      if (previousDrawing && previousDrawing !== parts[0]) {
+        maxWristOffset = Math.max(maxWristOffset, distance(wristPoints[0], placed(previousDrawing, mirror(baseWrist))));
+        maxPalmAxisOffset = Math.max(maxPalmAxisOffset, distance(palmPoints[0], placed(previousDrawing, mirror(basePalm))));
       }
-      if (progress === 1 || (!side && [.16, .31, .44, .68, beforePalm, palmStart, midOpening].includes(progress))) {
+      previousDrawing = parts[0];
+      const wrist = wristPoints[0], knuckles = palmPoints[0];
+      if (speedSamples.includes(progress)) {
+        if (previousSpeedWrist) maxHandStep = Math.max(maxHandStep, distance(wrist, previousSpeedWrist));
+        previousSpeedWrist = wrist;
+      }
+      measurements.push({ progress, seconds: progress * art.chest.motion.durationSeconds,
+        shoulder, supportShoulder, supportElbow, supportWrist, supportDegrees, elbow, wrist, knuckles, forearmDegrees: angle(wrist, elbow),
+        wristBend: normalizeAngle(angle(knuckles, wrist) - angle(wrist, elbow)),
+        upperArmProjection: distance(shoulder, elbow), forearmLength: distance(elbow, wrist),
+        palmLength: distance(wrist, knuckles), visibleShapes: parts });
+      if (alignmentFrames.includes(progress) && (!side || [0, .5, .75, 1].includes(progress))) {
         await save(`chest-${side ? 'left' : 'right'}-${Math.round(progress * 100)}`);
       }
     }
-    assert.ok(maxForearmError < 2, `Chest forearm does not keep its calibrated length: ${maxForearmError} px`);
-    chestChecks.push({ side, samples: chestSamples.length, maxForearmError, maxWristGap, chestWristDisplacement, palmLengthChange,
-      stableSupportOrder: true, opaquePalmSwap: true });
+    assert.equal(shapesSeen.size, chestSkins.length);
+    const last = measurements.at(-1);
+    for (const joint of ['shoulder', 'supportShoulder']) {
+      assert.ok(distance(measurements[0][joint], last[joint]) > 12, `Painted shoulder stays fixed: ${joint}`);
+    }
+    assert.ok(maxShoulderSeam < 1.5, `Shoulder and sleeve separate by ${maxShoulderSeam}px`);
+    assert.ok(maxUpperSleeveStrain < .015, `Upper sleeve changes shape by ${maxUpperSleeveStrain * 100}%`);
+    assert.ok(maxElbowPathError < 1.25, `Rendered arm departs from its authored joint path by ${maxElbowPathError}px`);
+    assert.ok(maxActiveUpperError < 1 && maxSupportForearmError < 1,
+      `Bone length drifts by ${maxActiveUpperError}, ${maxSupportForearmError}px`);
+    assert.ok(maxSupportRigidError < 1, `Supporting sleeve, forearm and fingers drift by ${maxSupportRigidError}px`);
+    assert.ok(maxSupportUpperError < 1, `Supporting upper arm changes length by ${maxSupportUpperError}px`);
+    assert.ok(maxSupportSeam < 3 && maxActiveSeam < 3, `Elbow seams separate by ${maxSupportSeam}, ${maxActiveSeam}px`);
+    assert.ok(Math.abs(measurements.at(-1).supportDegrees) > 5 &&
+      distance(measurements[0].supportElbow, measurements.at(-1).supportElbow) > 10, 'Supporting elbow is locked');
+    assert.ok(maxForearmError < 1.5, `Forearm length error: ${maxForearmError} px`);
+    assert.ok(maxPalmError < 2, `Palm length error: ${maxPalmError} px`);
+    assert.ok(maxWristOffset < 1 && maxPalmAxisOffset < 2.5, `Hand textures slide at the wrist or MCP: ${maxWristOffset}, ${maxPalmAxisOffset} px`);
+    assert.ok(maxForearmAxisError < 3 && maxWristBend < 26, `Arm or wrist axis is not continuous: ${maxForearmAxisError}, ${maxWristBend} degrees`);
+    assert.ok(maxHandStep < 5, `Wrist jumps by ${maxHandStep} px in one sample`);
+    const travel = (start, end) => distance(measurements.find(frame => frame.progress === start).wrist,
+      measurements.find(frame => frame.progress === end).wrist);
+    assert.ok(travel(.4, .5) > 4 * travel(0, .1) && travel(.4, .5) > 4 * travel(.8, .9),
+      'The chest wrist does not ease in and out of its travel');
+    chestChecks.push({ side, samples: chestSamples.length, maxForearmError, maxPalmError,
+      maxWristOffset, maxPalmAxisOffset, maxForearmAxisError, maxWristBend, maxHandStep,
+      maxElbowPathError, minimumHandOpacity, maxShoulderSeam, maxUpperSleeveStrain, maxActiveUpperError, maxSupportForearmError, maxSupportRigidError, maxSupportUpperError, maxSupportSeam, maxActiveSeam, stableSupportOrder: true, measurements });
   }
+
+  let maxChestMirrorError = 0;
+  for (const [index, right] of chestChecks[0].measurements.entries()) {
+    const left = chestChecks[1].measurements[index];
+    assert.equal(right.progress, left.progress);
+    for (const joint of ['shoulder', 'supportShoulder', 'supportElbow', 'supportWrist', 'elbow', 'wrist', 'knuckles']) {
+      const [x, y] = right[joint];
+      const expected = [2 * (art.mirrorAxis - art.coordinateOrigin[0]) - x, y];
+      maxChestMirrorError = Math.max(maxChestMirrorError, distance(expected, left[joint]));
+    }
+  }
+  assert.ok(maxChestMirrorError < 1, `Mirrored arms diverge by ${maxChestMirrorError}px`);
   const chestEndpointEdgeError = await saveEndpointOverlay(gesture, 'speaking_3');
   assert.equal(await poseSelector.inputValue(), 'chest');
   assert.equal((await snapshot(gesture)).loads, 1);
+  const playback = {};
+  const gestureSpeed = gesture.locator('#gesture-speed');
+  await gestureSpeed.selectOption('slow');
+  await gestureSpeed.selectOption('normal');
   for (const route of ['point', 'chest']) {
     await gesture.locator('#stop').click();
     await poseSelector.selectOption(route);
     await setControls(gesture, { GestureProgress: 0, GestureFlex: 0 });
-    await gesture.locator('#gesture-motion').click();
     await gesture.locator('#audio').evaluate(audio => audio.play());
+    const finished = gesture.evaluate(() => new Promise(resolve => {
+      let start;
+      const sample = time => {
+        const progress = window.__shared.values.GestureProgress;
+        if (progress > 0 && start === undefined) start = time;
+        if (progress === 1 && start !== undefined) resolve((time - start) / 1000);
+        else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    }));
+    await gesture.locator('#gesture-motion').click();
     await gesture.waitForFunction(() => {
       const { values, audioDriven } = window.__shared;
       return audioDriven && values.ParamMouthOpenY > .12 && values.GestureProgress > .03 && values.GestureProgress < 1;
     });
     await gesture.waitForFunction(() => window.__shared.values.GestureProgress === 1, undefined, { timeout: 12000 });
+    const seconds = await finished;
+    const expected = (route === 'point' ? art.motion : art.chest.motion).durationSeconds;
+    assert.ok(seconds >= expected - .16 && seconds < expected + 1, `Unexpected playback duration ${seconds}s for ${route}`);
+    playback[route] = { seconds, expected };
     const { meshes, loads } = await snapshot(gesture);
     assert.equal(loads, 1);
     assert.equal(native(meshes, route === 'chest' ? 'GestureChestHand' : 'GestureindexHand').opacity, 1);
@@ -511,7 +631,7 @@ try {
     maxSleeveEdgeStep, maxUpperSleeveEdgeSpan, endpointEdgeError, simultaneousAudioAndMotion: true,
     pairs: pairData, maxSameAngleDifference, maxMirrorBoundsError, palmWidthDifference,
     knuckleWidthDifference, wristSwitchPixels, fixedForearmDuringPointing: true,
-    targetForearm, targetUpperArm, liftChecks, chestChecks, chestEndpointEdgeError, palmFit: fit,
+    targetForearm, targetUpperArm, liftChecks, chestChecks, maxChestMirrorError, chestEndpointEdgeError, playback, palmFit: fit,
   };
   await writeFile(`${target}/results.json`, JSON.stringify(result, null, 2) + '\n');
   console.log(result);

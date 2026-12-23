@@ -1,0 +1,647 @@
+{
+  "result": {
+    "pairs": 42,
+    "withinOnePixel": 42,
+    "maxEndpoint": 4.547473508864641e-13,
+    "maxBone": 2.8421709430404007e-13,
+    "maxMirror": 6.915300366811401e-13,
+    "interruptions": 25,
+    "maxRequestJump": 0,
+    "maxRequestVelocityChange": 0.017550831152528864,
+    "finalError": 0
+  },
+  "placements": [
+    {
+      "frame": "idle_listen_1",
+      "side": "left",
+      "texture": "registered/02-clasp-under-left.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 0,
+      "forearmProjectionPx": 365.47092907644515,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          1403,
+          814
+        ],
+        "elbow": [
+          1435,
+          1234
+        ],
+        "wrist": [
+          1147,
+          1459
+        ]
+      }
+    },
+    {
+      "frame": "idle_listen_1",
+      "side": "right",
+      "texture": "registered/01-clasp-over-right.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 0,
+      "forearmProjectionPx": 231.35254483147574,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          843,
+          812
+        ],
+        "elbow": [
+          801,
+          1238
+        ],
+        "wrist": [
+          991,
+          1370
+        ]
+      }
+    },
+    {
+      "frame": "collecting_1",
+      "side": "left",
+      "texture": "registered/04-hanging-left.png",
+      "artWristOffsetPx": 13.334860329227226,
+      "artElbowOffsetPx": 155.4638221580828,
+      "forearmProjectionPx": 392.2269751049767,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          1396,
+          841
+        ],
+        "elbow": [
+          1427,
+          1325
+        ],
+        "wrist": [
+          1458,
+          1716
+        ]
+      }
+    },
+    {
+      "frame": "collecting_1",
+      "side": "right",
+      "texture": "registered/03-ear-cup-right.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 35.510561809129385,
+      "forearmProjectionPx": 391.5198576062267,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          835,
+          816
+        ],
+        "elbow": [
+          731,
+          1083
+        ],
+        "wrist": [
+          886.42,
+          723.65
+        ]
+      }
+    },
+    {
+      "frame": "sending_1",
+      "side": "left",
+      "texture": "registered/10-waist-loose-fist-left.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 7.997719596659417,
+      "forearmProjectionPx": 393.7470660208148,
+      "referenceWristShiftPx": 92.85150486786478,
+      "referenceElbowShiftPx": 118.52523221827303,
+      "mountedJoints": {
+        "shoulder": [
+          1360,
+          812
+        ],
+        "elbow": [
+          1307.6061369267388,
+          1231.5805838652186
+        ],
+        "wrist": [
+          919,
+          1295
+        ]
+      }
+    },
+    {
+      "frame": "sending_1",
+      "side": "right",
+      "texture": "registered/05-chin-curl-right.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 42.33347642225505,
+      "forearmProjectionPx": 395.08623049548316,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          865,
+          812
+        ],
+        "elbow": [
+          853.3881987780242,
+          1217.868682533992
+        ],
+        "wrist": [
+          1025,
+          862
+        ]
+      }
+    },
+    {
+      "frame": "hot_listen_1",
+      "side": "left",
+      "texture": "registered/07-clasp-mate-left.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 57.80138406647371,
+      "forearmProjectionPx": 391.37430523732644,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          1374,
+          820
+        ],
+        "elbow": [
+          1348,
+          1219
+        ],
+        "wrist": [
+          1154.02,
+          879.08
+        ]
+      }
+    },
+    {
+      "frame": "hot_listen_1",
+      "side": "right",
+      "texture": "registered/05-chin-curl-right.png",
+      "artWristOffsetPx": 47.70744176750625,
+      "artElbowOffsetPx": 42.42640687119285,
+      "forearmProjectionPx": 392.73909914853147,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          865,
+          812
+        ],
+        "elbow": [
+          865,
+          1226
+        ],
+        "wrist": [
+          1065,
+          888
+        ]
+      }
+    },
+    {
+      "frame": "speaking_1",
+      "side": "left",
+      "texture": "registered/10-waist-loose-fist-left.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 7.997719596659417,
+      "forearmProjectionPx": 393.7470660208148,
+      "referenceWristShiftPx": 85.98837130682264,
+      "referenceElbowShiftPx": 98.48208327660296,
+      "mountedJoints": {
+        "shoulder": [
+          1384,
+          821
+        ],
+        "elbow": [
+          1324.6061369267388,
+          1236.5805838652186
+        ],
+        "wrist": [
+          936,
+          1300
+        ]
+      }
+    },
+    {
+      "frame": "speaking_1",
+      "side": "right",
+      "texture": "registered/08-index-up-right.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 0,
+      "forearmProjectionPx": 329.7574866473845,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          865,
+          812
+        ],
+        "elbow": [
+          845,
+          1269
+        ],
+        "wrist": [
+          879,
+          941
+        ]
+      }
+    },
+    {
+      "frame": "speaking_3",
+      "side": "left",
+      "texture": "registered/10-waist-loose-fist-left.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 8,
+      "forearmProjectionPx": 393.74706602081494,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          1380,
+          820
+        ],
+        "elbow": [
+          1412,
+          1270
+        ],
+        "wrist": [
+          1020.36,
+          1310.68
+        ]
+      }
+    },
+    {
+      "frame": "speaking_3",
+      "side": "right",
+      "texture": "registered/09-chest-open-right.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 0,
+      "forearmProjectionPx": 340.26166401756166,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          865,
+          812
+        ],
+        "elbow": [
+          804,
+          1296
+        ],
+        "wrist": [
+          977,
+          1003
+        ]
+      }
+    },
+    {
+      "frame": "speaking_7",
+      "side": "left",
+      "texture": "registered/12-waist-soft-curl-left.png",
+      "artWristOffsetPx": 0,
+      "artElbowOffsetPx": 0,
+      "forearmProjectionPx": 366.22460922226406,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          1390,
+          820
+        ],
+        "elbow": [
+          1420,
+          1270
+        ],
+        "wrist": [
+          1055.1,
+          1301.12
+        ]
+      }
+    },
+    {
+      "frame": "speaking_7",
+      "side": "right",
+      "texture": "registered/11-palm-up-right.png",
+      "artWristOffsetPx": 0.4033398650027648,
+      "artElbowOffsetPx": 3.0903236076501774,
+      "forearmProjectionPx": 395.08623049548316,
+      "referenceWristShiftPx": 0,
+      "referenceElbowShiftPx": 0,
+      "mountedJoints": {
+        "shoulder": [
+          865,
+          812
+        ],
+        "elbow": [
+          850.01,
+          1282.3
+        ],
+        "wrist": [
+          828.6548301349043,
+          887.7913356500735
+        ]
+      }
+    }
+  ],
+  "routes": [
+    {
+      "from": "idle_listen_1",
+      "to": "collecting_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "idle_listen_1",
+      "to": "sending_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "idle_listen_1",
+      "to": "hot_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "idle_listen_1",
+      "to": "speaking_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "idle_listen_1",
+      "to": "speaking_3",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "idle_listen_1",
+      "to": "speaking_7",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 6.915300366811401e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "collecting_1",
+      "to": "idle_listen_1",
+      "maxBone": 1.7053025658242404e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "collecting_1",
+      "to": "sending_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "collecting_1",
+      "to": "hot_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "collecting_1",
+      "to": "speaking_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 4.547473508864641e-13
+    },
+    {
+      "from": "collecting_1",
+      "to": "speaking_3",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "collecting_1",
+      "to": "speaking_7",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 6.821210263296962e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "sending_1",
+      "to": "idle_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 3.2155493553843715e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "sending_1",
+      "to": "collecting_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.684341886080801e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "sending_1",
+      "to": "hot_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "sending_1",
+      "to": "speaking_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 3.2155493553843715e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "sending_1",
+      "to": "speaking_3",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "sending_1",
+      "to": "speaking_7",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 6.431098710768743e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "hot_listen_1",
+      "to": "idle_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 2.2737367544323206e-13
+    },
+    {
+      "from": "hot_listen_1",
+      "to": "collecting_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.684341886080801e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "hot_listen_1",
+      "to": "sending_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 4.547473508864641e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "hot_listen_1",
+      "to": "speaking_1",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "hot_listen_1",
+      "to": "speaking_3",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "hot_listen_1",
+      "to": "speaking_7",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_1",
+      "to": "idle_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "speaking_1",
+      "to": "collecting_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 2.2737367544323206e-13
+    },
+    {
+      "from": "speaking_1",
+      "to": "sending_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 2.5421149729252077e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "speaking_1",
+      "to": "hot_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_1",
+      "to": "speaking_3",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "speaking_1",
+      "to": "speaking_7",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_3",
+      "to": "idle_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "speaking_3",
+      "to": "collecting_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_3",
+      "to": "sending_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "speaking_3",
+      "to": "hot_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_3",
+      "to": "speaking_1",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 0
+    },
+    {
+      "from": "speaking_3",
+      "to": "speaking_7",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 6.821210263296962e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_7",
+      "to": "idle_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_7",
+      "to": "collecting_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 6.821210263296962e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_7",
+      "to": "sending_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_7",
+      "to": "hot_listen_1",
+      "maxBone": 2.2737367544323206e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_7",
+      "to": "speaking_1",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 4.687428401686771e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    },
+    {
+      "from": "speaking_7",
+      "to": "speaking_3",
+      "maxBone": 2.8421709430404007e-13,
+      "maxMirror": 5.084229945850415e-13,
+      "maxEndpoint": 1.1368683772161603e-13
+    }
+  ]
+}

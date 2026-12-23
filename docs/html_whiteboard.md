@@ -6,7 +6,7 @@ HTML 互動白板讓愛管家直接在全螢幕角色舞台內開啟本機網頁
 
 ## 白板顯示與每日額度
 
-內建[音樂小天地](music.md)使用專用 `music` 類型，不計入 HTML 時間，也不受 HTML 額度停用、用完或紀錄故障影響。這個例外只適用 app 固定播放器；`show-html` 沒有任意網頁免計時參數。
+HTML 與內建音樂小天地各有每日額度，預設各為 30 分鐘。兩者使用相同的白板倒數與進度條，並各自保存用量。詳見[音樂小天地](music.md)。
 
 白板可關閉或隱藏；隱藏後按舞台左下角的白板圖示恢復。HTML 隱藏時 renderer 會卸載，
 重新顯示會載入原頁面；`localStorage` 保留，未保存的頁面記憶體狀態不保留。
@@ -30,9 +30,9 @@ HTML 額度為 0 或讀寫紀錄失敗時不開放 HTML，仍可使用 Markdown�
 - 已依主 README 完成 AI Governess 安裝
 - `whiteboard.enabled` 保持為 `true`
 
-這項功能直接使用 Microsoft Edge 的 app mode 與 Windows child-window API，不需要
-額外安裝 Python webview package。程式啟動時若找不到 `msedge.exe`，白板會顯示可讀的
-錯誤訊息。
+這項功能使用 Windows 內建的視窗 API，將 Microsoft Edge app-mode 視窗裁切並固定在白板區。
+Edge 保留自己的視窗啟用狀態，讓 Windows 輸入法在左右切換後能繼續組字。
+程式啟動時若找不到 `msedge.exe`，白板會顯示錯誤訊息。
 
 ## 立即試用公開示範
 
@@ -99,12 +99,12 @@ agent_workspace/
 | JavaScript、ES modules | renderer 支援；跨平台單檔遊戲應使用 inline classic script |
 | Canvas 2D、WebGL | 由安裝的 Edge 與顯示卡能力決定 |
 | `requestAnimationFrame`、timer | 支援 |
-| 鍵盤、滑鼠、pointer、touch | 支援；方向鍵、空白與 WASD 另有跨 process 輸入橋接 |
+| 鍵盤、滑鼠、pointer、touch | 由內嵌 Edge 原生處理，支援方向鍵、空白、WASD 與 Windows 輸入法 |
 | Web Audio、`audio`、`video` | 支援本機素材；首次播放仍需使用者輸入事件 |
 | `localStorage` | 支援並保存在本機 `whiteboard_state/html_profile/` |
 | 相對路徑素材 | renderer 支援；跨平台單檔遊戲應將小型素材內嵌 |
 | 外部網站、CDN、remote API | 不支援；HTML app 的網路存取預設封鎖 |
-| Python／主程式 bridge | 不提供；HTML app 不會直接呼叫 Python API |
+| Python／主程式 bridge | 不提供任意 Python API；僅提供受限單向 `window.aiGoverness.sendMessage()`，將文字或資訊送入右側對話交由愛管家審核處理 |
 
 入口檔案必須是 UTF-8 `.html` 或 `.htm`，大小上限預設為 5 MiB。CSS、JavaScript、
 圖片、音效等資源必須放在入口檔案所在資料夾或子資料夾。
@@ -112,8 +112,7 @@ agent_workspace/
 ## 說話時自動降低遊戲音量
 
 HTML 白板會在每份頁面最早期注入本機 audio bridge。當愛管家進入 `SPEAKING`
-狀態時，Web Audio 與 HTML media 音量會平滑降至設定值；說話結束後恢復，鍵盤焦點
-也會交還給遊戲。
+狀態時，Web Audio 與 HTML media 音量會平滑降至設定值，說話結束後恢復。鍵盤焦點依使用者點選的區域切換。
 
 預設音量是 20%：
 
@@ -157,7 +156,7 @@ HTML 白板會在每份頁面最早期注入本機 audio bridge。當愛管家�
 `content_id` 可避免延遲的 reload、hide、restore 或 close 誤操作較新的白板。
 `reload` 只支援 HTML 且保留隱藏狀態；Markdown／圖片修改後要重新 `show-*`。
 
-`status` 即使沒有 active content，也提供 HTML 額度資訊，例如剩下五分鐘：
+`status` 即使沒有 active content，也提供 `html_quota` 與 `music_quota`。下例節錄 HTML 剩下五分鐘時的回傳內容。
 
 ```json
 {
@@ -193,7 +192,7 @@ HTML 白板會在每份頁面最早期注入本機 audio bridge。當愛管家�
 - 路徑解析後若離開 app 根目錄會回傳 `403`。
 - Content Security Policy 與 Edge host resolver 會封鎖 remote script、fetch、frame、
   form submission 與外部 hostname。
-- HTML app 沒有呼叫 Python 或讀取其他 private workspace 檔案的 bridge。
+- HTML app 沒有直接呼叫 Python API 或讀取其他 private workspace 檔案的 bridge；僅能透過注入的受限單向接口 `window.aiGoverness.sendMessage()`（`POST /__ai_governess/message`）將文字或附帶 JSON 送給愛管家作為新對話輸入。該接口受每次啟動產生的隨機 token、`Host`／`Origin` 驗證、active 白板檢查、冷卻節流、大小與排隊上限限制，且送出的內容會附帶來源標記並受愛管家原本的審查與授權規則約束，不會提升權限。
 - app 原始碼、最高紀錄、Edge profile 與 active whiteboard state 都是本機 runtime
   data；`agent_workspace/` 和 `whiteboard_state/` 預設不提交 Git。
 
@@ -219,12 +218,8 @@ C:\Program Files\Microsoft\Edge\Application\msedge.exe
 
 **方向鍵沒有控制遊戲**
 
-系統會在白板開啟、重新載入以及愛管家說完話後，自動將鍵盤輸入交給遊戲。若曾切換到
-其他 app，可點一下遊戲畫面取回焦點。內嵌 Edge 因 Windows child-window 焦點限制而沒有
-收到 native keyboard event 時，localhost input bridge 會轉送方向鍵、空白鍵與 WASD；
-bridge 使用有序 event queue 保留快速點按、`keydown` / `keyup` 與按住時的 `repeat`，
-事件會從目前 focused element 往 `document`、`window` bubble。遊戲不應拒絕
-`isTrusted === false` 的 keyboard event。
+點一下左側遊戲畫面取得鍵盤焦點。若畫面有搜尋或文字欄位，直接點欄位即可使用 Windows 輸入法。
+點右側對話區可回到對話輸入。白板開啟、重新載入和語音回應都不會主動切換輸入區域。
 
 **沒有聲音**
 

@@ -16,10 +16,7 @@ def session_animator(window, state_dir):
     fallback = window.animator
     player = getattr(window.assistant, 'audio_player', None)
     if (os.name != 'nt' or not window.settings['ui'].get('live2d_enabled', True)
-            or not isinstance(player, AudioPlayer)):
-        return fallback
-    if not (PACKAGE / 'manifest.json').is_file():
-        logger.info('Live2D 未安裝，使用原動圖。請參考 live2d/README.md 及 live2d/install.cmd。')
+            or not isinstance(player, AudioPlayer) or not (PACKAGE / 'manifest.json').is_file()):
         return fallback
     return Live2DController(window, state_dir, player, fallback)
 
@@ -87,7 +84,7 @@ class Live2DController:
                         self.player.prefer_low_latency = True
                         self.player.enable_output_levels(True)
                         self.active = True
-                        logger.info('Live2D v2-r25 stage ready.')
+                        logger.info('Live2D stage ready.')
                     limit = max(self.deadline, stage.heartbeat + 6) if self.active else self.deadline
                     if time.monotonic() > limit:
                         raise TimeoutError('Live2D frame timeout')

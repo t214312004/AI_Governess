@@ -175,16 +175,16 @@ $env:GROQ_API_KEY
 
 目前預設模型是 `whisper-large-v3`，Groq 官方文件把它定位為高準確度、多語言的 speech-to-text model；若未來更重視成本或速度，可以再評估 `whisper-large-v3-turbo`。本專案目前的 public config 先保守使用 `whisper-large-v3`。
 
-## Antigravity ACP 安裝與登入
+## Antigravity CLI 安裝與登入
 
-本專案的 public default backend key 是 `antigravity_cli`，直接使用 Google 官方 `agy_acp_server.exe` 的 ACP stdio 長連線。與 OpenCode／Grok 共用 transport、session、streaming 與取消處理。
+預設後端 `antigravity_cli` 透過 `agy acp --process-per-session` 啟動 Google Antigravity CLI 的 ACP stdio server。愛管家會先尋找已啟用的受控 CLI，再查找 PATH 及 Google 的 Windows 預設安裝位置。執行檔須通過 Google Authenticode 簽章驗證。 [Google Antigravity ACP 文件](https://antigravity.google/docs/ide/extensions/acp/)
 
-1. 執行 `.\start.bat` 或 `.\debug.bat`，在「AI 服務」選擇 Antigravity ACP。
-2. 點選「安裝／更新官方 ACP 並查詢模型」。Installer 查詢官方 ACP Registry 的最新版本，驗證 archive SHA256、Google Authenticode signature 與 matching helper，再啟用新版本。若已是最新版便直接查模型，不重複下載；損壞安裝會修復。Runtime 位於 `%LOCALAPPDATA%\AI_Governess\runtimes\antigravity-acp\<version>\`，更新失敗時保留原安裝。
-3. 第一次使用時點選「登入 Google AI Pro 並查詢模型」，在 Google 頁面選擇具有 Google AI Pro 訂閱的個人帳號。
-4. 查詢完成後，選擇官方 ACP 實際提供的 Gemini model／effort，繼續啟動。一般「查詢模型」不會主動發起登入；認證失效時請使用登入按鈕。
+1. 執行 `.\start.bat` 或 `.\debug.bat`，在「AI 服務」選擇 Antigravity CLI。
+2. 已安裝 `agy` 可直接按「查詢模型（不更新）」。需要安裝或更新時，按「安裝／更新 Antigravity CLI 並查詢模型」。
+3. 若尚未在 Antigravity CLI 登入，按「登入 Google AI Pro 並查詢模型」，選擇具有 Google AI Pro 訂閱的個人帳號。
+4. 從查詢結果選擇 Gemini model 和 effort，繼續啟動。
 
-若要先從 PowerShell 安裝官方 runtime：
+也可以從 PowerShell 安裝或更新：
 
 ```powershell
 cd ai_voice_assistant
@@ -192,17 +192,19 @@ cd ai_voice_assistant
 .\venv\Scripts\python.exe -B -m llm.antigravity_runtime update
 ```
 
-`install` 安裝內建驗證版本，`update` 查詢並安裝 Registry 最新版本。`llm.antigravity_cli.executable` 留空時離線選用已啟用的受控版本；如自行指定 executable，必須同時具有相符且通過 Google 簽章檢查的 helper。初始 UI 成功更新後會選用受控版本，隨正常儲存／啟動保存設定。更新與修復都使用官方 ACP release，與一般 `agy` CLI 的 release track 分開。
+這兩個命令都從官方 ACP Registry 取得 Windows CLI，驗證 SHA256 與 Google 簽章後啟用。已驗證的版本可重複使用。受控 CLI 位於 `%LOCALAPPDATA%\AI_Governess\runtimes\antigravity-cli\`，更新失敗時仍可使用先前啟用的版本。 [ACP Registry 發行設定](https://github.com/agentclientprotocol/registry/blob/main/antigravity-acp/agent.json)
 
 LLM 僅接受 `oauth-personal` 與已驗證的 Google AI Pro tier。子程序會移除 Google API keys、Google Cloud credentials 及 auth-routing overrides；驗證失敗時不送模型請求。Gemini 語音 STT／TTS 的 API Key 設定與這條 LLM 訂閱路徑分開。
 
-預設 `mode: "yolo"`，每次建立／恢復 session 都重新設定 model／effort／mode；家庭敏感操作仍依既有 domain tool 確認流程處理。ACP 目前的個人訂閱模型範圍為 Gemini。首次準備需啟動 server 與 session，之後多輪持續使用相同連線。
+預設使用 `mode: "default"`。工具權限請求依 `auto_approve` 及 `auto_approve_scope` 處理。每次建立或恢復 session 都會套用 model、effort 和 mode。同一連線可處理多輪對話。
 
 預設工作目錄為 `ai_voice_assistant/agent_workspace/`；需要調整時請覆寫 `config.local.json` 的 `llm.antigravity_cli.project_dir`。既有 private `AGENTS.md`／`MEMORY.md` 不會被 template 覆寫。Native file tools 的 workspace boundary 由官方 server 決定；正式 `governess_filesystem` MCP 預設提供 workspace、目前 Windows 使用者的 home 與 app 目錄存取。位於 home 的 Desktop／Downloads 可直接使用，其他位置或轉址目錄可加入 `llm.antigravity_cli.filesystem_roots`；必須指定既存 task directory，不能授權整個 volume root。
 
 ## Codex CLI backend
 
 `codex_cli` 使用 `codex app-server --listen stdio://` 維持長連線 thread，支援 streaming、session refresh 與 `turn/interrupt`。初始設定向 app-server 查詢模型與支援的 reasoning effort，CLI 更新另列為選用操作；若安裝來源不支援內建更新，請依官方指南更新後再查詢。
+
+對話輸入框收到的補充文字會優先送進正在執行的回合。此功能透過 Codex app-server、Claude Code stream-json、Grok Build ACP、支援 steering 的 OpenCode，以及 Antigravity CLI 的內建 ACP 運作。後端缺少支援或拒收時，訊息會留在待送清單，等到可以開新回合再送出。
 
 public default 使用 `sandbox: "danger-full-access"` 與 `approval_policy: "never"`。這等同本機 full-trust / YOLO 模式：Codex 不會等待互動式 approval，並可在作業系統帳號權限範圍內執行工具。請只在你信任的電腦、workspace 與語音輸入環境使用。
 

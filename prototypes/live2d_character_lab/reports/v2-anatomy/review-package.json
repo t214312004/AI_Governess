@@ -1,0 +1,27 @@
+{
+  "entry": "assets/v2-CaRNguZl.js",
+  "moc3": "df8a98438cdc88a9cd2f744428af23440d79f012250116e5889734abef625115",
+  "revision": "v2-r22",
+  "core": "8741f739779b5d5210872bd3d7d99f0f1e56e6c87409e7d26d6bb4b80aa1ef47",
+  "assetCount": 128,
+  "referenceCount": 30,
+  "viewer": "f183b7e83c3434fcf7b598dca847f9c530a7b8d8432a925c637b2bb81c787a29",
+  "fingerprint": "efbe8460d297cde97f676f1a63bf494d4d85fb5b69d0c4ff2decebce6aa4da2d",
+  "files": {
+    "Sophia.html": "f183b7e83c3434fcf7b598dca847f9c530a7b8d8432a925c637b2bb81c787a29",
+    "review-references/idle_listen_1.png": "516515e441fd13e30c33631e1da90e71d52c10c17526c63645b188a240aaeb38",
+    "review-references/collecting_1.png": "59a5ccd9c525535304f562d9a0b4da50eeb9847181fe3230410ecefefad38db1",
+    "review-references/sending_1.png": "389c9b5ce49f1e7dcb0ad7b97ee7c3447b0d21260997a5dc11d181d5610e18ed",
+    "review-references/hot_listen_1.png": "c814996e4efbfb7d0853eca3c0697593343c8a4fe3522be50f104c1e04836692",
+    "review-references/speaking_1.png": "7aa68f64549b7920e026ec9d4cb235f31f1493525933df4aeaaa12e1a8195423",
+    "review-references/speaking_3.png": "506ec251c6be30542ae1ea7af56d01a033a765196aa209800c5444c6b34b71df",
+    "review-references/speaking_7.png": "01c26dca965b3d534e397173de787ff90bd9578a17f21f4cef9cd7e3a5708262",
+    "dialogue.mp4": "5fbd07ea9d018af6ab867c2b222bada4814c095b51860c53b61152ab41e3c460",
+    "all-42.mp4": "9fe59ec6f7c4100a1e7c6aa53090084e79dc4733472c2377278ba34c3f231582",
+    "speech-60s.mp4": "541e5b48fe8d262df8ead30886247c0ed7ad063b83cf3abf7fc57571f433b60c",
+    "explanation.mp4": "d3253ee65b7f79c726c6f4841db0209d63bfc2de700e54e8056ddc71cd257df1",
+    "events.mp4": "8b9e76758102c27a735776bc5a3590492f56bc38fe209372d4be0a7ed52d916d",
+    "review.html": "b678510d1ef935e82ce4fdcd1d73be87f45336db82292d49d64ee4db8753dc1d"
+  },
+  "zipSha256": "6eb262dfb69591088f92ab543915cc0b5129576f9568d19d496cc7c25e2c0164"
+}

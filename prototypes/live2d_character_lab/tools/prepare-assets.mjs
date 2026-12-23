@@ -5,7 +5,7 @@ const sdk = resolve(root, 'vendor/cubism/CubismSdkForWeb-5-r.5');
 const out = resolve(root, 'public/generated');
 const models = ['compatibility', 'governess', 'arm-spike-clean', 'face-fidelity',
   'shared-face', 'gaze-face', 'speech-face', 'expression-face', 'head-face',
-  'turn-face', 'polish-face', 'gesture-face'];
+  'turn-face', 'polish-face', 'gesture-face', 'seven-poses', 'v2-anatomy'];
 const missing = [];
 for (const asset of [
   'vendor/cubism/CubismSdkForWeb-5-r.5/Core/live2dcubismcore.min.js',
@@ -30,13 +30,14 @@ await cp(`${sdk}/Framework/Shaders/WebGL`, `${out}/shaders`, { recursive: true }
 for (const model of models) {
   await mkdir(`${out}/models/${model}`, { recursive: true });
   for (const entry of await readdir(`${root}/models/${model}`, { withFileTypes: true })) {
-    if (entry.isDirectory() || /\.(moc3|model3\.json|physics3\.json|motion3\.json|exp3\.json|cdi3\.json)$/.test(entry.name)) {
+    if (entry.isDirectory() || /\.(moc3|model3\.json|physics3\.json|motion3\.json|exp3\.json|cdi3\.json)$|^(pose-presets|viewports)\.json$/.test(entry.name)) {
       await cp(`${root}/models/${model}/${entry.name}`, `${out}/models/${model}/${entry.name}`, { recursive: true });
     }
   }
 }
 await copyFile(resolve(root, '../../ai_voice_assistant/assets/states/layers/idle_listen_1.png'), `${out}/original.png`);
 await mkdir(`${out}/references`, {recursive:true});
+await copyFile(resolve(root,'authoring/v2-anatomy/raw/sophia-full-turn-r5.png'),`${out}/references/full-figure.png`);
 for(const file of await readdir(resolve(root,'../../ai_voice_assistant/assets/states/layers'))) {
   if (/^(idle_listen|collecting|sending|speaking|hot_listen)_\d+\.png$/.test(file)) await copyFile(resolve(root,'../../ai_voice_assistant/assets/states/layers',file),`${out}/references/${file}`);
 }

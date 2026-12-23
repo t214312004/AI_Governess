@@ -1,0 +1,866 @@
+{
+  "moc3": "6a92c0ebef197333c103dbd452cfbd6d0eb774be961e992015d53d22b8e96106",
+  "units": "Source px. Coverage delta in percentage points. Frame is zero-based within path. Rim is maximum exposed-length change at x = -32, 0, 32. Switch is the 50% crossing. Light is the mean absolute change in right elbow cloth luma on a 0-255 scale.",
+  "rest": {
+    "Gesture_idle_listen_1": [
+      [
+        "Hand02",
+        86,
+        0,
+        291.37,
+        82,
+        78.04,
+        0,
+        86,
+        82,
+        86,
+        0
+      ],
+      [
+        "Hand01",
+        108,
+        0,
+        184.4,
+        60,
+        75.45,
+        0,
+        64,
+        60,
+        64,
+        0
+      ]
+    ],
+    "Gesture_collecting_1": [
+      [
+        "Hand04",
+        52,
+        0,
+        292.42,
+        82,
+        78.1,
+        0,
+        84,
+        82,
+        84,
+        0
+      ],
+      [
+        "Hand03",
+        40,
+        0,
+        216,
+        160,
+        57.45,
+        1,
+        154,
+        160,
+        154,
+        0
+      ]
+    ],
+    "Gesture_sending_1": [
+      [
+        "Hand10",
+        48,
+        0,
+        256,
+        120,
+        68.09,
+        0,
+        122,
+        120,
+        122,
+        0
+      ],
+      [
+        "Hand05",
+        22,
+        0,
+        226.71,
+        146,
+        60.83,
+        1,
+        142,
+        146,
+        142,
+        0
+      ]
+    ],
+    "Gesture_hot_listen_1": [
+      [
+        "Hand07",
+        54,
+        0,
+        253.45,
+        114,
+        68.98,
+        0,
+        116,
+        114,
+        116,
+        0
+      ],
+      [
+        "Hand05",
+        54,
+        0,
+        262,
+        114,
+        69.68,
+        0,
+        118,
+        114,
+        118,
+        0
+      ]
+    ],
+    "Gesture_speaking_1": [
+      [
+        "Hand10",
+        48,
+        0,
+        256,
+        120,
+        68.09,
+        0,
+        122,
+        120,
+        122,
+        0
+      ],
+      [
+        "Hand08",
+        30,
+        0,
+        193.78,
+        138,
+        58.41,
+        1,
+        134,
+        138,
+        134,
+        0
+      ]
+    ],
+    "Gesture_speaking_3": [
+      [
+        "Hand10",
+        50,
+        0,
+        254.97,
+        118,
+        68.36,
+        0,
+        122,
+        118,
+        120,
+        0
+      ],
+      [
+        "Hand09",
+        48,
+        0,
+        167.96,
+        120,
+        58.33,
+        1,
+        114,
+        120,
+        114,
+        0
+      ]
+    ],
+    "Gesture_speaking_7": [
+      [
+        "Hand12",
+        52,
+        0,
+        247.66,
+        114,
+        68.48,
+        0,
+        116,
+        114,
+        116,
+        0
+      ],
+      [
+        "Hand11",
+        24,
+        0,
+        230.55,
+        144,
+        61.55,
+        1,
+        140,
+        144,
+        140,
+        0
+      ]
+    ]
+  },
+  "stats": {
+    "Left": {
+      "count": 1934,
+      "length": {
+        "mean": 0.67,
+        "p95": 2.24,
+        "max": 4.43,
+        "worst": {
+          "path": "speaking_7__collecting_1",
+          "frame": 28,
+          "side": "Left",
+          "swap": false,
+          "length": 4.43,
+          "bare": 4,
+          "coverage": 1.14,
+          "roll": 0,
+          "light": 0,
+          "rim": 4
+        }
+      },
+      "bare": {
+        "mean": 0.43,
+        "p95": 2,
+        "max": 4,
+        "worst": {
+          "path": "speaking_7__collecting_1",
+          "frame": 28,
+          "side": "Left",
+          "swap": false,
+          "length": 4.43,
+          "bare": 4,
+          "coverage": 1.14,
+          "roll": 0,
+          "light": 0,
+          "rim": 4
+        }
+      },
+      "coverage": {
+        "mean": 0.14,
+        "p95": 0.57,
+        "max": 1.14,
+        "worst": {
+          "path": "speaking_7__collecting_1",
+          "frame": 28,
+          "side": "Left",
+          "swap": false,
+          "length": 4.43,
+          "bare": 4,
+          "coverage": 1.14,
+          "roll": 0,
+          "light": 0,
+          "rim": 4
+        }
+      },
+      "rim": {
+        "mean": 0.78,
+        "p95": 2,
+        "max": 4,
+        "worst": {
+          "path": "speaking_7__collecting_1",
+          "frame": 28,
+          "side": "Left",
+          "swap": false,
+          "length": 4.43,
+          "bare": 4,
+          "coverage": 1.14,
+          "roll": 0,
+          "light": 0,
+          "rim": 4
+        }
+      },
+      "light": {
+        "mean": 0,
+        "p95": 0,
+        "max": 0,
+        "worst": {
+          "path": "speaking_7__speaking_3",
+          "frame": 46,
+          "side": "Left",
+          "swap": false,
+          "length": 0,
+          "bare": 0,
+          "coverage": 0,
+          "roll": 0,
+          "light": 0,
+          "rim": 0
+        }
+      },
+      "roll": {
+        "mean": 0,
+        "p95": 0,
+        "max": 0,
+        "worst": {
+          "path": "speaking_7__speaking_3",
+          "frame": 46,
+          "side": "Left",
+          "swap": false,
+          "length": 0,
+          "bare": 0,
+          "coverage": 0,
+          "roll": 0,
+          "light": 0,
+          "rim": 0
+        }
+      }
+    },
+    "Right": {
+      "count": 1934,
+      "length": {
+        "mean": 1.07,
+        "p95": 3.05,
+        "max": 5.28,
+        "worst": {
+          "path": "hot_listen_1__speaking_3",
+          "frame": 29,
+          "side": "Right",
+          "swap": false,
+          "length": 5.28,
+          "bare": 2,
+          "coverage": 1,
+          "roll": 0.02,
+          "light": 0.445,
+          "rim": 2
+        }
+      },
+      "bare": {
+        "mean": 0.89,
+        "p95": 4,
+        "max": 6,
+        "worst": {
+          "path": "collecting_1__idle_listen_1",
+          "frame": 18,
+          "side": "Right",
+          "swap": false,
+          "length": 1.75,
+          "bare": 6,
+          "coverage": 1.31,
+          "roll": 0.01,
+          "light": 0.174,
+          "rim": 6
+        }
+      },
+      "coverage": {
+        "mean": 0.25,
+        "p95": 0.76,
+        "max": 1.35,
+        "worst": {
+          "path": "idle_listen_1__speaking_3",
+          "frame": 24,
+          "side": "Right",
+          "swap": false,
+          "length": 2.35,
+          "bare": 4,
+          "coverage": 1.35,
+          "roll": 0.02,
+          "light": 0.139,
+          "rim": 4
+        }
+      },
+      "rim": {
+        "mean": 1.4,
+        "p95": 4,
+        "max": 6,
+        "worst": {
+          "path": "collecting_1__idle_listen_1",
+          "frame": 18,
+          "side": "Right",
+          "swap": false,
+          "length": 1.75,
+          "bare": 6,
+          "coverage": 1.31,
+          "roll": 0.01,
+          "light": 0.174,
+          "rim": 6
+        }
+      },
+      "light": {
+        "mean": 0.22,
+        "p95": 0.569,
+        "max": 0.812,
+        "worst": {
+          "path": "collecting_1__idle_listen_1",
+          "frame": 37,
+          "side": "Right",
+          "swap": false,
+          "length": 1.05,
+          "bare": 2,
+          "coverage": 0.48,
+          "roll": 0.04,
+          "light": 0.812,
+          "rim": 2
+        }
+      },
+      "roll": {
+        "mean": 0.01,
+        "p95": 0.04,
+        "max": 0.05,
+        "worst": {
+          "path": "speaking_7__hot_listen_1",
+          "frame": 37,
+          "side": "Right",
+          "swap": false,
+          "length": 1.19,
+          "bare": 0,
+          "coverage": 0.1,
+          "roll": 0.05,
+          "light": 0.025,
+          "rim": 2
+        }
+      }
+    },
+    "Switch": {
+      "count": 20,
+      "length": {
+        "mean": 1.79,
+        "p95": 3.32,
+        "max": 3.49,
+        "worst": {
+          "path": "speaking_3__hot_listen_1",
+          "frame": 36,
+          "side": "Right",
+          "swap": true,
+          "length": 3.49,
+          "bare": 0,
+          "coverage": 0.3,
+          "roll": 0.04,
+          "light": 0.148,
+          "rim": 2
+        }
+      },
+      "bare": {
+        "mean": 0.2,
+        "p95": 2,
+        "max": 2,
+        "worst": {
+          "path": "speaking_1__hot_listen_1",
+          "frame": 30,
+          "side": "Right",
+          "swap": true,
+          "length": 1.03,
+          "bare": 2,
+          "coverage": 0.3,
+          "roll": 0.05,
+          "light": 0.109,
+          "rim": 2
+        }
+      },
+      "coverage": {
+        "mean": 0.2,
+        "p95": 0.31,
+        "max": 0.53,
+        "worst": {
+          "path": "collecting_1__idle_listen_1",
+          "frame": 39,
+          "side": "Right",
+          "swap": true,
+          "length": 0.59,
+          "bare": 2,
+          "coverage": 0.53,
+          "roll": 0.04,
+          "light": 0.75,
+          "rim": 2
+        }
+      },
+      "rim": {
+        "mean": 0.4,
+        "p95": 2,
+        "max": 2,
+        "worst": {
+          "path": "speaking_3__hot_listen_1",
+          "frame": 36,
+          "side": "Right",
+          "swap": true,
+          "length": 3.49,
+          "bare": 0,
+          "coverage": 0.3,
+          "roll": 0.04,
+          "light": 0.148,
+          "rim": 2
+        }
+      },
+      "light": {
+        "mean": 0.33,
+        "p95": 0.75,
+        "max": 0.751,
+        "worst": {
+          "path": "idle_listen_1__collecting_1",
+          "frame": 16,
+          "side": "Right",
+          "swap": true,
+          "length": 2.85,
+          "bare": 0,
+          "coverage": 0.27,
+          "roll": 0.04,
+          "light": 0.751,
+          "rim": 0
+        }
+      },
+      "roll": {
+        "mean": 0.04,
+        "p95": 0.05,
+        "max": 0.05,
+        "worst": {
+          "path": "speaking_7__hot_listen_1",
+          "frame": 30,
+          "side": "Right",
+          "swap": true,
+          "length": 1.47,
+          "bare": 0,
+          "coverage": 0.13,
+          "roll": 0.05,
+          "light": 0.047,
+          "rim": 0
+        }
+      }
+    },
+    "All": {
+      "count": 3868,
+      "length": {
+        "mean": 0.87,
+        "p95": 2.68,
+        "max": 5.28,
+        "worst": {
+          "path": "hot_listen_1__speaking_3",
+          "frame": 29,
+          "side": "Right",
+          "swap": false,
+          "length": 5.28,
+          "bare": 2,
+          "coverage": 1,
+          "roll": 0.02,
+          "light": 0.445,
+          "rim": 2
+        }
+      },
+      "bare": {
+        "mean": 0.66,
+        "p95": 2,
+        "max": 6,
+        "worst": {
+          "path": "collecting_1__idle_listen_1",
+          "frame": 18,
+          "side": "Right",
+          "swap": false,
+          "length": 1.75,
+          "bare": 6,
+          "coverage": 1.31,
+          "roll": 0.01,
+          "light": 0.174,
+          "rim": 6
+        }
+      },
+      "coverage": {
+        "mean": 0.19,
+        "p95": 0.6,
+        "max": 1.35,
+        "worst": {
+          "path": "idle_listen_1__speaking_3",
+          "frame": 24,
+          "side": "Right",
+          "swap": false,
+          "length": 2.35,
+          "bare": 4,
+          "coverage": 1.35,
+          "roll": 0.02,
+          "light": 0.139,
+          "rim": 4
+        }
+      },
+      "rim": {
+        "mean": 1.09,
+        "p95": 2,
+        "max": 6,
+        "worst": {
+          "path": "collecting_1__idle_listen_1",
+          "frame": 18,
+          "side": "Right",
+          "swap": false,
+          "length": 1.75,
+          "bare": 6,
+          "coverage": 1.31,
+          "roll": 0.01,
+          "light": 0.174,
+          "rim": 6
+        }
+      },
+      "light": {
+        "mean": 0.11,
+        "p95": 0.514,
+        "max": 0.812,
+        "worst": {
+          "path": "collecting_1__idle_listen_1",
+          "frame": 37,
+          "side": "Right",
+          "swap": false,
+          "length": 1.05,
+          "bare": 2,
+          "coverage": 0.48,
+          "roll": 0.04,
+          "light": 0.812,
+          "rim": 2
+        }
+      },
+      "roll": {
+        "mean": 0.01,
+        "p95": 0.04,
+        "max": 0.05,
+        "worst": {
+          "path": "speaking_7__hot_listen_1",
+          "frame": 37,
+          "side": "Right",
+          "swap": false,
+          "length": 1.19,
+          "bare": 0,
+          "coverage": 0.1,
+          "roll": 0.05,
+          "light": 0.025,
+          "rim": 2
+        }
+      }
+    }
+  },
+  "switches": [
+    {
+      "path": "idle_listen_1__collecting_1",
+      "frame": 16,
+      "side": "Right",
+      "swap": true,
+      "length": 2.85,
+      "bare": 0,
+      "coverage": 0.27,
+      "roll": 0.04,
+      "light": 0.751,
+      "rim": 0
+    },
+    {
+      "path": "idle_listen_1__sending_1",
+      "frame": 15,
+      "side": "Right",
+      "swap": true,
+      "length": 3.32,
+      "bare": 0,
+      "coverage": 0.31,
+      "roll": 0.04,
+      "light": 0.588,
+      "rim": 0
+    },
+    {
+      "path": "idle_listen_1__speaking_1",
+      "frame": 16,
+      "side": "Right",
+      "swap": true,
+      "length": 1.89,
+      "bare": 0,
+      "coverage": 0.18,
+      "roll": 0.04,
+      "light": 0.491,
+      "rim": 2
+    },
+    {
+      "path": "idle_listen_1__speaking_3",
+      "frame": 15,
+      "side": "Right",
+      "swap": true,
+      "length": 1.13,
+      "bare": 0,
+      "coverage": 0.11,
+      "roll": 0.04,
+      "light": 0.393,
+      "rim": 0
+    },
+    {
+      "path": "idle_listen_1__speaking_7",
+      "frame": 17,
+      "side": "Right",
+      "swap": true,
+      "length": 2.81,
+      "bare": 0,
+      "coverage": 0.26,
+      "roll": 0.04,
+      "light": 0.534,
+      "rim": 0
+    },
+    {
+      "path": "collecting_1__idle_listen_1",
+      "frame": 39,
+      "side": "Right",
+      "swap": true,
+      "length": 0.59,
+      "bare": 2,
+      "coverage": 0.53,
+      "roll": 0.04,
+      "light": 0.75,
+      "rim": 2
+    },
+    {
+      "path": "collecting_1__hot_listen_1",
+      "frame": 44,
+      "side": "Right",
+      "swap": true,
+      "length": 1.12,
+      "bare": 0,
+      "coverage": 0.09,
+      "roll": 0.04,
+      "light": 0.289,
+      "rim": 0
+    },
+    {
+      "path": "sending_1__idle_listen_1",
+      "frame": 34,
+      "side": "Right",
+      "swap": true,
+      "length": 3.06,
+      "bare": 0,
+      "coverage": 0.29,
+      "roll": 0.04,
+      "light": 0.546,
+      "rim": 0
+    },
+    {
+      "path": "sending_1__hot_listen_1",
+      "frame": 30,
+      "side": "Right",
+      "swap": true,
+      "length": 0.12,
+      "bare": 0,
+      "coverage": 0.01,
+      "roll": 0.05,
+      "light": 0.079,
+      "rim": 0
+    },
+    {
+      "path": "hot_listen_1__collecting_1",
+      "frame": 18,
+      "side": "Right",
+      "swap": true,
+      "length": 1.13,
+      "bare": 0,
+      "coverage": 0.09,
+      "roll": 0.04,
+      "light": 0.295,
+      "rim": 0
+    },
+    {
+      "path": "hot_listen_1__sending_1",
+      "frame": 13,
+      "side": "Right",
+      "swap": true,
+      "length": 0.08,
+      "bare": 0,
+      "coverage": 0,
+      "roll": 0.05,
+      "light": 0.079,
+      "rim": 0
+    },
+    {
+      "path": "hot_listen_1__speaking_1",
+      "frame": 13,
+      "side": "Right",
+      "swap": true,
+      "length": 2.59,
+      "bare": 0,
+      "coverage": 0.22,
+      "roll": 0.05,
+      "light": 0.085,
+      "rim": 0
+    },
+    {
+      "path": "hot_listen_1__speaking_3",
+      "frame": 15,
+      "side": "Right",
+      "swap": true,
+      "length": 2.58,
+      "bare": 0,
+      "coverage": 0.22,
+      "roll": 0.04,
+      "light": 0.088,
+      "rim": 0
+    },
+    {
+      "path": "hot_listen_1__speaking_7",
+      "frame": 13,
+      "side": "Right",
+      "swap": true,
+      "length": 1.19,
+      "bare": 0,
+      "coverage": 0.1,
+      "roll": 0.05,
+      "light": 0.04,
+      "rim": 0
+    },
+    {
+      "path": "speaking_1__idle_listen_1",
+      "frame": 39,
+      "side": "Right",
+      "swap": true,
+      "length": 1.72,
+      "bare": 0,
+      "coverage": 0.17,
+      "roll": 0.04,
+      "light": 0.458,
+      "rim": 0
+    },
+    {
+      "path": "speaking_1__hot_listen_1",
+      "frame": 30,
+      "side": "Right",
+      "swap": true,
+      "length": 1.03,
+      "bare": 2,
+      "coverage": 0.3,
+      "roll": 0.05,
+      "light": 0.109,
+      "rim": 2
+    },
+    {
+      "path": "speaking_3__idle_listen_1",
+      "frame": 34,
+      "side": "Right",
+      "swap": true,
+      "length": 1.04,
+      "bare": 0,
+      "coverage": 0.11,
+      "roll": 0.04,
+      "light": 0.387,
+      "rim": 0
+    },
+    {
+      "path": "speaking_3__hot_listen_1",
+      "frame": 36,
+      "side": "Right",
+      "swap": true,
+      "length": 3.49,
+      "bare": 0,
+      "coverage": 0.3,
+      "roll": 0.04,
+      "light": 0.148,
+      "rim": 2
+    },
+    {
+      "path": "speaking_7__idle_listen_1",
+      "frame": 39,
+      "side": "Right",
+      "swap": true,
+      "length": 2.57,
+      "bare": 0,
+      "coverage": 0.25,
+      "roll": 0.04,
+      "light": 0.516,
+      "rim": 0
+    },
+    {
+      "path": "speaking_7__hot_listen_1",
+      "frame": 30,
+      "side": "Right",
+      "swap": true,
+      "length": 1.47,
+      "bare": 0,
+      "coverage": 0.13,
+      "roll": 0.05,
+      "light": 0.047,
+      "rim": 0
+    }
+  ]
+}

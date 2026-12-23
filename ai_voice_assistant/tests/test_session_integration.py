@@ -11,8 +11,9 @@ import pytest
 
 from config import Config
 from core.audio_player import AudioPlayer
-from core.html_usage import HtmlUsageBudget
+from core.html_usage import DailyUsageBudget, HtmlUsageBudget
 from core.session_settings import SessionConfig, parse_field, session_snapshot
+from core.state_machine import State
 from core.whiteboard_manager import WhiteboardManager
 from llm.model_catalog import CliCatalog
 
@@ -58,10 +59,12 @@ def test_failed_launch_rollback_removes_new_keys(tmp_path):
 def test_backend_selections_reach_correct_config_key(backend, key):
     settings = {'llm': {'active_backend': 'old', backend: {'project_dir': 'private-test'}},
                 'whiteboard': {}, 'ui': {}, 'custom': {'unchanged': 11}}
-    result = session_snapshot(settings, SessionConfig(backend, 'queried-model', 'queried-effort', False, True, 17, 24))
+    result = session_snapshot(settings, SessionConfig(backend, 'queried-model', 'queried-effort',
+        False, True, 17, 24, music_minutes=23))
     assert result['llm'][backend]['model'] == 'queried-model'
     assert result['llm'][backend][key] == 'queried-effort'
     assert result['interaction'] == {'voice_input': False, 'voice_output': True}
+    assert result['whiteboard'] == {'html_daily_minutes': 17, 'music_daily_minutes': 23}
     assert result['custom'] == settings['custom']
     assert result['ui']['fullscreen_exit_shortcuts'] == ['ALT+F4']
 
@@ -114,6 +117,24 @@ def test_quota_merges_independent_owners_and_rolls_at_midnight(tmp_path):
     assert a.remaining == 29  # Only one second belongs to the new day.
     wall[0] -= timedelta(days=1)
     assert a.refresh() == 29
+
+
+def test_music_quota_persists_separately_and_rolls_over_at_taipei_midnight(tmp_path):
+    wall = [datetime(2026, 12, 13, 23, 59, 30, tzinfo=timezone(timedelta(hours=8)))]
+    stamp = [0.0]
+    clock = dict(clock=lambda: stamp[0], now=lambda: wall[0])
+    html = HtmlUsageBudget(tmp_path, 17 * 60, **clock)
+    music = DailyUsageBudget(tmp_path, 23 * 60, content_type='music', **clock)
+    music.tick(True)
+    stamp[0] += 10
+    wall[0] += timedelta(seconds=10)
+    music.tick(False)
+
+    reopened = DailyUsageBudget(tmp_path, 23 * 60, content_type='music', **clock)
+    assert reopened.remaining == 23 * 60 - 10
+    assert html.refresh() == 17 * 60
+    wall[0] += timedelta(seconds=20)
+    assert reopened.refresh() == 23 * 60
 
 
 def test_corrupt_quota_fails_closed(tmp_path):
@@ -211,6 +232,39 @@ def test_fifo_waits_for_playback_and_preserves_busy_rejection():
     assert [call.args[0] for call in ui.assistant.send_text_message.call_args_list[-2:]] == ['first', 'second']
 
 
+def test_busy_composer_sends_follow_up_once_and_keeps_rejected_text_queued():
+    from concurrent.futures import Future
+    from llm.base_client import SteerResult
+
+    ui = make_session_ui()
+    ui.assistant.audio_player.is_playing = False
+    ui.assistant.can_accept_text_message.return_value = False
+    first, second = Future(), Future()
+    ui.assistant.steer_text_message.side_effect = [first, second]
+
+    ui.dispatch()
+    ui.dispatch()
+    assert [attempt.args for attempt in ui.assistant.steer_text_message.call_args_list] == [('first',), ('second',)]
+    second.set_result(SteerResult.REJECTED)
+    ui.dispatch()
+    assert list(ui.pending) == [(1, 'first'), (2, 'second')]
+    first.set_result(SteerResult.ACCEPTED)
+    ui.dispatch()
+    assert list(ui.pending) == [(2, 'second')]
+    ui._add_bubble_logic.assert_called_once_with('user', 'first')
+
+    ui.dispatch()
+    ui.dispatch()
+    assert ui.assistant.steer_text_message.call_count == 2
+    assert list(ui.pending) == [(2, 'second')]
+    ui.assistant.send_text_message.assert_not_called()
+
+    ui.assistant.can_accept_text_message.return_value = True
+    ui.dispatch()
+    ui.assistant.send_text_message.assert_called_once_with('second')
+    assert not ui.pending
+
+
 def test_fixed_text_icons_cannot_enable_audio():
     ui = make_session_ui()
     ui.session = SessionConfig('codex_cli', 'from-cli', '', False, False)
@@ -218,6 +272,44 @@ def test_fixed_text_icons_cannot_enable_audio():
     ui.toggle_speaker()
     ui.assistant.set_microphone_muted.assert_not_called()
     ui.assistant.set_output_muted.assert_not_called()
+
+
+def test_session_shows_windows_block_and_disables_only_voice_input():
+    from types import SimpleNamespace
+    from ui.session_window import AssistantWindow, VoiceAssistantUI
+
+    reason = 'Windows 應用程式控制原則封鎖了語音辨識元件。'
+    assistant = SimpleNamespace(voice_input_unavailable_reason=reason)
+    requested = SessionConfig('codex_cli', 'from-cli', '', True, True)
+    with patch.object(AssistantWindow, '__init__', return_value=None), \
+            patch.object(VoiceAssistantUI, 'title'), patch.object(VoiceAssistantUI, 'after'), \
+            patch.object(VoiceAssistantUI, 'add_message_ui') as add_message:
+        ui = VoiceAssistantUI(assistant, requested)
+
+    assert requested.voice_input and not ui.session.voice_input
+    assert ui.session.voice_output
+    assert ui.manual_mute and not ui.speaker_muted
+    add_message.assert_called_once_with('system', f'{reason}本次改用文字輸入。')
+
+
+@pytest.mark.parametrize("wake_word_unavailable", [False, True])
+def test_session_microphone_starts_manual_capture_only_if_wake_word_is_unavailable(wake_word_unavailable):
+    ui = make_session_ui()
+    ui.session = SessionConfig('codex_cli', 'from-cli', '', True, True)
+    ui._wake_word_unavailable_reason = "喚醒詞無法使用。" if wake_word_unavailable else None
+    ui._current_state = State.IDLE_LISTEN
+    ui.manual_mute = ui.speaker_muted = False
+    ui.assistant.audio_player.is_playing = False
+    ui._refresh_interaction_controls = MagicMock()
+
+    ui.toggle_mic()
+
+    if wake_word_unavailable:
+        ui.assistant.begin_manual_capture.assert_called_once()
+        ui.assistant.set_microphone_muted.assert_not_called()
+    else:
+        ui.assistant.begin_manual_capture.assert_not_called()
+        ui.assistant.set_microphone_muted.assert_called_once_with(True)
 
 
 def test_cli_query_cancellation_is_bounded():

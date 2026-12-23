@@ -1,0 +1,72 @@
+{
+  "nativeOpaqueWristAndPalmPixels": 33036,
+  "maxChannelDifference": 0,
+  "meanAbsoluteChannelDifference": 0.0,
+  "knuckleRotationDegrees": 20.626480624709636,
+  "visibleTipInk": [
+    {
+      "source": [
+        207.0,
+        -64.0
+      ],
+      "expected": [
+        231.01581867406549,
+        -39.97714365002406
+      ],
+      "observed": [
+        231.0,
+        -40.0
+      ],
+      "inkDistancePx": 0.02779645990792112,
+      "radiusErrorPx": 0.0
+    },
+    {
+      "source": [
+        229.0,
+        -48.0
+      ],
+      "expected": [
+        245.96916106257862,
+        -17.25276133912512
+      ],
+      "observed": [
+        246.0,
+        -17.0
+      ],
+      "inkDistancePx": 0.2546356899918057,
+      "radiusErrorPx": 0.05099121669407225
+    },
+    {
+      "source": [
+        244.0,
+        -35.0
+      ],
+      "expected": [
+        255.42804838517148,
+        0.1980108678143786
+      ],
+      "observed": [
+        255.0,
+        0.0
+      ],
+      "inkDistancePx": 0.47162879876075664,
+      "radiusErrorPx": 0.39746001176379764
+    },
+    {
+      "source": [
+        249.0,
+        -15.0
+      ],
+      "expected": [
+        253.06204783805936,
+        20.677318507748524
+      ],
+      "observed": [
+        253.0,
+        21.0
+      ],
+      "inkDistancePx": 0.32859287826956884,
+      "radiusErrorPx": 0.03989442028712631
+    }
+  ]
+}

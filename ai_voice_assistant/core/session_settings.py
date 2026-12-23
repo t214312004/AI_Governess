@@ -21,6 +21,7 @@ class SessionConfig:
     html_minutes: int = 30
     chat_font: int = 21
     fast_mode: bool = False
+    music_minutes: int = 30
 
     def __post_init__(self):
         if self.backend not in BACKENDS or not self.model.strip():
@@ -29,6 +30,8 @@ class SessionConfig:
             raise ValueError('所選 AI 服務不支援這個 Fast 模式設定')
         if type(self.html_minutes) is not int or not 0 <= self.html_minutes <= 1440:
             raise ValueError('HTML 分鐘必須介於 0–1440')
+        if type(self.music_minutes) is not int or not 0 <= self.music_minutes <= 1440:
+            raise ValueError('音樂小天地分鐘必須介於 0–1440')
         if type(self.chat_font) is not int or not 16 <= self.chat_font <= 32:
             raise ValueError('對話字級必須介於 16–32')
 
@@ -137,6 +140,7 @@ def session_snapshot(settings, cfg):
     snapshot['interaction'] = dict(snapshot.get('interaction', {}),
         voice_input=cfg.voice_input, voice_output=cfg.voice_output)
     snapshot['whiteboard']['html_daily_minutes'] = cfg.html_minutes
+    snapshot['whiteboard']['music_daily_minutes'] = cfg.music_minutes
     snapshot['ui']['chat_font_size'] = cfg.chat_font
     snapshot['ui']['fullscreen_exit_shortcuts'] = ['ALT+F4']
     snapshot['ui']['fullscreen_enter_shortcuts'] = []

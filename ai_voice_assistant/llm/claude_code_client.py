@@ -6,7 +6,7 @@ import shutil
 import sys
 from typing import AsyncGenerator
 
-from .base_client import BaseLLMClient, STREAM_ACTIVITY_KEEPALIVE
+from .base_client import BaseLLMClient, STREAM_ACTIVITY_KEEPALIVE, SteerResult
 from .process_owner import create_owned_subprocess
 
 
@@ -15,6 +15,8 @@ _CLAUDE_STDIO_LIMIT_BYTES = 16 * 1024 * 1024
 
 class ClaudeCodeClient(BaseLLMClient):
     """Launch Claude Code CLI as a subprocess and expose the shared stream interface."""
+
+    supports_steering = True
 
     def __init__(
         self,
@@ -41,13 +43,16 @@ class ClaudeCodeClient(BaseLLMClient):
         self.process = None
         self._process_job = None
         self._cancel_flag = False
+        self._accepts_steering = False
         self._stderr_lines = []
 
-    def _build_command(self, text: str) -> list[str]:
+    def _build_command(self) -> list[str]:
         claude_path = shutil.which("claude") or "claude"
         cmd = [
             claude_path,
             "-p",
+            "--input-format",
+            "stream-json",
             "--output-format",
             "stream-json",
             "--verbose",
@@ -69,8 +74,31 @@ class ClaudeCodeClient(BaseLLMClient):
             cmd.extend(["--tools", self.tools])
         if self.session_id:
             cmd.extend(["--resume", self.session_id])
-        cmd.append(text)
         return cmd
+
+    @staticmethod
+    def _encode_user_message(text: str) -> bytes:
+        message = {
+            "type": "user",
+            "message": {"role": "user", "content": [{"type": "text", "text": text}]},
+        }
+        return (json.dumps(message, ensure_ascii=False) + "\n").encode("utf-8")
+
+    def can_steer(self) -> bool:
+        return self._accepts_steering and not self._cancel_flag and self.process is not None
+
+    async def steer_message(self, text: str) -> SteerResult:
+        if not self.can_steer():
+            return SteerResult.NOT_READY
+        stdin = self.process.stdin
+        if stdin is None or stdin.is_closing():
+            return SteerResult.NOT_READY
+        try:
+            stdin.write(self._encode_user_message(text))
+            await stdin.drain()
+        except (OSError, RuntimeError):
+            return SteerResult.UNCONFIRMED
+        return SteerResult.ACCEPTED
 
     def _extract_text_delta(self, data: dict) -> str:
         if data.get("type") == "content_block_delta":
@@ -134,8 +162,9 @@ class ClaudeCodeClient(BaseLLMClient):
 
     async def send_message(self, text: str) -> AsyncGenerator[str, None]:
         self._cancel_flag = False
+        self._accepts_steering = False
         self._stderr_lines = []
-        cmd = self._build_command(text)
+        cmd = self._build_command()
         stderr_task = None
 
         try:
@@ -148,6 +177,7 @@ class ClaudeCodeClient(BaseLLMClient):
 
             self.process, self._process_job = await create_owned_subprocess(
                 *cmd,
+                stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 cwd=self.project_dir,
@@ -155,6 +185,9 @@ class ClaudeCodeClient(BaseLLMClient):
                 limit=_CLAUDE_STDIO_LIMIT_BYTES,
             )
             stderr_task = asyncio.create_task(self._read_stderr())
+            stdin = self.process.stdin
+            stdin.write(self._encode_user_message(text))
+            await stdin.drain()
 
             async for line in self.process.stdout:
                 if self._cancel_flag:
@@ -168,6 +201,13 @@ class ClaudeCodeClient(BaseLLMClient):
                     if not isinstance(data, dict):
                         continue
                     self._remember_session_id(data)
+                    if data.get("type") == "system" and data.get("subtype") == "init":
+                        self._accepts_steering = True
+                    elif data.get("type") == "result":
+                        # Finish accepting input, but keep reading replies for any
+                        # inputs Claude already queued and for background work.
+                        self._accepts_steering = False
+                        stdin.close()
                     chunk = self._extract_text_delta(data)
                     if chunk:
                         yield chunk
@@ -207,6 +247,7 @@ class ClaudeCodeClient(BaseLLMClient):
             await wait_result
 
     async def aclose(self):
+        self._accepts_steering = False
         owner = self._process_job
         self._process_job = None
         if owner is not None:

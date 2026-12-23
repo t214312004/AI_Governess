@@ -1,0 +1,20 @@
+[
+  {
+    "id": "clasp-over",
+    "pixels": 2353,
+    "previousTextureError": 19.45374698965859,
+    "standardTextureError": 0.45828020966142513,
+    "entryEdgeSamples": 592,
+    "entryEdgeP95Px": 0.0,
+    "entryEdgeMaxPx": 0.0
+  },
+  {
+    "id": "clasp-under",
+    "pixels": 2172,
+    "previousTextureError": 26.113259668508288,
+    "standardTextureError": 0.46884591774094536,
+    "entryEdgeSamples": 515,
+    "entryEdgeP95Px": 1.0,
+    "entryEdgeMaxPx": 2.0
+  }
+]

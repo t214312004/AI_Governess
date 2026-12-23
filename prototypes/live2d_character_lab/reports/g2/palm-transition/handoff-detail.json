@@ -1,0 +1,62 @@
+{
+  "samples": 204,
+  "inverted": [],
+  "contours": [
+    {
+      "side": 0,
+      "progress": 0.23,
+      "part": "hand",
+      "before": 0.15892873691038828,
+      "after": 0.11304094702115272
+    },
+    {
+      "side": 0,
+      "progress": 0.44,
+      "part": "hand",
+      "before": 0.1724137931034483,
+      "after": 0.15491895966830005
+    },
+    {
+      "side": 0,
+      "progress": 0.76,
+      "part": "hand",
+      "before": 0.30966767371601206,
+      "after": 0.2042833607907743
+    },
+    {
+      "side": 0,
+      "progress": 0.76,
+      "part": "cuff",
+      "before": 0.2758718190386428,
+      "after": 0.07276958062298376
+    },
+    {
+      "side": 1,
+      "progress": 0.23,
+      "part": "hand",
+      "before": 0.15912882298424466,
+      "after": 0.11570888652001163
+    },
+    {
+      "side": 1,
+      "progress": 0.44,
+      "part": "hand",
+      "before": 0.17217567443145199,
+      "after": 0.15625
+    },
+    {
+      "side": 1,
+      "progress": 0.76,
+      "part": "hand",
+      "before": 0.3062063296341965,
+      "after": 0.20107639407983255
+    },
+    {
+      "side": 1,
+      "progress": 0.76,
+      "part": "cuff",
+      "before": 0.27668188879996236,
+      "after": 0.07408386653270584
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "thumbTip": {
+    "offsetPx": [
+      0,
+      0
+    ],
+    "errorPx": 0.0
+  },
+  "fingerOutline": {
+    "offsetPx": [
+      0,
+      0
+    ],
+    "errorPx": 0.0
+  },
+  "palmCrease": {
+    "offsetPx": [
+      0,
+      0
+    ],
+    "errorPx": 0.0
+  },
+  "thumbBase": {
+    "offsetPx": [
+      0,
+      0
+    ],
+    "errorPx": 0.0
+  },
+  "wrist": {
+    "offsetPx": [
+      0,
+      0
+    ],
+    "errorPx": 0.0
+  }
+}

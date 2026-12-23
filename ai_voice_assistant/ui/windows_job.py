@@ -122,6 +122,8 @@ class WindowsJob:
     def launch(self, command):
         startup, info = StartupInfo(), ProcessInfo()
         startup.cb = ctypes.sizeof(startup)
+        startup.flags = 0x00000001  # STARTF_USESHOWWINDOW
+        startup.show = 4  # SW_SHOWNOACTIVATE
         line = ctypes.create_unicode_buffer(subprocess.list2cmdline(command))
         checked(self.api.CreateProcessW(command[0], line, None, None, False,
                                         0x00000004 | 0x08000000, None, None,

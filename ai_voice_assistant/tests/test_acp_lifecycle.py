@@ -3,6 +3,7 @@
 import asyncio
 import gc
 import json
+import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 import weakref
@@ -11,7 +12,8 @@ import pytest
 
 from llm import acp_stdio_client as transport
 from llm.acp_stdio_client import ACPStdioClient, _ACPStreamContext
-from llm.base_client import LLMBackendUnavailableError, STREAM_ACTIVITY_KEEPALIVE
+from llm.base_client import LLMBackendUnavailableError, STREAM_ACTIVITY_KEEPALIVE, SteerResult
+from llm.grok_cli_client import GrokCLIClient
 
 
 def make_client(tmp_path, **kwargs):
@@ -38,6 +40,126 @@ def update(client, text, session_id=None):
 
 async def collect(client, text="synthetic prompt"):
     return [chunk async for chunk in client.send_message(text) if chunk != STREAM_ACTIVITY_KEEPALIVE]
+
+
+@pytest.mark.asyncio
+async def test_completion_keeps_chunk_received_while_closing_progress(tmp_path):
+    client = make_client(tmp_path, stream_mode="incremental")
+    make_ready(client)
+    client._send_request = AsyncMock(return_value={"result": {"stopReason": "end_turn"}})
+
+    async def progress():
+        try:
+            yield await asyncio.get_running_loop().create_future()
+        finally:
+            update(client, "final buffered answer")
+            await asyncio.sleep(0)
+
+    client._open_progress_stream = lambda _: progress()
+    chunks = [chunk async for chunk in client._locked_send_message("prompt", include_progress=True)]
+    assert chunks == ["final buffered answer"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first_reply", ["original", "follow-up"])
+async def test_overlapping_acp_prompts_drain_one_stream_in_either_response_order(tmp_path, first_reply):
+    client = make_client(tmp_path, stream_mode="final_segment")
+    make_ready(client)
+    client._steering_method = "session/prompt"
+    replies = {text: asyncio.get_running_loop().create_future() for text in ("original", "follow-up")}
+    sent = {text: asyncio.Event() for text in replies}
+    completed = {"result": {"stopReason": "end_turn"}}
+
+    async def respond(method, params, **_kwargs):
+        assert method == "session/prompt"
+        assert params["sessionId"] == client.session_id
+        text = params["prompt"][0]["text"]
+        sent[text].set()
+        return await replies[text]
+
+    client._send_request = AsyncMock(side_effect=respond)
+    turn = asyncio.create_task(collect(client, "original"))
+    await asyncio.wait_for(sent["original"].wait(), 1)
+    follow_up = asyncio.create_task(client.steer_message("follow-up"))
+    try:
+        await asyncio.wait_for(sent["follow-up"].wait(), 1)
+        replies[first_reply].set_result(completed)
+        await asyncio.sleep(0)
+        assert not turn.done()
+        update(client, "answer after the first RPC response")
+        for reply in replies.values():
+            if not reply.done():
+                reply.set_result(completed)
+        assert await asyncio.wait_for(follow_up, 1) is SteerResult.ACCEPTED
+        assert await asyncio.wait_for(turn, 1) == ["answer after the first RPC response"]
+    finally:
+        for reply in replies.values():
+            if not reply.done():
+                reply.set_result(completed)
+        await asyncio.gather(turn, follow_up, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_grok_accepts_nested_interjection_result(tmp_path):
+    client = GrokCLIClient(project_dir=str(tmp_path), load_private_context=False)
+    make_ready(client)
+    client._steering_method = "_x.ai/interject"
+    context = _ACPStreamContext(prompt_task=asyncio.get_running_loop().create_future())
+    client._streaming_queues[client.session_id] = context
+    client._send_request = AsyncMock(return_value={"result": {"result": {"status": "queued"}}})
+
+    assert await client.steer_message("follow-up") is SteerResult.ACCEPTED
+    method, params = client._send_request.await_args.args
+    assert method == "_x.ai/interject"
+    assert params["sessionId"] == client.session_id
+    assert params["text"] == "follow-up"
+    assert params["interjectionId"]
+    context.prompt_task.cancel()
+
+
+@pytest.mark.asyncio
+async def test_only_real_progress_on_the_active_acp_prompt_renews_the_deadline(tmp_path, monkeypatch):
+    client = make_client(tmp_path, stream_mode="final_segment")
+    make_ready(client)
+    response = asyncio.get_running_loop().create_future()
+
+    async def respond(*args, **kwargs):
+        return await response
+
+    client._send_request = AsyncMock(side_effect=respond)
+    monkeypatch.setattr(transport, "_PROMPT_KEEPALIVE_INTERVAL_SECONDS", 0.01)
+    stream = client.send_message("synthetic prompt")
+    try:
+        assert await asyncio.wait_for(anext(stream), 1) == STREAM_ACTIVITY_KEEPALIVE
+        assert client.last_backend_progress_at is None
+        tool = {"sessionUpdate": "tool_call", "toolCallId": "tool-1"}
+        client._handle_session_update({"sessionId": "old-session", "update": tool})
+        assert client.last_backend_progress_at is None
+        client._handle_session_update({"sessionId": client.session_id, "update": tool})
+        assert await asyncio.wait_for(anext(stream), 1) == STREAM_ACTIVITY_KEEPALIVE
+        tool_progress = client.last_backend_progress_at
+        assert tool_progress is not None
+        assert await asyncio.wait_for(anext(stream), 1) == STREAM_ACTIVITY_KEEPALIVE
+        assert client.last_backend_progress_at == tool_progress
+
+        update(client, "final answer")
+        response.set_result({"result": {"stopReason": "end_turn"}})
+        assert [chunk async for chunk in stream] == ["final answer"]
+        assert client.last_backend_progress_at is None
+    finally:
+        if not response.done():
+            response.set_result({"result": {"stopReason": "cancelled"}})
+        await stream.aclose()
+
+
+@pytest.mark.parametrize(("prefix", "message", "level"), [
+    ("I", "skill connection result: error=<nil>", logging.DEBUG),
+    ("W", "configuration unavailable", logging.WARNING),
+    ("E", "process terminated", logging.WARNING),
+])
+def test_stderr_respects_glog_severity(prefix, message, level):
+    line = f"{prefix}1122 16:36:35.012345 123 agent.go:99] {message}"
+    assert ACPStdioClient._stderr_event_level(line) == level
 
 
 @pytest.mark.asyncio

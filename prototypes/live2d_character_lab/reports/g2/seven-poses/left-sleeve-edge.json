@@ -1,0 +1,17 @@
+{
+  "sending_1": {
+    "rows": 231,
+    "meanSourcePx": 3.1471861471861473,
+    "maxSourcePx": 11.0
+  },
+  "speaking_1": {
+    "rows": 231,
+    "meanSourcePx": 2.0606060606060606,
+    "maxSourcePx": 6.0
+  },
+  "speaking_3": {
+    "rows": 231,
+    "meanSourcePx": 0.0,
+    "maxSourcePx": 0.0
+  }
+}

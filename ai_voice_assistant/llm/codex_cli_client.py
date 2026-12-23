@@ -17,6 +17,7 @@ from .base_client import (
     BaseLLMClient,
     LLMBackendUnavailableError,
     STREAM_ACTIVITY_KEEPALIVE,
+    SteerResult,
 )
 from utils.logger import get_logger, log_event
 
@@ -126,6 +127,8 @@ class CodexCLIClient(BaseLLMClient):
     """
     Maintain a Codex connection through the CLI app-server stdio transport.
     """
+
+    supports_steering = True
 
     def __init__(
         self,
@@ -942,6 +945,33 @@ class CodexCLIClient(BaseLLMClient):
             "codex.unstarted_turn_aborted",
             turn_id=turn_id,
         )
+
+    def can_steer(self) -> bool:
+        turn = self._turn_states.get(self._active_turn_id)
+        return (
+            self.supports_steering and not self._cancel_flag and bool(self.thread_id)
+            and turn is not None and turn.started and not turn.done.is_set() and not turn.interrupt_requested
+        )
+
+    async def steer_message(self, text: str) -> SteerResult:
+        if not self.can_steer():
+            return SteerResult.NOT_READY
+        turn_id = self._active_turn_id
+        try:
+            response = await self._send_request("turn/steer", {
+                "threadId": self.thread_id,
+                "expectedTurnId": turn_id,
+                "input": [{"type": "text", "text": text}],
+            })
+        except (OSError, RuntimeError, TimeoutError):
+            return SteerResult.UNCONFIRMED
+        if "error" in response:
+            if (response.get("error") or {}).get("code") == -32601:
+                self.supports_steering = False
+            return SteerResult.REJECTED
+        if (response.get("result") or {}).get("turnId") == turn_id:
+            return SteerResult.ACCEPTED
+        return SteerResult.UNCONFIRMED
 
     async def send_message(self, text: str) -> AsyncGenerator[str, None]:
         stream = self.send_message_with_progress(text, include_progress=False)

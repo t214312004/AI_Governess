@@ -1,4 +1,4 @@
-"""Build r25 stage 4 locally from explicitly supplied inputs. No downloads or license actions."""
+"""Build the locked Sophia Live2D runtime from local inputs."""
 import argparse
 from contextlib import nullcontext
 import hashlib
@@ -109,14 +109,14 @@ def build(temp):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Sophia r25.04　僅使用自行取得的 SDK 與有權使用的角色檔。')
+    parser = argparse.ArgumentParser(description='Sophia v3-r3　僅使用自行取得的 SDK 與有權使用的角色檔。')
     parser.add_argument('--sdk', type=Path, help='Cubism SDK for Web 5-r.5 ZIP 或解壓目錄')
     parser.add_argument('--character', type=Path, default=HERE / 'character', help='角色目錄，預設使用隨附的 live2d/character')
     parser.add_argument('--verify', action='store_true', help='只檢查已安裝版本')
     args = parser.parse_args()
     if DEST.exists():
         verify(DEST)
-        print('已安裝 r25.04，24 個檔案、manifest 與背景均相符。未重建或覆寫。')
+        print(f'已安裝 v3-r3，{len(LOCK["runtime"]["files"])} 個檔案、manifest 與背景均相符。未重建或覆寫。')
         return
     if args.verify:
         raise ValueError('尚未安裝。請執行 live2d\\install.cmd --sdk "SDK 路徑"。')
@@ -127,7 +127,7 @@ def main():
         raise ValueError('請自行至 Live2D 官方取得 Cubism SDK for Web 5-r.5 並確認條款，再用 --sdk 指定 ZIP 或解壓目錄。')
     if not (ASSETS / 'states/layers/background.png').is_file():
         raise ValueError('找不到正式程式背景，請從完整專案執行。')
-    with TemporaryDirectory(prefix='sophia-r25-') as tmp:
+    with TemporaryDirectory(prefix='sophia-live2d-') as tmp:
         temp = Path(tmp)
         runtime = temp / 'runtime'
         project_inputs(args.character, temp, runtime)
@@ -141,7 +141,7 @@ def main():
             shutil.copytree(runtime, stage)
             verify(stage)
             stage.rename(DEST)
-    print('Sophia r25.04 安裝完成。請重新啟動 start.bat。')
+    print('Sophia v3-r3 安裝完成。請重新啟動 start.bat。')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,26 @@
+{
+  "full-body": {
+    "decoded": 649,
+    "fps": 24,
+    "seconds": 27.042,
+    "peak": 0.8471517562866211
+  },
+  "transitions-demo": {
+    "decoded": 649,
+    "fps": 24,
+    "seconds": 27.042,
+    "peak": 0.8471517562866211
+  },
+  "speech-60s": {
+    "decoded": 1440,
+    "fps": 24,
+    "seconds": 60.0,
+    "peak": 0.8530797958374023
+  },
+  "all-42": {
+    "decoded": 956,
+    "fps": 24,
+    "seconds": 39.833,
+    "peak": 0
+  }
+}

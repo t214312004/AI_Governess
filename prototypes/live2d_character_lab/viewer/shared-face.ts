@@ -1,4 +1,8 @@
-import {gestureG2a, type GestureTarget} from './gesture-g2a';
+import {gestureG2a, gestureSeconds, readGestureTarget} from './gesture-g2a';
+import {bindPalmTransition} from './palm-transition';
+import {bindHiddenDrawables,bindIdleClasp,idleClaspMotion,idleClaspSeconds} from './idle-clasp';
+import {bindChestShoulder} from './chest-shoulder';
+import {bindClaspToChin,claspTransitionParts} from './clasp-to-chin';
 import {listeningPose} from './listening-pose';
 import './style.css';
 import {Avatar} from './avatar';
@@ -53,9 +57,18 @@ if(polish){
   $('capabilities').textContent='可用深淺背景檢查髮緣。聆聽時視線稍早於頭部移動，播放語音可同時檢查嘴型。';
 }
 let gestureSide=0;
-let gestureTarget: GestureTarget = query.get('pose') === 'chest' ? 'chest' : 'point';
+let gestureTarget = readGestureTarget(query.get('pose'));
+let idleClaspReady=false, hasGestureSide=false;
+let editIdle: ReturnType<typeof bindIdleClasp>;
+let editChestShoulder: ReturnType<typeof bindChestShoulder>;
+let editClaspToChin: ReturnType<typeof bindClaspToChin>;
+let hideClaspParts: ReturnType<typeof bindHiddenDrawables>;
 const sideSelector=document.createElement('select');
 const gestureTargetSelector=document.createElement('select');
+function syncGestureControls(){
+  sideSelector.disabled=!hasGestureSide||gestureTarget==='idle';
+  $<HTMLInputElement>('GestureFlex').disabled=gestureTarget!=='point';
+}
 if(gesture){
   spec.GestureProgress=['手勢進度',0,1,0];
   spec.GestureFlex=['食指微彎',0,1,0];
@@ -74,17 +87,21 @@ if(gesture){
   };
   $('controls').append(sideLabel);
   const targetLabel=document.createElement('label');
-  targetLabel.textContent='說話手勢';
+  targetLabel.textContent='角色姿勢';
   gestureTargetSelector.id='gesture-target';
   gestureTargetSelector.add(new Option('舉食指','point'));
   gestureTargetSelector.add(new Option('手靠胸前','chest'));
+  gestureTargetSelector.add(new Option('攤掌說明','palm'));
+  gestureTargetSelector.add(new Option('托腮到攤掌','palm-transition'));
+  gestureTargetSelector.add(new Option('待機交握','idle'));
+  gestureTargetSelector.add(new Option('交握到托腮','clasp-to-chin'));
   gestureTargetSelector.value=gestureTarget;
   gestureTargetSelector.disabled=true;
   gestureTargetSelector.onchange=()=>{
     stopSequence();
-    gestureTarget=gestureTargetSelector.value==='chest'?'chest':'point';
+    gestureTarget=readGestureTarget(gestureTargetSelector.value);
     parameters.GestureProgress=0;
-    $<HTMLInputElement>('GestureFlex').disabled=gestureTarget==='chest';
+    syncGestureControls();
     const mode=$<HTMLSelectElement>('reference-mode');
     mode.value='model';
     mode.dispatchEvent(new Event('change'));
@@ -92,13 +109,15 @@ if(gesture){
   };
   targetLabel.append(gestureTargetSelector);
   $('controls').append(targetLabel);
-  document.querySelector('.badge')!.textContent='托腮 · 舉食指 · 手靠胸前';
-  $('capabilities').textContent='選擇說話手勢後可拖曳進度檢查肘腕、手掌和拇指。兩種手勢皆可搭配音訊嘴型。';
+  document.querySelector('.badge')!.textContent='待機交握 · 托腮 · 舉食指 · 靠胸 · 攤掌';
+  $('capabilities').textContent='待機交握可搭配日常聆聽或轉為托腮。托腮可過渡到舉食指、靠胸或攤掌。';
   $('apply-reference').textContent='套用對應端點';
   const referenceState=$<HTMLSelectElement>('reference-state');
   referenceState.add(new Option('托腮／手勢端點','sending_1'));
   referenceState.add(new Option('手靠胸前／說話','speaking_3'));
-  referenceState.value='sending_1';
+  referenceState.add(new Option('攤掌／說話 7','speaking_7'));
+  referenceState.add(new Option('攤掌／說話 8','speaking_8'));
+  referenceState.value=gestureTarget==='palm'?'speaking_7':gestureTarget==='idle'?'idle_listen_1':'sending_1';
 }
 const defaults=Object.fromEntries(Object.entries(spec).map(([id,s])=>[id,s[3]]));let parameters={...defaults};
 let cycling=false,slowBlink=false,slowMouth=false,slowBrow=false,slowHead=false,slowYaw=false,slowPitch=false,motionTime=0;
@@ -127,11 +146,19 @@ if(polish){
   };
 }
 const gestureButton=document.createElement('button');
+const gestureSpeed=document.createElement('select');
 let playingGesture=false;
 if(gesture){
   gestureButton.id='gesture-motion';
   gestureButton.textContent='播放手勢過渡';
   $('sequence').before(gestureButton);
+  const speedLabel=document.createElement('label');
+  speedLabel.textContent='手勢播放速度';
+  gestureSpeed.id='gesture-speed';
+  gestureSpeed.add(new Option('正常','normal'));
+  gestureSpeed.add(new Option('慢速檢查','slow'));
+  speedLabel.append(gestureSpeed);
+  gestureButton.before(speedLabel);
   gestureButton.onclick=()=>{
     const play=!playingGesture;
     stopSequence();
@@ -212,20 +239,26 @@ for(const [id,preset] of Object.entries(presets)){
   button.onclick=()=>{stopSequence();const keepMouth=parameters.ParamMouthOpenY;parameters={...defaults,...preset.values};if(audioMode)parameters.ParamMouthOpenY=keepMouth;sync();};$('presets').append(button);
 }
 sync();
-if(gesture)$<HTMLInputElement>('GestureFlex').disabled=gestureTarget==='chest';
+if(gesture)syncGestureControls();
 $('background').onchange=()=>{$('stage').dataset.background=$<HTMLSelectElement>('background').value;};
 const comparison=sharedReference(canvas,reference,e=>diagnostic.error=String(e),view);
+let editPalm: ReturnType<typeof bindPalmTransition>;
 $('apply-reference').onclick=()=>{
   $('stop').click();const source=$<HTMLSelectElement>('reference-state').value;
-  const faceSource=(source==='speaking_3'?'speaking_1':source) as keyof typeof referencePoses.frames;
+  const speaking=source.startsWith('speaking_');
+  const faceSource=(speaking?'speaking_1':source) as keyof typeof referencePoses.frames;
   parameters={...defaults,...(expression?expressionPoses:referencePoses).frames[faceSource]};
   if(gesture){
-    if(source==='speaking_3'||source==='speaking_1'){
-      gestureTarget=source==='speaking_3'?'chest':'point';
-      gestureTargetSelector.value=gestureTarget;
-      $<HTMLInputElement>('GestureFlex').disabled=gestureTarget==='chest';
+    if(idleClaspReady&&source.startsWith('idle_listen_')){
+      gestureTarget='idle';
+    } else if(speaking||gestureTarget==='palm'||gestureTarget==='idle'||gestureTarget==='clasp-to-chin'){
+      if(source==='speaking_7'||source==='speaking_8'){
+        if(gestureTarget!=='palm-transition') gestureTarget='palm';
+      } else gestureTarget=source==='speaking_3'?'chest':'point';
     }
-    parameters.GestureProgress=Number(source==='speaking_1'||source==='speaking_3');
+    gestureTargetSelector.value=gestureTarget;
+    syncGestureControls();
+    parameters.GestureProgress=Number(speaking);
     gestureSide=0;
     sideSelector.value='0';
   }
@@ -241,8 +274,48 @@ audio.addEventListener('volumechange',()=>{if(audio.muted||audio.volume===0)clos
 $('stop').onclick=()=>{stopSequence();audio.pause();audio.currentTime=0;audioMode=false;close();};
 Avatar.open(`/generated/models/${gesture?'gesture-face':polish?'polish-face':turn?'turn-face':head?'head-face':expression?'expression-face':speech?'speech-face':gaze?'gaze-face':'shared-face'}/${expression?'original':'model'}.model3.json`,gl,canvas).then(model=>{
   avatar=model;model.sourceViewport(view);diagnostic.ready=true;diagnostic.loads=Avatar.loads;diagnostic.parameters=[...model.ids.keys()];const coreModel=model.getModel();for(let i=0;i<coreModel.getParameterCount();i++)diagnostic.ranges[coreModel.getParameterId(i).getString()]=[coreModel.getParameterMinimumValue(i),coreModel.getParameterMaximumValue(i)];diagnostic.drawables=model.getModel().getDrawableCount();
-  sideSelector.disabled=!diagnostic.parameters.includes('ParamGestureSide');
+  hasGestureSide=diagnostic.parameters.includes('ParamGestureSide');
   gestureTargetSelector.disabled=(diagnostic.ranges.ParamGestureReach?.[1]??0)<5;
+  if(gesture){
+    const native=model.getModel().getModel();
+    hideClaspParts=bindHiddenDrawables(native.drawables,claspTransitionParts);
+    idleClaspReady=model.ids.has('ParamGestureIdleClasp')&&model.ids.has('ParamGestureIdleSettle');
+    if(idleClaspReady){
+      editIdle=bindIdleClasp(native.drawables);
+      editChestShoulder=bindChestShoulder(native.drawables,native.canvasinfo);
+      editClaspToChin=bindClaspToChin(native.drawables,native.canvasinfo,()=>coreModel.getRenderOrders());
+    }
+    else{
+      gestureTargetSelector.querySelector<HTMLOptionElement>('option[value=idle]')!.disabled=true;
+      if(gestureTarget==='idle'){
+        gestureTargetSelector.value='point';
+        gestureTargetSelector.dispatchEvent(new Event('change'));
+      }
+    }
+    if(!editClaspToChin){
+      gestureTargetSelector.querySelector<HTMLOptionElement>('option[value=clasp-to-chin]')!.disabled=true;
+      if(gestureTarget==='clasp-to-chin'){
+        gestureTargetSelector.value='point';
+        gestureTargetSelector.dispatchEvent(new Event('change'));
+      }
+    }
+    editPalm=bindPalmTransition(native.drawables,native.canvasinfo);
+    if(!editPalm){
+      gestureTargetSelector.querySelector<HTMLOptionElement>('option[value=palm-transition]')!.disabled=true;
+      if(gestureTarget==='palm-transition'){
+        gestureTargetSelector.value='point';
+        gestureTargetSelector.dispatchEvent(new Event('change'));
+      }
+    }
+  }
+  if(gesture)syncGestureControls();
+  if(gesture&&!diagnostic.parameters.includes('ParamGesturePalmUp')){
+    gestureTargetSelector.querySelector<HTMLOptionElement>('option[value=palm]')!.disabled=true;
+    if(gestureTarget==='palm'){
+      gestureTargetSelector.value='point';
+      gestureTargetSelector.dispatchEvent(new Event('change'));
+    }
+  }
   $('status').textContent=`官方 Core · 共用臉底 · ${diagnostic.drawables} 個 ArtMesh`;
 }).catch(e=>{diagnostic.error=String(e);$('status').textContent=String(e);});
 (window as any).__sharedSnapshot=()=>{
@@ -262,7 +335,8 @@ let last=performance.now();
 function frame(now:number){
   const dt=Math.min((now-last)/1000,.1);last=now;
   if(playingGesture){
-    parameters.GestureProgress=Math.min(1,parameters.GestureProgress+dt/4.8);
+    const duration=gestureSpeed.value==='slow'?4.8:gestureSeconds(gestureTarget);
+    parameters.GestureProgress=Math.min(1,parameters.GestureProgress+dt/duration);
     if(parameters.GestureProgress===1){
       playingGesture=false;
       gestureButton.textContent='播放手勢過渡';
@@ -272,6 +346,7 @@ function frame(now:number){
   if(listening){
     listeningTime+=dt;
     Object.assign(parameters,listeningPose(listeningTime));
+    if(gestureTarget==='idle')parameters.GestureProgress=(listeningTime/idleClaspSeconds)%1;
     sync();
   }
   if(cycling){
@@ -305,7 +380,31 @@ function frame(now:number){
     parameters.ParamMouthOpenY=mouth;$<HTMLInputElement>('ParamMouthOpenY').value=String(mouth);$('ParamMouthOpenY-value').textContent=mouth.toFixed(2);
   }
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-  if(avatar){avatar.frame(dt,0,{angle:0,tilt:0,brow:0,smile:0,parameters:{ParamBreath:0,...parameters,...(gesture?gestureG2a(parameters.GestureProgress,parameters.GestureFlex,gestureSide,gestureTarget):{})}},parameters.ParamMouthOpenY,canvas);diagnostic.frames++;diagnostic.values={...parameters};diagnostic.audioDriven=audioMode;$('metrics').textContent=JSON.stringify({loads:diagnostic.loads,values:diagnostic.values},null,2);}
+  if(avatar){
+    const idle=idleClaspReady&&gestureTarget==='idle';
+    const fromClasp=gestureTarget==='clasp-to-chin';
+    let editDrawables;
+    if(idle)editDrawables=editIdle;
+    else if(fromClasp&&editClaspToChin)editDrawables=()=>editClaspToChin!(parameters.GestureProgress,gestureSide);
+    else if(editPalm&&gestureTarget==='palm-transition')editDrawables=()=>editPalm!(parameters.GestureProgress,gestureSide);
+    else if(editChestShoulder&&gestureTarget==='chest')editDrawables=()=>editChestShoulder(parameters.GestureProgress,gestureSide);
+    if(hideClaspParts&&!fromClasp){
+      const editPose=editDrawables;
+      editDrawables=()=>{
+        const restorePose=editPose?.();
+        const restoreClasp=hideClaspParts();
+        return ()=>{restoreClasp();restorePose?.();};
+      };
+    }
+    const motion=gesture?{
+      ...gestureG2a(parameters.GestureProgress,parameters.GestureFlex,gestureSide,gestureTarget),
+      ...idleClaspMotion(idle||fromClasp,idle?parameters.GestureProgress:0),
+      ParamGestureClaspTransition:Number(fromClasp),
+    }:{};
+    avatar.frame(dt,0,{angle:0,tilt:0,brow:0,smile:0,parameters:{ParamBreath:0,...parameters,...motion},editDrawables},parameters.ParamMouthOpenY,canvas);
+    diagnostic.frames++;diagnostic.values={...parameters};diagnostic.audioDriven=audioMode;
+    $('metrics').textContent=JSON.stringify({loads:diagnostic.loads,values:diagnostic.values},null,2);
+  }
   comparison.frame(now);
   requestAnimationFrame(frame);
 }

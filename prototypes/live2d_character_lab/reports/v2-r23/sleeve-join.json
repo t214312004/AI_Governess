@@ -1,0 +1,226 @@
+{
+  "moc3": "e0bd1c4c7376d19275408508c328ea9e0fd4d42f4e2af4ffcc87c7817c432d82",
+  "baseline": "4e3605d151ee7c560e2f43ea345b525ba07a48831b9a1277feb14dc64a2b8ab9",
+  "r22Material": "54474801ec39ac57f4064326fab39698714034aa1234ab92f4ed8acf22991a3e",
+  "textures": [
+    "7cda60fea9cbe0626cb6019b47b12c5a490f9c536cee8a6917bccd227395ee7d",
+    "fbf88d10aa7d8e7ca6fafc0d5ac78c0517d962b839325753c456f968433326ac",
+    "e4e1f8ac4ee336159f930705de70617e8cee501178e6bdd5cabed8c7ed57672d"
+  ],
+  "paths": 42,
+  "transitionFrames": 784,
+  "metric": "Mean absolute RGB channel step at +/-4 px from the forearm edge along the upper-arm axis, before torso occlusion or the separate elbow lighting pass. Elbow angle <=105 degrees, no separate ink, tip or fold between samples. Units 0–255.",
+  "transitions": {
+    "n": 45316,
+    "r19": {
+      "mean": 32.12,
+      "p95": 58
+    },
+    "r22": {
+      "mean": 12.52,
+      "p95": 40.33
+    },
+    "r23": {
+      "mean": 11.52,
+      "p95": 38.33
+    }
+  },
+  "summary": {
+    "idle_listen_1 Left": {
+      "n": 51,
+      "r19": {
+        "mean": 31.93,
+        "p95": 57
+      },
+      "r22": {
+        "mean": 7.84,
+        "p95": 16
+      },
+      "r23": {
+        "mean": 7.71,
+        "p95": 15
+      }
+    },
+    "idle_listen_1 Right": {
+      "n": 56,
+      "r19": {
+        "mean": 33.22,
+        "p95": 57
+      },
+      "r22": {
+        "mean": 14.14,
+        "p95": 43
+      },
+      "r23": {
+        "mean": 12.31,
+        "p95": 40.33
+      }
+    },
+    "collecting_1 Left": {
+      "n": 65,
+      "r19": {
+        "mean": 26.41,
+        "p95": 71
+      },
+      "r22": {
+        "mean": 7.13,
+        "p95": 23.67
+      },
+      "r23": {
+        "mean": 5.54,
+        "p95": 21.67
+      }
+    },
+    "sending_1 Left": {
+      "n": 62,
+      "r19": {
+        "mean": 32.3,
+        "p95": 57.33
+      },
+      "r22": {
+        "mean": 12.8,
+        "p95": 27.33
+      },
+      "r23": {
+        "mean": 12.15,
+        "p95": 26
+      }
+    },
+    "speaking_1 Left": {
+      "n": 61,
+      "r19": {
+        "mean": 33.38,
+        "p95": 58.33
+      },
+      "r22": {
+        "mean": 13.32,
+        "p95": 36
+      },
+      "r23": {
+        "mean": 12.63,
+        "p95": 32.67
+      }
+    },
+    "speaking_3 Left": {
+      "n": 62,
+      "r19": {
+        "mean": 32.25,
+        "p95": 59
+      },
+      "r22": {
+        "mean": 15.69,
+        "p95": 43.33
+      },
+      "r23": {
+        "mean": 14.58,
+        "p95": 42
+      }
+    },
+    "speaking_7 Left": {
+      "n": 63,
+      "r19": {
+        "mean": 33.12,
+        "p95": 62
+      },
+      "r22": {
+        "mean": 16.95,
+        "p95": 40.67
+      },
+      "r23": {
+        "mean": 15.81,
+        "p95": 36.33
+      }
+    },
+    "Left 30–65": {
+      "n": 6835,
+      "r19": {
+        "mean": 32.33,
+        "p95": 57
+      },
+      "r22": {
+        "mean": 7.78,
+        "p95": 19.67
+      },
+      "r23": {
+        "mean": 7.59,
+        "p95": 17.33
+      }
+    },
+    "Right 30–65": {
+      "n": 2939,
+      "r19": {
+        "mean": 33.67,
+        "p95": 57
+      },
+      "r22": {
+        "mean": 13.89,
+        "p95": 43
+      },
+      "r23": {
+        "mean": 12.13,
+        "p95": 40.33
+      }
+    },
+    "Right 65–105": {
+      "n": 3436,
+      "r19": {
+        "mean": 33.69,
+        "p95": 59.67
+      },
+      "r22": {
+        "mean": 15.29,
+        "p95": 45.33
+      },
+      "r23": {
+        "mean": 13.47,
+        "p95": 45
+      }
+    },
+    "Left 0–30": {
+      "n": 6489,
+      "r19": {
+        "mean": 27.68,
+        "p95": 66.33
+      },
+      "r22": {
+        "mean": 7.28,
+        "p95": 28.67
+      },
+      "r23": {
+        "mean": 5.85,
+        "p95": 28.33
+      }
+    },
+    "Left 65–105": {
+      "n": 25617,
+      "r19": {
+        "mean": 32.8,
+        "p95": 59
+      },
+      "r22": {
+        "mean": 14.59,
+        "p95": 41
+      },
+      "r23": {
+        "mean": 13.68,
+        "p95": 41.67
+      }
+    }
+  },
+  "fabricOnly": {
+    "n": 45179,
+    "r19": {
+      "mean": 32.11,
+      "p95": 58
+    },
+    "r22": {
+      "mean": 12.32,
+      "p95": 39
+    },
+    "r23": {
+      "mean": 11.31,
+      "p95": 37.33
+    },
+    "metric": "Matched subset with green >= 135 on both sides of the seam in all three materials, excluding dark outlines baked into the atlas."
+  }
+}

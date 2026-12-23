@@ -1,5 +1,5 @@
 {
-  "revision": "r25-stage4",
+  "revision": "v3-r3-stage4",
   "sdkFolder": "CubismSdkForWeb-5-r.5",
   "sdkZip": "67064a7fb1812cf502f5c4a03bfe12cc638c75a621bb4acf06bb28763df06ba0",
   "notices": [
@@ -95,11 +95,12 @@
   "viewer": {
     "avatar.ts": "d650bc2a54b25fff03234e9335adc20b396b1bfaad1bdf42863d42cf51320a4d",
     "pose-blend.ts": "a6e61412b4aaa7f4d341cafdaa55aaa1801d5138b19f638e972a4fa0726cc4b0",
-    "v2-session.ts": "aa889376a08ec6bfe0a460a1c21c4ff7205a0b48e86b57dc53d933a7fce7e99d",
+    "v2-session.ts": "ce51e32c3580f417997028bab5026a2d2e5325f89cea8cc3b9759e623a160ac4",
     "v2-voice.mjs": "d23c1b44514eb51c85e99cfa8febed5aa15c0639855e440b6bb53793abfc851b",
-    "v2-session-hands.mjs": "603738d90772187667a58efd3d4764336936d94e33466ee794ac2ff5fd9d5769",
-    "v2-finger-curl.mjs": "8daf17700edb600198bd1f822b1135693dc2b26db31bd6abb2dd00e8a303127a",
-    "v2-motion.mjs": "70518d27635bd0a02b512b32367039b7840aaedf5e6d33cf6ec2a06425b76781"
+    "v2-session-hands.mjs": "4dcebd4ffc231495608ff9d2e8e6222f22cb3a933501d3bcfa5e635448c15304",
+    "v2-finger-curl.mjs": "803b1bbd0afa1f0e167e1e5f99dcb29176e1ca778d431532d43356916347e598",
+    "v2-motion.mjs": "5d9342b559a1e4286906f7b4e22774a9ea55119b1ed71fecd7f4cca4f37e3188",
+    "v2-physics.mjs": "5295895d86461295a18a05188df63800ce63292b85d9a3680539082c3187589e"
   },
   "builder": {
     "build.mjs": "191ba395b4614d1d9694de92bddef80219cb8944a8141b0b7b92fe3c8120933c",
@@ -107,23 +108,23 @@
     "package.json": "feed79b5e7792ee51bcb38bc4d98967fb3c74fd547d4766a41a587e615d01504"
   },
   "character": {
-    "original.moc3": "4b596f0e3c45d2d77600783d93cc1c37fa8694f1316bff264146e7f7d102fd57",
-    "original.4096/sleeve-light.png": "59bc45fa23d139fdbd347f459245f57b3965fdea21af2ff959add32b778d01ca",
-    "original.4096/texture_01.png": "937c729e411bd22a3c2c330865228d3aad444a5cf514fff8bb02e34f368ec262",
+    "original.moc3": "c13ed0bcf2a811180104e7dcd14a6a52c1f41fa46f0b163667d33b8a17ebaee8",
+    "original.4096/sleeve-light-00.png": "da0c5838c1a58411a1c3fc9be298d31526ffba0e6b72205ba5fe1e75a6973c62",
+    "original.4096/texture_01.png": "f546aa9a7d479cb6fe891317a75d4fdac786b13fdde9fef0aba48af37b936ade",
     "original.4096/texture_02.png": "600ca0d920d7e10902bed1757c5f65caaf7492173a150e88b9daa6c2cfb59830",
-    "pose-presets.json": "e6a236b4a4cb0da031e0a5e44c8e4f8fd9d6264a4582d95fd77085cdf2c4f407",
+    "pose-presets.json": "1fe28ba15f0112c8ba02504531f8327be19332d1888abb642996ecfc1bc12277",
     "clasp-ink-flow.json": "5faccea002b5051c49430e36d141a578413fdc91d1dcae8fc8299da0ee9a22d4"
   },
   "background": "5cef4a741d12271deb175a5d1b8c6fa97465909e2bb9adf6ce28eb1517cbbee4",
   "runtime": {
-    "revision": "v2-r25",
+    "revision": "v3-r3",
     "files": {
-      "model.json": "3e8113de45e11b4b5ddcd27b16c7632bdf5c253418bdad28b2e28e96160b1333",
-      "original.moc3": "4b596f0e3c45d2d77600783d93cc1c37fa8694f1316bff264146e7f7d102fd57",
-      "original.4096/sleeve-light.png": "59bc45fa23d139fdbd347f459245f57b3965fdea21af2ff959add32b778d01ca",
-      "original.4096/texture_01.png": "937c729e411bd22a3c2c330865228d3aad444a5cf514fff8bb02e34f368ec262",
+      "model.json": "964de0e277df10549a7d54b631d22868a9a8d26f10b066394700c337784100b2",
+      "original.moc3": "c13ed0bcf2a811180104e7dcd14a6a52c1f41fa46f0b163667d33b8a17ebaee8",
+      "original.4096/sleeve-light-00.png": "da0c5838c1a58411a1c3fc9be298d31526ffba0e6b72205ba5fe1e75a6973c62",
+      "original.4096/texture_01.png": "f546aa9a7d479cb6fe891317a75d4fdac786b13fdde9fef0aba48af37b936ade",
       "original.4096/texture_02.png": "600ca0d920d7e10902bed1757c5f65caaf7492173a150e88b9daa6c2cfb59830",
-      "pose-presets.json": "e6a236b4a4cb0da031e0a5e44c8e4f8fd9d6264a4582d95fd77085cdf2c4f407",
+      "pose-presets.json": "1fe28ba15f0112c8ba02504531f8327be19332d1888abb642996ecfc1bc12277",
       "shaders/fragshadersrcalphablend.frag": "855b247f02042a808a41e282ee4d7de7cc4533abeb5032b4ab8fe84f7dec107f",
       "shaders/fragshadersrccolorblend.frag": "01d4bf6a14b4a738976e9a538767a21da0defa8816f3845a7df08a7713327538",
       "shaders/fragshadersrccopy.frag": "15c67a4ec3adda4c849aff2a8319a3f6aceef8a84d5e5e1f3fb7fd9cd681193c",
@@ -139,10 +140,10 @@
       "shaders/vertshadersrcsetupmask.vert": "649aad2f6c0af55a7a4adcf33dbf78937ef9d77ed6ba917fd716176adce25afe",
       "core.js": "8741f739779b5d5210872bd3d7d99f0f1e56e6c87409e7d26d6bb4b80aa1ef47",
       "NOTICES.txt": "84ebc086aed604144ab80f1f3b663d15424c0d1c4851a9fde63fe9e31552bbe4",
-      "session.js": "8ef335eafde5105304f731a5b4db64fb8ae83ec337fb663a00dcc08567338a3f",
+      "session.js": "e13d81215a7aeeaecf59a465ff6774af8c07f022e3949509ef820c6ca76a3088",
       "index.html": "5af3c64b1a9a2aabd05fc047e05348b3eda89a9767e41999506117ce0b80aebc",
       "stage.css": "e22e5b3e609abbdb7ba49250966a76fbd49a6d30ad47bb5752294645552f1e8a"
     }
   },
-  "manifestSHA256": "690f9626bc39d1b8c42730ef1fb4728655739ee5a2cafd7af75e62c78dc94356"
+  "manifestSHA256": "433d6b680b849cc5efbc97a63659841692e8fc2bfec529ad03819145961fbfb4"
 }

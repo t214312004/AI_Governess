@@ -233,10 +233,10 @@ def test_tool_visibility_changes_reach_session_and_keep_markdown_widget(tmp_path
     ui._schedule_whiteboard_poll = MagicMock()
     ui._clear_whiteboard_body = MagicMock()
     ui._cancel_html_status_check = MagicMock()
-    ui._release_whiteboard_keyboard_capture = MagicMock()
     ui._set_whiteboard_input_monitor_paused = MagicMock()
     ui._sync_whiteboard_keyboard_guard = MagicMock()
-    ui._html_allowed = MagicMock(return_value=True)
+    ui._close_board_if_quota_blocked = MagicMock(return_value=False)
+    ui._update_quota_display = MagicMock()
     ui._render_whiteboard_html = MagicMock()
     ui._render_whiteboard_markdown = MagicMock()
     for name in ('board', 'restore_button', 'board_title', 'board_sound', 'board_reload',
@@ -250,7 +250,6 @@ def test_tool_visibility_changes_reach_session_and_keep_markdown_widget(tmp_path
     ui._poll_whiteboard_state()
     assert not ui.board_visible and manager.status()['hidden']
     ui._set_whiteboard_input_monitor_paused.assert_called_with(False)
-    ui._release_whiteboard_keyboard_capture.assert_called()
     if content_type == 'html':
         ui.html_whiteboard_renderer.stop.assert_called()
     manager.restore(content_id)
@@ -296,12 +295,10 @@ def test_html_status_does_not_steal_composer_focus_or_check_hidden_or_stale_host
     ui.board_visible = True
     ui._whiteboard_current_state = {'content_type': 'html', 'content_id': 'board'}
     ui.html_whiteboard_renderer = MagicMock(_generation=3, last_error=None, is_attached=True)
-    ui._composer_focused = True
     ui._render_whiteboard_error = MagicMock()
     ui._check_whiteboard_html_status('board', 0, 3)
     ui.html_whiteboard_renderer.focus.assert_not_called()
     ui.board_visible = False
-    ui._composer_focused = False
     ui.html_whiteboard_renderer.last_error = 'stale error'
     ui._check_whiteboard_html_status('board', 160, 3)
     ui.board_visible = True
@@ -310,10 +307,19 @@ def test_html_status_does_not_steal_composer_focus_or_check_hidden_or_stale_host
     ui.after.assert_not_called()
 
 
-def test_quota_corrupted_after_startup_is_still_blocked(tmp_path):
-    from core.html_usage import HtmlUsageBudget
+@pytest.mark.parametrize('content_type', ['html', 'music'])
+def test_quota_corrupted_after_startup_is_still_blocked(tmp_path, content_type):
+    from core.whiteboard_manager import WhiteboardManager
     ui = make_ui()
-    ui.budget = HtmlUsageBudget(tmp_path)
-    ui._quota_failed = False
-    ui.budget.path.write_text('not JSON', encoding='utf-8')
-    assert not ui._html_allowed() and ui._quota_failed
+    manager = WhiteboardManager(tmp_path)
+    ui._budgets = {kind: manager.usage_budget(kind) for kind in ('html', 'music')}
+    ui._quota_failed = set()
+    ui._clear_whiteboard_overlay = MagicMock()
+    ui.close_board = MagicMock()
+    ui.notify = MagicMock()
+    ui._budgets[content_type].path.write_text('not JSON', encoding='utf-8')
+    assert ui._close_board_if_quota_blocked(content_type, refresh=True)
+    assert ui._quota_failed == {content_type}
+    other_type = 'music' if content_type == 'html' else 'html'
+    assert not ui._close_board_if_quota_blocked(other_type, refresh=True)
+    ui.close_board.assert_called_once()

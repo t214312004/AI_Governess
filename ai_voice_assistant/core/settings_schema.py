@@ -41,7 +41,7 @@ ENUMS = {
     ('llm', 'codex_cli', 'approval_policy'): ('never', 'on-request', 'on-failure', 'untrusted'),
     ('llm', 'antigravity_cli', 'auth_method'): ('oauth-personal',),
     ('llm', 'antigravity_cli', 'subscription_only'): (True,),
-    ('llm', 'antigravity_cli', 'mode'): ('yolo', 'default', 'auto_edit'),
+    ('llm', 'antigravity_cli', 'mode'): ('default', 'accept-edits', 'auto', 'plan'),
     ('llm', 'antigravity_cli', 'auto_approve_scope'): ('once', 'session'),
     ('llm', 'antigravity_cli', 'stream_mode'): ('final_segment', 'incremental'),
     ('whiteboard', 'markdown_renderer'): ('ctk_markdown',),
@@ -72,13 +72,13 @@ HELP = {
     ('tts', 'rate'): '百分比，-30% 至 +30%；0% 為原速度。',
     ('tts', 'volume'): '相對原音量 -100% 至 +100%；+0% 為原音量。',
     ('whiteboard', 'html_daily_minutes'): '0 表示停用 HTML；0–1440 分鐘，Asia/Taipei 每日 00:00 重置。',
+    ('whiteboard', 'music_daily_minutes'): '0 表示停用音樂小天地；0–1440 分鐘，Asia/Taipei 每日 00:00 重置。',
     ('ui', 'chat_font_size'): '16–32 px；僅調整主畫面對話字級。',
     ('llm', 'antigravity_cli', 'auth_method'): '固定使用 Google AI Pro personal OAuth；不使用 API key／Google Cloud。',
     ('llm', 'antigravity_cli', 'subscription_only'): '必須保持啟用；session 驗證 Google AI Pro 後才可推論。',
-    ('llm', 'antigravity_cli', 'executable'): '留白使用已驗證的官方 ACP 安裝；指定路徑需有同版 localharness_external.exe。',
-    ('llm', 'antigravity_cli', 'mcp_servers'): '可選的 ACP MCP server 設定；不會自動匯入舊 CLI 設定。',
+    ('llm', 'antigravity_cli', 'mcp_servers'): '額外提供給 Antigravity CLI 對話的 MCP server。',
     ('llm', 'antigravity_cli', 'filesystem_roots'): '額外授權的檔案資料夾；~ 為目前使用者家目錄。workspace 與程式目錄固定包含；可加其他既有資料夾，不接受整個磁碟根目錄。',
-    ('llm', 'antigravity_cli', 'mode'): 'yolo 自動批准一般工具；家庭敏感操作仍由愛管家的工具規則控制。',
+    ('llm', 'antigravity_cli', 'mode'): '選擇 Antigravity CLI 的工具模式。ACP 回傳的權限要求依 auto_approve 處理。',
 }
 PATH_KEYS = {'project_dir', 'model_dir', 'profile_dir', 'directory', 'state_dir', 'temp_dir', 'tool_payload_dir', 'worker_python', 'worker_script', 'keywords_file', 'speaker_centroid_path', 'prompt_wav_path', 'executable', 'tool_path'}
 MULTILINE_KEYS = {'initial_prompt', 'transcription_prompt', 'style', 'prompt_text', 'text'}
@@ -177,4 +177,5 @@ def validate_field(path, value):
                    'min_transcript_similarity', 'min_nonzero_ratio', 'min_score_margin') and not 0 <= value <= 1:
             fail('必須介於 0–1')
         if path == ('ui', 'chat_font_size') and not 16 <= value <= 32: fail('必須介於 16–32 px')
-        if path == ('whiteboard', 'html_daily_minutes') and not 0 <= value <= 1440: fail('必須介於 0–1440 分鐘')
+        if path in (('whiteboard', 'html_daily_minutes'), ('whiteboard', 'music_daily_minutes')) and not 0 <= value <= 1440:
+            fail('必須介於 0–1440 分鐘')

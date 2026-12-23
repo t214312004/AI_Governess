@@ -26,8 +26,7 @@
 
 - [2026-10-26 Gemini API CLI 初始 UI 支援](gemini_api_startup_ui_2026-10-26.md)：已實作的安裝／更新、模型查詢與所有音樂使用 `lyria-3.5` 的設定保存。
 - [2026-10-26 Gemini API CLI、TTS 與白板音樂庫規劃](gemini_api_cli_music_plan_2026-10-26.md)：官方認證／計費核對、24 次 TTS 比較、五首音樂實測、Lyria 3.5 播放器、agent 引導、免 HTML 時間額度，以及 12 種兒童導向雙語風格與多風格篩選。
-- [2026-10-24 Antigravity 官方 ACP 遷移評估](antigravity_acp_migration_plan_2026-10-24.md)：Google AI Pro 真實登入、模型／工具實測、能力差異與完整切換條件。
-- [Gemini-only 能力與反應時間補充](antigravity_acp_capabilities_latency_2026-10-24.md)：現有 PTY client 與 ACP 同模型多輪比較、cold start，以及跨 workspace 讀檔差異。
+- [Antigravity CLI 安裝與登入](../README.md#antigravity-cli-安裝與登入) 說明 `agy acp`、Google AI Pro 和初始設定流程。
 - [Gemini 語音功能規劃](gemini_audio_plan.md)、[2026-10-18 API 實測](gemini_audio_benchmark_2026-10-18.md)：已實作的設計契約、STT／TTS 多輪比較與量測限制。
 - [Contributing](../CONTRIBUTING.md)、[Security](../SECURITY.md)、[Third-party notices](../THIRD_PARTY_NOTICES.md)、[Asset license](../ASSET_LICENSE.md)、[Code of conduct](../CODE_OF_CONDUCT.md)。
 - [Core](../ai_voice_assistant/core/README.md)、[LLM](../ai_voice_assistant/llm/README.md)、[TTS](../ai_voice_assistant/tts/README.md)、[Utils](../ai_voice_assistant/utils/README.md)。

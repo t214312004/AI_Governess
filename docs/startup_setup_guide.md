@@ -10,7 +10,7 @@
 | Claude Code | 依 [官方 Windows 安裝說明](https://code.claude.com/docs/en/setup) 安裝，再執行 `claude` 並依瀏覽器提示登入。 |
 | OpenCode CLI | 依 [官方文件](https://opencode.ai/docs/) 安裝並完成所用模型提供者的連線設定。 |
 | Grok CLI | 依 [官方 Grok Build 文件](https://docs.x.ai/build/overview) 安裝與設定；本專案的 Windows PATH 設定見 [README](../README.md#grok-build-backend)。 |
-| Antigravity CLI | 依本專案 [安裝流程](../README.md#antigravity-cli-安裝) 完成 `agy` 安裝與首次授權。 |
+| Antigravity CLI | 用已安裝的 `agy` 查詢模型，或從設定頁安裝 CLI 並登入 Google AI Pro。詳見 [安裝流程](../README.md#antigravity-cli-安裝與登入)。 |
 
 新安裝後請重新開啟 PowerShell 與本程式，讓 PATH 生效。CLI 的帳號由各 CLI 管理，不是在語音服務的 Google／Groq key 欄位登入。
 
@@ -28,7 +28,7 @@
 - 「查詢可用模型」透過 CLI 讀取 Google 模型清單，與 Gemini 語音共用 Google API key；key 的儲存／刪除立即生效。查詢不會生成音訊或音樂，也不會自動改掉 `lyria-3.5`。
 - 更新與查詢在背景執行，可取消；切頁、修改 key／CLI 路徑或關閉設定視窗會取消舊操作，不採用過時結果。
 
-此區與對話 AI 服務分開：`gemini-api` 是媒體／API 工具，不會取代所選的 Codex／Claude／Antigravity。沒有安裝此 CLI 或沒有設定 Google key，仍可使用其他 AI 與語音服務。啟動後按對話標題旁的音符圖示，即可開啟永久曲庫、創作新旋律與中英風格探索。音樂播放器免 HTML 時間；沒有 key 仍可播放既有歌曲。詳見[音樂小天地](music.md)。
+此區與對話 AI 服務分開：`gemini-api` 是媒體／API 工具，不會取代所選的 Codex／Claude／Antigravity。沒有安裝此 CLI 或沒有設定 Google key，仍可使用其他 AI 與語音服務。啟動後按對話標題旁的音符圖示，即可開啟永久曲庫、創作新旋律與中英風格探索。音樂小天地有獨立的每日使用額度，沒有 key 仍可播放既有歌曲。詳見[音樂小天地](music.md)。
 
 ## 聲音與裝置
 
@@ -45,7 +45,7 @@
 
 ## 互動與使用限制
 
-- HTML 額度 0 表示停用 HTML；上限 1440 分鐘，Asia/Taipei 每日 00:00 重置。Markdown／圖片與內建音樂播放器不限時。
+- HTML 和音樂小天地可各自設定每日額度，預設各 30 分鐘。可填 0–1440 分鐘，填 0 即停用該功能。Asia/Taipei 每日 00:00 重置，Markdown／圖片不限時。
 - 對話字級可選 16–32 px，畫面有預覽。
 - 接續聆聽、主動詢問、定時關懷、錄音保存及聲紋開關集中於此。
 - 「編輯喚醒詞」直接讀寫設定的詞檔，儲存前驗證格式及模型 tokens。每行格式為 `發音 tokens :加權 #門檻 @名稱`，例如 `ài g uǎn j iā :3.0 #0.15 @愛管家`。修改名稱時也要提供模型對應的發音 tokens，再用「錄音測試喚醒詞」驗證。缺少模型時仍可手動收音。

@@ -15,7 +15,7 @@ Codex 和 agy 已接入同一個顯示與朗讀流程。Codex 讀取原生旁白
 | Windows 播放切換 | 將兩段已合成的 PCM 送入現有 `AudioPlayer`，使用 Windows 預設 MME 輸出和 24 kHz。切換播放 generation 後，晚到的舊進度被拒收，回呼未再送出舊進度。26.5 ms 後首次回呼收到非零正式回答 PCM，正式回答的 56,640 個 samples 全數送出。裝置回報的輸出 latency 為 200 ms。26.5 ms 從已合成的 PCM 切換起算，實際開口還要計入合成、限速與裝置緩衝。 |
 | 專案回歸 | `test_codex_transport.py`、`test_antigravity_acp.py`、`test_audio_player.py`、`test_gemini_tts_engine.py` 共 131 個測試通過。 |
 
-實作前的 agy 測試使用隔離的 synthetic workspace，家庭私有 context 未載入。當時這個 Windows 帳號還沒有專案管理的 `agy_acp_server.exe` 與個人 OAuth profile，因此上表的 agy 結果來自本機 `agy acp`。Windows 播放實驗觀察的是裝置回呼。
+實作前的 agy 測試用本機 `agy acp` 在隔離的 synthetic workspace 執行。Windows 播放實驗觀察的是裝置回呼。
 
 實作後先以本機 `agy acp 1.5.13` 驗證 production ACP client 和 MCP 程式。合成使用者訊息明確要求回報兩次，愛管家分別在第 20.014 秒和 40.014 秒發布進度，第 47.964 秒收到獨立的正式回答。
 

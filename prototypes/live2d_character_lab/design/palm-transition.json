@@ -1,0 +1,112 @@
+{
+  "mirrorAxis": 1112,
+  "originX": 600,
+  "forearmLength": 395.08623049548316,
+  "upperLength": 489.84396386531614,
+  "chin": {
+    "shoulder": [
+      865.0,
+      812.0
+    ],
+    "elbow": [
+      853.3881987780242,
+      1217.868682533992
+    ],
+    "wrist": [
+      1025.0,
+      862.0
+    ],
+    "supportShoulder": [
+      1360.0,
+      812.0
+    ],
+    "supportElbow": [
+      1406.1388949282086,
+      1297.4556646850501
+    ],
+    "supportWrist": [
+      1010.8803157535594,
+      1308.3943843924733
+    ],
+    "supportGrip": [
+      821.0000000000001,
+      1300.0
+    ],
+    "palm": [
+      1073,
+      706
+    ]
+  },
+  "open": {
+    "elbow": [
+      850.01,
+      1282.3
+    ],
+    "wrist": [
+      828.6548301349043,
+      887.7913356500735
+    ],
+    "palm": [
+      723.6548301349043,
+      760.7913356500735
+    ]
+  },
+  "ids": {
+    "GestureCuff": [
+      "ArtMeshImage_3",
+      "ArtMeshImage_21"
+    ],
+    "GestureChestClosed": [
+      "ArtMeshImage_15",
+      "ArtMeshImage_33"
+    ],
+    "GestureChestRelease": [
+      "ArtMeshImage_16",
+      "ArtMeshImage_34"
+    ],
+    "GestureChestUnfold": [
+      "ArtMeshImage_17",
+      "ArtMeshImage_35"
+    ],
+    "GestureChestHand": [
+      "ArtMeshImage_18",
+      "ArtMeshImage_36"
+    ],
+    "GestureChestBody": [
+      "ArtMeshImage_11",
+      "ArtMeshImage_29"
+    ],
+    "GestureChestSleeveBridge": [
+      "ArtMeshImage_13",
+      "ArtMeshImage_31"
+    ],
+    "GestureActiveYoke": [
+      "ArtMeshImage_37",
+      "ArtMeshImage_38"
+    ],
+    "GesturePassiveYoke": [
+      "ArtMeshImage_41",
+      "ArtMeshImage_42"
+    ],
+    "GesturePassiveShoulder": [
+      "ArtMeshImage_14",
+      "ArtMeshImage_32"
+    ],
+    "GestureSupportBack": [
+      "ArtMeshImage_7",
+      "ArtMeshImage_25"
+    ],
+    "GestureSupportFingers": [
+      "ArtMeshImage_8",
+      "ArtMeshImage_26"
+    ],
+    "GestureChestBacking": [
+      "ArtMeshImage_39",
+      "ArtMeshImage_40"
+    ],
+    "GesturePalmUp": [
+      "ArtMeshImage_43",
+      "ArtMeshImage_44"
+    ]
+  }
+}

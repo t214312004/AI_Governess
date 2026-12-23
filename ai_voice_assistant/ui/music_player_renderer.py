@@ -19,8 +19,7 @@ logger=get_logger(__name__)
 
 
 class MusicRequestHandler(_WhiteboardRequestHandler):
-    def _valid_host(self):
-        return self.headers.get('Host')==f'127.0.0.1:{self.server.server_address[1]}'
+    keyboard_fallback = False
 
     def _active(self):
         try:
@@ -46,7 +45,7 @@ class MusicRequestHandler(_WhiteboardRequestHandler):
             self.send_error(403)
             return
         route=urlsplit(self.path).path
-        if route in ('/__ai_governess/audio','/__ai_governess/input'):
+        if route == '/__ai_governess/audio':
             return super().do_GET()
         if route.startswith('/api/') and (head or not self._active()):
             self._json({'status':'renderer_unavailable'},409)
@@ -69,7 +68,11 @@ class MusicRequestHandler(_WhiteboardRequestHandler):
                 return
             path=ASSETS/files[route]
             if path.suffix=='.html':
-                body=inject_audio_bridge(path.read_text(encoding='utf-8')).encode('utf-8')
+                body=inject_audio_bridge(
+                    path.read_text(encoding='utf-8'),
+                    keyboard_fallback=False,
+                    message_token=getattr(self.server,'bridge_token',None),
+                ).encode('utf-8')
                 self._send_headers(200,'text/html; charset=utf-8',len(body))
                 if not head:
                     self.wfile.write(body)
@@ -123,14 +126,13 @@ class MusicRequestHandler(_WhiteboardRequestHandler):
                     remaining-=len(chunk)
 
     def do_POST(self):
+        route=urlsplit(self.path).path
+        if route=='/__ai_governess/message':
+            return self._handle_bridge_message_post()
         port=self.server.server_address[1]
-        if urlsplit(self.path).path=='/__ai_governess/focus':
-            if self._valid_host() and self.headers.get('Origin')==f'http://127.0.0.1:{port}' and self._active():
-                return super().do_POST()
-            self.send_error(403)
-            return
+        supplied_token=self.headers.get('X-Music-Token','')
         if (not self._valid_host() or self.headers.get('Origin')!=f'http://127.0.0.1:{port}'
-                or not hmac.compare_digest(self.headers.get('X-Music-Token',''),self.server.token)
+                or not supplied_token.isascii() or not hmac.compare_digest(supplied_token,self.server.token)
                 or not self._active()):
             self.send_error(403)
             return
@@ -141,15 +143,8 @@ class MusicRequestHandler(_WhiteboardRequestHandler):
             payload=json.loads(self.rfile.read(length).decode('utf-8'))
             if not isinstance(payload,dict):
                 raise ValueError('請求必須是 object。')
-            route=urlsplit(self.path).path
             if route=='/api/report':
                 result=self.server.manager.renderer_report(self.server.content_id,payload)
-            elif route=='/api/generate':
-                from tools.music_tool import capabilities
-                settings=self.server.settings()
-                if not capabilities(self.server.manager,settings,self.server.board)['music_available']:
-                    raise ValueError('請先在初始設定完成 Google key 與 Gemini API CLI 設定，並確認音樂服務已啟動。')
-                result=self.server.manager.enqueue(payload)
             elif route=='/api/cancel':
                 result=self.server.manager.cancel(payload.get('job_id',''))
             elif route=='/api/rename':
@@ -175,7 +170,7 @@ class MusicRequestHandler(_WhiteboardRequestHandler):
 class MusicPlayerRenderer(NativeHtmlRenderer):
     def __init__(self,state_dir,manager,board,settings,**kwargs):
         self.manager,self.board,self.settings=manager,board,settings
-        self.content_id=None
+        kwargs.setdefault('bridge_source','music')
         super().__init__(Path(state_dir)/'music',**kwargs)
 
     def _start_server(self,source_path):
@@ -189,8 +184,7 @@ class MusicPlayerRenderer(NativeHtmlRenderer):
         server.source_root=ASSETS
         server.entry_path=ASSETS/'index.html'
         server.volume_getter=self._effective_volume
-        server.input_getter=self.input_state
-        server.keyboard_capture_notifier=self.set_keyboard_capture
+        self._configure_message_bridge(server,content_id=self.content_id)
         self._server=server
         self._server_thread=threading.Thread(target=server.serve_forever,daemon=True,name='music-http')
         self._server_thread.start()

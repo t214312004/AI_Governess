@@ -11,6 +11,7 @@ import wave
 from typing import TYPE_CHECKING
 import httpx
 from utils.logger import get_logger, log_event
+from utils.startup_diagnostics import is_windows_app_control_block
 
 logger = get_logger(__name__)
 
@@ -193,22 +194,21 @@ def _sanitize_transcript_text(text: str, initial_prompt: str | None) -> str:
     return text
 
 
-def WhisperModel(model_size, **options):
-    """Load the optional native extension only for local speech recognition."""
-    from faster_whisper import WhisperModel as Model
-
-    # On Windows, add the venv/Lib/site-packages/nvidia/*/bin to PATH to find CUDA DLLs
+def _create_whisper_model(model_size, **options):
+    # Discover CUDA DLLs only when this process actually needs local ASR.
     if sys.platform == "win32":
-        venv_base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        site_packages = os.path.join(venv_base, "venv", "Lib", "site-packages")
-        if os.path.exists(site_packages):
-            for root, dirs, files in os.walk(site_packages):
-                if "bin" in dirs and "nvidia" in root:
-                    bin_path = os.path.join(root, "bin")
-                    if bin_path not in os.environ["PATH"]:
-                        logger.debug(f"Adding CUDA DLL path: {bin_path}")
-                        os.environ["PATH"] = bin_path + os.pathsep + os.environ["PATH"]
-    return Model(model_size, **options)
+        site_packages = os.path.join(sys.prefix, "Lib", "site-packages", "nvidia")
+        for root, dirs, _files in os.walk(site_packages):
+            if "bin" in dirs:
+                bin_path = os.path.join(root, "bin")
+                path = os.environ.get("PATH", "").split(os.pathsep)
+                if bin_path not in path:
+                    logger.debug(f"Adding CUDA DLL path: {bin_path}")
+                    os.environ["PATH"] = os.pathsep.join([bin_path, *filter(None, path)])
+
+    from faster_whisper import WhisperModel
+
+    return WhisperModel(model_size, **options)
 
 
 class Transcriber:
@@ -231,7 +231,7 @@ class Transcriber:
         self._closed = False
         self._unloaded = False
         model_options = {'local_files_only': True} if local_files_only else {}
-        self.model = WhisperModel(
+        self.model = _create_whisper_model(
             model_size,
             device=device,
             compute_type=compute_type,
@@ -774,9 +774,13 @@ class BackgroundTranscriber:
     @property
     def last_diagnostics(self):
         if self._load_error is not None:
-            return {'status': 'error', 'reason': 'stt_initialization_failed',
-                    'message': str(self._load_error) if isinstance(self._load_error, ValueError)
-                    else '語音辨識服務載入失敗，請檢查模型、GPU 與可用記憶體。'}
+            if is_windows_app_control_block(self._load_error):
+                message = 'Windows 應用程式控制原則封鎖了語音辨識元件。'
+            elif isinstance(self._load_error, ValueError):
+                message = str(self._load_error)
+            else:
+                message = '語音辨識服務載入失敗，請檢查模型、GPU 與可用記憶體。'
+            return {'status': 'error', 'reason': 'stt_initialization_failed', 'message': message}
         return getattr(self._transcriber, "last_diagnostics", {})
 
     def cancel(self):

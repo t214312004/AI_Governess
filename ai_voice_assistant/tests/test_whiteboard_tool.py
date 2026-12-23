@@ -201,3 +201,36 @@ def test_whiteboard_guidance_documents_tool_and_boundaries():
     assert "修改後另存 assets，再 `show-image`" in tools_text
     assert "白板只能用 `tools/whiteboard_tool.py`" in agents_text
     assert "需要格式化內容時依 `TOOLS.md` 使用專案白板" in agents_text
+
+
+def test_whiteboard_tool_cli_disables_app_logging_by_default(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    app_dir = Path(__file__).resolve().parents[1]
+    state_dir = tmp_path / "whiteboard_state"
+    payload_dir = tmp_path / "whiteboard_payloads"
+    payload_dir.mkdir()
+    log_dir = tmp_path / "cli_logs"
+    tool_path = app_dir / "agent_workspace_template" / "tools" / "whiteboard_tool.py"
+    env = os.environ.copy()
+    env.pop("AI_GOVERNESS_DISABLE_LOGGING", None)
+    env["AI_GOVERNESS_APP_DIR"] = str(app_dir)
+    env["AI_GOVERNESS_WHITEBOARD_STATE_DIR"] = str(state_dir)
+    env["AI_GOVERNESS_WHITEBOARD_PAYLOAD_DIR"] = str(payload_dir)
+    env["AI_GOVERNESS_LOG_DIR"] = str(log_dir)
+    result = subprocess.run(
+        [sys.executable, str(tool_path), "status"],
+        cwd=str(app_dir),
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=20,
+    )
+
+    assert result.returncode == 0
+    assert result.stderr == ""
+    assert json.loads(result.stdout)["status"] == "empty"
+    assert not list(log_dir.glob("*.log")) if log_dir.exists() else True

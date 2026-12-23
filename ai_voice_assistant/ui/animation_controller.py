@@ -11,6 +11,7 @@ logger = get_logger(__name__)
 
 ASSETS_DIR = Path(__file__).parent.parent / "assets" / "states"
 ANIMATION_MANIFEST = ASSETS_DIR / "animation_manifest.json"
+MAX_CACHED_FRAME_SIDE = 1536
 
 STATE_IMAGE_PREFIX = {
     State.IDLE_LISTEN: "idle_listen",
@@ -73,9 +74,18 @@ class AnimationController:
         self.image_size = new_size
         self._frame_index = 0
         if self._resize_loaded_images_in_place():
+            retained_image_ids = {id(image) for image in self._images}
+            retained_entries = []
+            for key, value in self._tk_images_cache.items():
+                if (
+                    (isinstance(value, tuple) and len(value) == 2 and value[0] is self._images)
+                    or id(value) in retained_image_ids
+                ):
+                    retained_entries.append(((key[0], new_size, key[2]), value))
             self._tk_images_cache.clear()
             self._cache_size_order.clear()
-            retained_image_ids = {id(image) for image in self._images}
+            for new_key, value in retained_entries:
+                self._remember_cache_entry(new_key, value)
             if self._background_image is not None:
                 retained_image_ids.add(id(self._background_image))
             self._source_image_sizes = {
@@ -206,9 +216,16 @@ class AnimationController:
             return None
 
     def _make_ctk_image(self, ctk, pil_img):
-        image = ctk.CTkImage(pil_img, size=self._fit_image_size(pil_img))
+        from PIL import Image
+
+        fitted_size = self._fit_image_size(pil_img)
+        source_size = getattr(pil_img, "size", None)
+        # Keep the decoded source bounded even when all animation states are cached.
+        if isinstance(pil_img, Image.Image) and max(pil_img.size) > MAX_CACHED_FRAME_SIDE:
+            pil_img.thumbnail((MAX_CACHED_FRAME_SIDE, MAX_CACHED_FRAME_SIDE), Image.Resampling.LANCZOS)
+        image = ctk.CTkImage(pil_img, size=fitted_size)
         try:
-            source_width, source_height = pil_img.size
+            source_width, source_height = source_size
             self._source_image_sizes[id(image)] = (
                 max(1, int(source_width)),
                 max(1, int(source_height)),
@@ -254,13 +271,14 @@ class AnimationController:
         resize_plan = []
         for image in resize_targets:
             source_size = self._source_image_sizes.get(id(image))
-            configure = getattr(image, "configure", None)
-            if source_size is None or not callable(configure):
+            if source_size is None or not callable(getattr(image, "configure", None)):
                 return False
-            resize_plan.append((configure, self._fit_source_size(source_size)))
+            resize_plan.append((image, self._fit_source_size(source_size)))
 
-        for configure, fitted_size in resize_plan:
-            configure(size=fitted_size)
+        for image, fitted_size in resize_plan:
+            if image.cget("size") != fitted_size:
+                # CTkImage retains every PhotoImage created by a size-only update.
+                image.configure(light_image=image.cget("light_image"), size=fitted_size)
         return True
 
     @staticmethod
@@ -417,7 +435,7 @@ class AnimationController:
             self._frame_index = (self._frame_index + 1) % len(self._images)
             self._after_id = self.label.after(delay_ms, self._tick)
         except Exception as e:
-            logger.warning("Animation tick failed: %s", e)
+            logger.warning("Animation tick failed (%s): %s", type(e).__name__, e)
             self._stop_timer()
 
     def _get_current_frame_duration(self) -> int:

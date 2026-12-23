@@ -2,6 +2,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 
 from .acp_stdio_client import ACPStdioClient
 from .workspace_context import bootstrap_workspace_files, resolve_project_dir
@@ -86,6 +87,21 @@ class OpenCodeCLIClient(ACPStdioClient):
     def _before_start(self) -> None:
         self._bootstrap_private_workspace_files()
         self._check_context_files()
+
+    async def _after_initialize(self, init_result: dict) -> None:
+        meta = init_result.get("_meta") or {}
+        steering = meta.get("steering") or {}
+        agent_info = init_result.get("agentInfo") or {}
+        version = re.match(r"^1\.(\d+)\.", str(agent_info.get("version", "")))
+        if steering.get("supported") is True:
+            self._steering_method = "_session/steering"
+            self._steering_outcome = ("outcome", "injected")
+        elif version and int(version.group(1)) >= 18:
+            # OpenCode 1.x joins a second prompt to the running session loop.
+            self._steering_method = "session/prompt"
+            self._steering_outcome = None
+        else:
+            self._steering_method = None
 
     def _bootstrap_private_workspace_files(self) -> None:
         project_dir = Path(self.project_dir)

@@ -4,17 +4,21 @@ The base constructor installs the real callbacks, polling and Windows guards.
 Only layout and startup-fixed interaction policies are replaced here.
 """
 from collections import deque
-from dataclasses import replace
 import ctypes
+from dataclasses import replace
 import math
 from pathlib import Path
+import threading
 import time
 import tkinter as tk
 
 import customtkinter as ctk
 from config import config
+from core.html_usage import QUOTA_LABELS, quota_message
 from core.session_settings import SessionConfig, EFFORT_KEYS
 from core.state_machine import State
+from core.whiteboard_bridge import format_bridge_message
+from llm.base_client import SteerResult
 from ui.main_window import VoiceAssistantUI as AssistantWindow
 from ui.global_input_monitor import GlobalInputMonitor
 from ui.components import icon_image
@@ -23,7 +27,7 @@ from ui.session_theme import (SessionIconButton as IconButton, SURFACE as PANEL,
     label, button, set_phase_style)
 from ui.session_layout import build_session_layout
 from ui.live2d_controller import session_animator, Live2DController
-from ui.embedded_html import NativeHtmlRenderer
+from ui.embedded_html import GA_ROOTOWNER, NativeHtmlRenderer
 from ui.markdown_host import OwnedMarkdownRenderer
 from ui.fullscreen_host import FullscreenHost
 from ui.window_environment import desktop_available
@@ -70,6 +74,9 @@ class SessionChatBubble(ctk.CTkFrame):
 
 
 class VoiceAssistantUI(AssistantWindow):
+    _steering = None
+    _deferred_steer_id = None
+
     def __init__(self, assistant, session=None):
         self.settings = config.snapshot()
         backend = self.settings['llm']['active_backend']
@@ -78,28 +85,34 @@ class VoiceAssistantUI(AssistantWindow):
             selected.get(EFFORT_KEYS.get(backend, 'reasoning_effort'), ''),
             self.settings['interaction']['voice_input'], self.settings['interaction']['voice_output'],
             self.settings['whiteboard']['html_daily_minutes'], self.settings['ui']['chat_font_size'],
-            fast_mode=selected.get('fast_mode') is True)
-        reason = getattr(assistant, 'voice_input_unavailable_reason', None)
-        if isinstance(reason, str) and reason:
+            fast_mode=selected.get('fast_mode') is True,
+            music_minutes=self.settings['whiteboard'].get('music_daily_minutes', 30))
+        voice_input_unavailable_reason = getattr(assistant, 'voice_input_unavailable_reason', None)
+        if voice_input_unavailable_reason:
             self.session = replace(self.session, voice_input=False)
         self.manual_mute = not self.session.voice_input
         self.speaker_muted = not self.session.voice_output
+        self._wake_word_unavailable_reason = getattr(
+            getattr(assistant, 'wake_word', None), 'unavailable_reason', None
+        )
         self.pending = deque()
+        self._pending_meta = {}
         self._pending_id = 0
         self._tick_job = self._resize_job = self._html_resize_job = self._notice_job = None
         self._html_status_job = None
         self._fullscreen_host = None
         self._fullscreen_resize_job = None
         self._native_root = None
-        self._composer_focused = False
         self.board_visible = False
         self._whiteboard_rendered_content_id = None
-        self._quota_failed = False
-        self.budget = None
+        self._quota_failed = set()
+        self._budgets = {}
         super().__init__(assistant)
         self.title('愛管家')
-        if isinstance(reason, str) and reason:
-            self.notify(reason)
+        if voice_input_unavailable_reason:
+            self.add_message_ui('system', f'{voice_input_unavailable_reason}本次改用文字輸入。')
+        elif self.session.voice_input and self._wake_word_unavailable_reason:
+            self.add_message_ui('system', f'{self._wake_word_unavailable_reason} 點麥克風即可手動收音。')
         self._tick_job = self.after(250, self.tick)
 
     def _setup_ui(self):
@@ -119,13 +132,18 @@ class VoiceAssistantUI(AssistantWindow):
         state_dir = manager.state_dir if manager else Path(self.assistant.app_dir) / 'whiteboard_state'
         self.animator = session_animator(self, state_dir)
         self.html_whiteboard_renderer = NativeHtmlRenderer(state_dir,
-            duck_volume=self.settings['whiteboard']['html_audio_duck_volume'], ui_post=self._post_to_ui)
+            duck_volume=self.settings['whiteboard']['html_audio_duck_volume'], ui_post=self._post_to_ui,
+            park_focus=self._park_whiteboard_focus, restore_focus=self._restore_whiteboard_focus,
+            overlay_hwnd=self._whiteboard_overlay_hwnd,
+            message_handler=getattr(self, '_submit_whiteboard_message', None), bridge_source='html',
+            bridge_active_checker=getattr(self, '_is_html_bridge_active', None))
         if manager:
-            try:
-                self.budget = manager.html_budget()
-            except (OSError, ValueError, KeyError, TypeError):
-                self._quota_failed = True
-                self.notify('無法讀取每日額度，HTML 已停用')
+            for content_type in QUOTA_LABELS:
+                try:
+                    self._budgets[content_type] = manager.usage_budget(content_type)
+                except (OSError, ValueError, KeyError, TypeError):
+                    self._quota_failed.add(content_type)
+                    self.notify(quota_message(content_type, 'error'))
         self.input_monitor = SessionInputMonitor(self.assistant.on_user_activity, widget=self)
         self._voice_mode = self.session.voice_input
         self.board_body.bind('<Configure>', self.resize_html)
@@ -133,6 +151,8 @@ class VoiceAssistantUI(AssistantWindow):
             self.schedule_button = IconButton(self.chat_header_holder, 'calendar', self._toggle_schedule_panel, tip='排程')
             self.schedule_button.pack(side='right', padx=4)
             self._build_schedule_panel(self.shell)
+            for sequence in ('<Map>', '<Unmap>', '<Configure>'):
+                tk.Misc.bind(self.schedule_panel, sequence, self.resize_html, add='+')
         self._setup_music()
 
     def _setup_music(self):
@@ -142,14 +162,17 @@ class VoiceAssistantUI(AssistantWindow):
         from core.music_worker import MusicWorker
         from ui.music_player_renderer import MusicPlayerRenderer
         import sqlite3
-        self.music_button=IconButton(self.chat_header_holder,'music',self.open_music,tip='音樂小天地 · 不限時')
+        self.music_button=IconButton(self.chat_header_holder,'music',self.open_music,tip='音樂小天地')
         self.music_button.pack(side='right',padx=4)
         try:
             music_manager=MusicManager(self.assistant.app_dir,self.settings)
             board=getattr(self.assistant,'whiteboard_manager',None)
             state_dir=board.state_dir if board else Path(self.assistant.app_dir)/'whiteboard_state'
             music_renderer=MusicPlayerRenderer(state_dir,music_manager,board,config.snapshot,
-                duck_volume=self.settings['whiteboard']['html_audio_duck_volume'],ui_post=self._post_to_ui)
+                duck_volume=self.settings['whiteboard']['html_audio_duck_volume'],ui_post=self._post_to_ui,
+                park_focus=self._park_whiteboard_focus,restore_focus=self._restore_whiteboard_focus,
+                overlay_hwnd=self._whiteboard_overlay_hwnd,
+                message_handler=getattr(self,'_submit_whiteboard_message',None),bridge_source='music')
         except (OSError,ValueError,sqlite3.Error):
             logger.warning('Music library could not be opened; conversation remains available.')
             self._music_startup_error='音樂曲庫無法開啟，請檢查初始設定的曲庫路徑與可寫入權限。'
@@ -203,9 +226,7 @@ class VoiceAssistantUI(AssistantWindow):
                                          max(1, int(self.scene.winfo_height() / scale)))
 
     def _update_state_logic(self, state):
-        previous = self._current_state
         self._current_state = state
-        self._raise_for_speaking_if_fullscreen(previous, state)
         names = {State.IDLE_LISTEN: '待機', State.HOT_LISTEN: '聆聽',
                  State.COLLECTING: '聆聽', State.SENDING: '思考', State.SPEAKING: '回應'}
         self.phase_label.configure(text='●  ' + names.get(state, '待機'))
@@ -214,25 +235,58 @@ class VoiceAssistantUI(AssistantWindow):
         self._sync_whiteboard_audio_ducking(state)
         self._refresh_interaction_controls()
 
-    def _restore_whiteboard_html_focus(self):
-        if self.board_visible and not self._composer_focused and not self._is_closing():
-            if (self._whiteboard_current_state or {}).get('content_type')=='music' and 'music_renderer' in self.__dict__:
-                self.music_renderer.focus()
-            else:
-                super()._restore_whiteboard_html_focus()
-
     def _focus_composer(self, event=None):
-        # Embedded Edge owns native focus, so Tk's normal Text click binding
-        # may only record a pending focus request without emitting FocusIn.
-        # Mark the composer first so delayed HTML focus checks cannot reclaim it.
-        self._composer_focused = True
-        self._release_whiteboard_keyboard_capture()
+        # The right pane's non-editable widgets also select the composer.
         self.input.focus_force()
+
+    def _park_whiteboard_focus(self):
+        if not self._is_closing():
+            self.stage.focus_force()
+
+    def _restore_whiteboard_focus(self):
+        if not self._is_closing():
+            widget = self.focus_lastfor()
+            if widget is not None:
+                widget.focus_force()
+
+    def _whiteboard_overlay_hwnd(self):
+        panel = self.__dict__.get('schedule_panel')
+        return panel.winfo_id() if panel is not None and panel.winfo_ismapped() else None
+
+    def _visible_board_renderer(self):
+        if self.board_visible:
+            state = (self._whiteboard_current_state or {}).get('content_type')
+            if state == 'html':
+                return self.html_whiteboard_renderer
+            if state == 'music':
+                return self.__dict__.get('music_renderer')
+        return None
+
+    def _focus_clicked_region(self, event):
+        widget = event.widget
+        while widget is not None:
+            if widget is self.input._textbox:
+                return
+            if isinstance(widget, (tk.Entry, tk.Text)):
+                widget.focus_force()
+                return
+            if widget is self.chat:
+                self._focus_composer()
+                return
+            if widget is self.stage:
+                renderer = self._visible_board_renderer()
+                if renderer is None or not renderer.focus():
+                    self._park_whiteboard_focus()
+                return
+            widget = getattr(widget, 'master', None)
 
     def _reload_whiteboard_html(self):
         self._account_budget(False)
         self._cancel_html_status_check()
-        if (self._whiteboard_current_state or {}).get('content_type')=='music' and 'music_renderer' in self.__dict__:
+        content_type = (self._whiteboard_current_state or {}).get('content_type')
+        if content_type in QUOTA_LABELS and self._close_board_if_quota_blocked(content_type):
+            return
+        if content_type == 'music' and 'music_renderer' in self.__dict__:
             self.music_renderer.reload()
             return
         super()._reload_whiteboard_html()
@@ -245,11 +299,15 @@ class VoiceAssistantUI(AssistantWindow):
         return not self.speaker_muted and (self._current_state == State.SPEAKING or
                                           self.assistant.audio_player.is_playing)
 
+    def _mic_starts_manual_capture(self):
+        return self._wake_word_unavailable_reason and self._current_state in (State.IDLE_LISTEN, State.HOT_LISTEN)
+
     def _refresh_interaction_controls(self):
         if not hasattr(self, 'mic'):
             return
         self.mic.set_status(self.mic_muted, not self.session.voice_input,
             '固定文字輸入' if not self.session.voice_input else '打斷並收音' if self._speech_active()
+            else '開始收音' if self._mic_starts_manual_capture()
             else '開啟麥克風' if self.mic_muted else '關閉麥克風')
         self.speaker.set_status(self.speaker_muted, not self.session.voice_output,
             '固定文字輸出' if not self.session.voice_output else '開啟播音' if self.speaker_muted else '關閉播音')
@@ -263,6 +321,11 @@ class VoiceAssistantUI(AssistantWindow):
             self.assistant.set_microphone_muted(False)
             if not self.assistant.interrupt(resume_collecting=True, source='ui'):
                 self.assistant.begin_manual_capture()
+        elif self._mic_starts_manual_capture():
+            if self.manual_mute:
+                self.manual_mute = False
+                self.assistant.set_microphone_muted(False)
+            self.assistant.begin_manual_capture()
         else:
             self.manual_mute = not self.manual_mute
             self.assistant.set_microphone_muted(self.manual_mute)
@@ -288,22 +351,184 @@ class VoiceAssistantUI(AssistantWindow):
         return 'break'
 
     def dispatch(self):
-        if self.pending and not self.assistant.audio_player.is_playing and self.assistant.can_accept_text_message():
-            ident, text = self.pending[0]
+        steering = self._steering if self._steering is not None else {}
+        while self.pending:
+            ident, _text = self.pending[0]
+            future = steering.get(ident)
+            if future is None or not future.done():
+                break
+            steering.pop(ident)
             try:
-                accepted, reason = self.assistant.send_text_message(text)
+                result = future.result()
             except Exception:
-                logger.exception('Failed to submit queued text; retaining the message.')
-                accepted, reason = False, 'unavailable'
-            if accepted:
-                self.pending.popleft()
-                self._add_bubble_logic('user', text)
-            elif reason != 'busy':
-                self.notify('後端尚未就緒，訊息保留在待送清單')
+                logger.exception('Could not confirm delivery of a follow-up.')
+                result = SteerResult.UNCONFIRMED
+            if result in {SteerResult.ACCEPTED, SteerResult.UNCONFIRMED}:
+                self._show_sent_message()
+                if result is SteerResult.UNCONFIRMED:
+                    self.notify('後端未確認收到補充訊息，請留意這回合的回覆。')
+            else:
+                if result is SteerResult.REJECTED:
+                    self._deferred_steer_id = ident
+                break
+        if self.pending:
+            pending_meta = self.__dict__.get('_pending_meta')
+            pending_meta = pending_meta if isinstance(pending_meta, dict) else {}
+            ident, text = self.pending[0]
+            meta = pending_meta.get(ident)
+            system_context = meta.get('system_context') if isinstance(meta, dict) else None
+            if self.assistant.can_accept_text_message():
+                if (ident not in steering and not any(not future.done() for future in steering.values())
+                        and not self.assistant.audio_player.is_playing):
+                    try:
+                        if system_context:
+                            accepted, reason = self.assistant.send_text_message(text, system_context=system_context)
+                        else:
+                            accepted, reason = self.assistant.send_text_message(text)
+                    except Exception:
+                        logger.exception('Failed to submit queued text; retaining the message.')
+                        accepted, reason = False, 'unavailable'
+                    if accepted:
+                        self._show_sent_message()
+                    elif reason != 'busy':
+                        self.notify('後端尚未就緒，訊息保留在待送清單')
+            else:
+                for follow_up_id, follow_up in self.pending:
+                    if follow_up_id in pending_meta or follow_up_id == self._deferred_steer_id:
+                        break
+                    if follow_up_id not in steering:
+                        future = self.assistant.steer_text_message(follow_up)
+                        if future is not None:
+                            steering[follow_up_id] = future
+                            self._steering = steering
+                        break
         self._refresh_pending()
 
+    def _show_sent_message(self):
+        ident, text = self.pending.popleft()
+        pending_meta = self.__dict__.get('_pending_meta')
+        if isinstance(pending_meta, dict):
+            pending_meta.pop(ident, None)
+        self._add_bubble_logic('user', text)
+
+    def _is_html_bridge_active(self):
+        if self._is_closing():
+            return False
+        manager = getattr(self.assistant, 'whiteboard_manager', None)
+        if manager is None:
+            return False
+        try:
+            active = manager.get_active()
+        except (OSError, ValueError, TypeError):
+            return False
+        renderer = self.__dict__.get('html_whiteboard_renderer')
+        expected_id = getattr(renderer, 'content_id', None)
+        return bool(
+            active
+            and active.get('content_type') == 'html'
+            and not active.get('hidden')
+            and (not expected_id or active.get('content_id') == expected_id)
+        )
+
+    def _submit_whiteboard_message(self, envelope):
+        done = threading.Event()
+        gate = threading.Lock()
+        outcome = {}
+        if not self._post_to_ui(self._enqueue_bridge_message_on_ui, envelope, outcome, gate, done):
+            return {
+                'accepted': False,
+                'status': 'unavailable',
+                'message_for_user': '愛管家主視窗目前無法接收訊息。',
+            }
+        if not done.wait(timeout=3.0):
+            with gate:
+                return outcome.setdefault('result', {
+                    'accepted': False,
+                    'status': 'unavailable',
+                    'message_for_user': '愛管家目前忙碌中，請稍後再試。',
+                })
+        return outcome.get('result') or {
+            'accepted': False,
+            'status': 'unavailable',
+            'message_for_user': '愛管家暫時無法接收訊息，請稍後再試。',
+        }
+
+    def _enqueue_bridge_message_on_ui(self, envelope, outcome, gate, done):
+        try:
+            if self._is_closing():
+                outcome['result'] = {
+                    'accepted': False,
+                    'status': 'unavailable',
+                    'message_for_user': '愛管家正在關閉，無法接收新訊息。',
+                }
+                return
+            source = str(envelope.get('source') or 'html')
+            expected_id = envelope.get('content_id')
+            manager = getattr(self.assistant, 'whiteboard_manager', None)
+            active = None
+            if manager is not None:
+                try:
+                    active = manager.get_active()
+                except (OSError, ValueError, TypeError):
+                    active = None
+                if (
+                    not active
+                    or active.get('hidden')
+                    or active.get('content_type') != source
+                    or (expected_id and active.get('content_id') != expected_id)
+                ):
+                    outcome['result'] = {
+                        'accepted': False,
+                        'status': 'renderer_unavailable',
+                        'message_for_user': '目前白板未顯示，無法傳送訊息。',
+                    }
+                    return
+            if len(self.pending) >= 10:
+                outcome['result'] = {
+                    'accepted': False,
+                    'status': 'queue_full',
+                    'message_for_user': '待送清單已滿（最多 10 則），請等愛管家回覆後再試。',
+                }
+                return
+            board_title = (active or {}).get('title') or ''
+            try:
+                display_text, system_context = format_bridge_message(envelope, board_title=board_title)
+            except ValueError as exc:
+                outcome['result'] = {
+                    'accepted': False,
+                    'status': 'invalid_request',
+                    'message_for_user': str(exc),
+                }
+                return
+            music_proposal = envelope.get('kind') == 'music_request'
+            queued_message = ('已加入待送清單，Sophia 回覆完就會審核並為你製作。' if music_proposal
+                              else '已加入待送清單，愛管家有空就會回覆。')
+            with gate:
+                if 'result' in outcome:
+                    return  # The HTTP caller already timed out. Leave the queue untouched.
+                self._pending_id += 1
+                ident = self._pending_id
+                self.pending.append((ident, display_text))
+                self._pending_meta[ident] = {'system_context': system_context}
+                outcome['result'] = {'accepted': True, 'status': 'queued', 'message_for_user': queued_message}
+            self.dispatch()
+            if not any(item[0] == ident for item in self.pending):
+                message = ('已送給 Sophia 審核與調整，請看右側對話區。' if music_proposal
+                           else '已送給愛管家處理，請看右側對話區。')
+                outcome['result'] = {'accepted': True, 'status': 'sent', 'message_for_user': message}
+        except Exception:
+            logger.exception('Failed to enqueue message from HTML bridge.')
+            outcome.setdefault('result', {
+                'accepted': False,
+                'status': 'unavailable',
+                'message_for_user': '愛管家暫時無法接收訊息，請稍後再試。',
+            })
+        finally:
+            done.set()
+
     def _refresh_pending(self):
-        signature = tuple(self.pending)
+        steering_ids = frozenset(self._steering or ())
+        signature = (steering_ids, tuple(self.pending))
         if signature == self._queue_signature:
             return
         self._queue_signature = signature
@@ -315,24 +540,37 @@ class VoiceAssistantUI(AssistantWindow):
         self.queue_frame.configure(height=56 + min(100, len(self.pending)*32))
         self.queue_frame.pack_propagate(False)
         self.queue_frame.grid()
-        button(self.queue_frame, f'打斷並送出 · {len(self.pending)}', self.interrupt_send,
-               height=32).pack(fill='x', padx=10, pady=8)
+        if not steering_ids:
+            button(self.queue_frame, f'打斷並送出 · {len(self.pending)}', self.interrupt_send,
+                   height=32).pack(fill='x', padx=10, pady=8)
+        else:
+            button(self.queue_frame, '停止目前回合',
+                   lambda: self.assistant.interrupt(source='ui'),
+                   height=32).pack(fill='x', padx=10, pady=8)
         items = ctk.CTkScrollableFrame(self.queue_frame, height=min(100, len(self.pending)*32),
             fg_color='transparent', scrollbar_button_color='#CDBBA7')
         items.pack(fill='both', expand=True, padx=6, pady=(0, 8))
         for ident, text in self.pending:
             row = ctk.CTkFrame(items, fg_color='transparent')
             row.pack(fill='x', padx=10, pady=2)
-            label(row, text[:24], 12, wraplength=240, anchor='w').pack(side='left', fill='x', expand=True)
-            IconButton(row, 'close', lambda ident=ident: self.cancel_message(ident),
-                       tip='取消待送訊息', width=28, height=28).pack(side='right')
+            preview = f'傳送中 · {text[:24]}' if ident in steering_ids else text[:24]
+            label(row, preview, 12, wraplength=240, anchor='w').pack(side='left', fill='x', expand=True)
+            if ident not in steering_ids:
+                IconButton(row, 'close', lambda ident=ident: self.cancel_message(ident),
+                           tip='取消待送訊息', width=28, height=28).pack(side='right')
 
     def cancel_message(self, ident):
+        if self._steering and ident in self._steering:
+            return
         self.pending = deque(item for item in self.pending if item[0] != ident)
+        pending_meta = self.__dict__.get('_pending_meta')
+        if isinstance(pending_meta, dict):
+            pending_meta.pop(ident, None)
         self._refresh_pending()
 
     def interrupt_send(self):
-        if self.pending:
+        if self.pending and not self._steering:
+            self._deferred_steer_id = self.pending[0][0]
             self.assistant.interrupt(source='ui')
             self.dispatch()  # A cancelled request must finish releasing its lock first.
 
@@ -370,15 +608,13 @@ class VoiceAssistantUI(AssistantWindow):
                 self._whiteboard_rendered_content_id = None
             self._hide_board_display()
             return
-        is_html = state.get('content_type') == 'html'
-        is_music = state.get('content_type') == 'music'
+        content_type = state.get('content_type')
+        metered = content_type in QUOTA_LABELS
         for control in (self.board_sound, self.board_reload):
             control.pack_forget()
-            if is_html or is_music:
-                control.pack(side='right', padx=4)
-        if is_html and not self._html_allowed():
-            self.close_board()
-            self.notify('今日 HTML 額度已用完' if not self._quota_failed else '無法保存每日額度，HTML 已停用')
+            if metered:
+                control.pack(side='right', padx=4, before=self.board_title)
+        if metered and self._close_board_if_quota_blocked(content_type, refresh=True):
             return
         self.board_visible = True
         self.restore_button.place_forget()
@@ -387,19 +623,21 @@ class VoiceAssistantUI(AssistantWindow):
         self.board.tkraise()
         self._set_whiteboard_input_monitor_paused(True)
         self._sync_whiteboard_keyboard_guard()
-        if is_music:
+        if metered:
+            self._update_quota_display(content_type)
+            self.quota_row.grid()
+        else:
             self.quota_row.grid_remove()
+        if content_type == 'music':
             if 'music_renderer' not in self.__dict__:
                 self._render_whiteboard_error('音樂功能未啟用，請重新開啟初始設定。')
                 return
             self.board_sound.set_status(self.music_renderer.is_muted,False,'音樂音效')
             self._render_music(state)
-        elif is_html:
+        elif content_type == 'html':
             self.board_sound.set_status(self.html_whiteboard_renderer.is_muted, False, '白板音效')
-            self.quota_row.grid()
             self._render_whiteboard_html(state)
         else:
-            self.quota_row.grid_remove()
             if self._whiteboard_rendered_content_id == state.get('content_id'):
                 return  # Preserve the existing document and scroll position.
             if state.get('content_type') == 'markdown':
@@ -442,22 +680,37 @@ class VoiceAssistantUI(AssistantWindow):
         if self.music_renderer.last_error:
             self._render_whiteboard_error(self.music_renderer.last_error)
         elif self.music_renderer.is_attached:
-            if not self._composer_focused:
-                self.music_renderer.focus()
+            return
         elif attempt<160:
             self.after(100,self._check_music_attach,content_id,attempt+1)
         else:
             self._render_whiteboard_error('音樂播放器啟動逾時，請確認 Microsoft Edge 可正常啟動。')
 
-    def _html_allowed(self):
-        if self._quota_failed or not self.budget:
+    def _close_board_if_quota_blocked(self, content_type, *, refresh=False):
+        budget = self._budgets.get(content_type)
+        if refresh and budget is not None and content_type not in self._quota_failed:
+            try:
+                budget.refresh()
+            except (OSError, ValueError, KeyError, TypeError):
+                logger.exception('Failed to read daily %s quota.', content_type)
+                self._quota_failed.add(content_type)
+        if budget is None or content_type in self._quota_failed:
+            status = 'error'
+        elif budget.remaining > 0:
             return False
-        try:
-            return self.budget.refresh() > 0
-        except (OSError, ValueError, KeyError, TypeError):
-            logger.exception('Failed to read daily HTML quota.')
-            self._quota_failed = True
-            return False
+        else:
+            status = 'disabled' if budget.limit == 0 else 'exhausted'
+        self._clear_whiteboard_overlay()
+        self.close_board()
+        self.notify(quota_message(content_type, status))
+        return True
+
+    def _update_quota_display(self, content_type):
+        budget = self._budgets[content_type]
+        remaining = math.ceil(budget.remaining)
+        self.quota_label.configure(text=f'{remaining//60:02}:{remaining%60:02}')
+        self.quota_bar.set(budget.remaining / max(1, budget.limit))
+        self.quota_bar.configure(progress_color=GOLD if remaining <= budget.limit * .15 else GREEN)
 
     def _cancel_html_status_check(self):
         if self._html_status_job:
@@ -481,12 +734,7 @@ class VoiceAssistantUI(AssistantWindow):
         if renderer.last_error:
             self._render_whiteboard_error(renderer.last_error)
         elif renderer.is_attached:
-            # A delayed attach must not take focus from someone already typing.
-            if not self._composer_focused and not renderer.focus():
-                if attempt >= 160:
-                    self._render_whiteboard_error('HTML 白板無法取得鍵盤焦點，請重新載入。')
-                else:
-                    self._schedule_whiteboard_html_status(content_id, attempt + 1)
+            return
         elif attempt >= 160:
             self._render_whiteboard_error('HTML 白板啟動逾時，請確認 Microsoft Edge 可以正常開啟。')
         else:
@@ -496,6 +744,7 @@ class VoiceAssistantUI(AssistantWindow):
         self._clear_whiteboard_body()
         self._html_host = tk.Frame(self.board_body, bg=PANEL)
         self._html_host.pack(fill='both', expand=True)
+        self.html_whiteboard_renderer.set_content_id(state.get('content_id'))
         super()._render_whiteboard_html(state)
 
     def _clear_whiteboard_body(self, *, stop_html=True):
@@ -526,7 +775,6 @@ class VoiceAssistantUI(AssistantWindow):
         self._account_budget(False)
         self._cancel_html_status_check()
         self.board_visible = False
-        self._release_whiteboard_keyboard_capture()
         if (self._whiteboard_current_state or {}).get('content_type') == 'html':
             self.html_whiteboard_renderer.stop()
         elif (self._whiteboard_current_state or {}).get('content_type') == 'music' and 'music_renderer' in self.__dict__:
@@ -584,18 +832,20 @@ class VoiceAssistantUI(AssistantWindow):
             self.whiteboard_markdown_renderer.resize()
 
     def _account_budget(self, active=None):
-        if not self.budget or self._quota_failed:
+        content_type = (self._whiteboard_current_state or {}).get('content_type')
+        budget = self._budgets.get(content_type)
+        if budget is None or content_type in self._quota_failed:
             return
         settle = active is not None
         if active is None:
-            active = (self.board_visible and (self._whiteboard_current_state or {}).get('content_type') == 'html'
-                      and self.html_whiteboard_renderer.is_attached and self.state() != 'iconic' and desktop_available())
+            renderer = self._visible_board_renderer()
+            active = (renderer is not None and renderer.is_attached
+                      and self.state() != 'iconic' and desktop_available())
         try:
-            self.budget.tick(active, settle=settle)
+            budget.tick(active, settle=settle)
         except (OSError, ValueError, KeyError, TypeError):
-            self._quota_failed = True
-            self.html_whiteboard_renderer.stop()
-            self.notify('無法保存每日額度，HTML 已停用')
+            logger.exception('Failed to save daily %s quota.', content_type)
+            self._quota_failed.add(content_type)
 
     def tick(self):
         self._tick_job = None
@@ -610,8 +860,14 @@ class VoiceAssistantUI(AssistantWindow):
                 self._tick_job = self.after(250, self.tick)
 
     def _tick_session(self):
-        if self.board_visible and (self._whiteboard_current_state or {}).get('content_type')=='music' and 'music_renderer' in self.__dict__:
-            self.music_renderer.ensure_layout()
+        content_type = (self._whiteboard_current_state or {}).get('content_type')
+        if self.board_visible and content_type in QUOTA_LABELS:
+            renderer = self._visible_board_renderer()
+            if renderer is not None:
+                renderer.ensure_layout()
+            self._account_budget()
+            if not self._close_board_if_quota_blocked(content_type):
+                self._update_quota_display(content_type)
         if 'music_worker' in self.__dict__:
             for job in self.music_worker.notifications():
                 message=(f'新旋律「{job["title"]}」已加入音樂曲庫，可以按音樂圖示試聽。' if job['status']=='completed' else
@@ -620,17 +876,6 @@ class VoiceAssistantUI(AssistantWindow):
                 self.add_message_ui('system',message)
                 self.music_worker.acknowledge_notification(job['job_id'])
                 self.notify(message)
-        if self.board_visible and (self._whiteboard_current_state or {}).get('content_type') == 'html':
-            self.html_whiteboard_renderer.ensure_layout()
-        self._account_budget()
-        if self.budget:
-            remaining = math.ceil(self.budget.remaining)
-            self.quota_label.configure(text=f'{remaining//60:02}:{remaining%60:02}')
-            self.quota_bar.set(self.budget.remaining / max(1, self.budget.limit))
-            self.quota_bar.configure(progress_color=GOLD if remaining <= self.budget.limit * .15 else GREEN)
-            if self.board_visible and (self._whiteboard_current_state or {}).get('content_type') == 'html' and (not remaining or self._quota_failed):
-                self.close_board()
-                self.notify('今日 HTML 額度已用完' if not self._quota_failed else '無法保存每日額度，HTML 已停用')
         self.dispatch()
         self._refresh_interaction_controls()
 
@@ -685,7 +930,8 @@ class VoiceAssistantUI(AssistantWindow):
 
     @staticmethod
     def _should_block_fullscreen_keyboard_shortcut(vk_code, flags=0, ctrl_down=False):
-        return vk_code in (0x7A, 0x1B) or AssistantWindow._should_block_fullscreen_keyboard_shortcut(vk_code, flags, ctrl_down)
+        # Plain Escape belongs to IME composition and the active web control.
+        return vk_code == 0x7A or AssistantWindow._should_block_fullscreen_keyboard_shortcut(vk_code, flags, ctrl_down)
 
     def _keyboard_guard_in_scope(self):
         if self._is_closing():
@@ -697,15 +943,16 @@ class VoiceAssistantUI(AssistantWindow):
         api.GetAncestor.argtypes = [ctypes.c_void_p, ctypes.c_uint]
         api.GetAncestor.restype = ctypes.c_void_p
         hwnd = api.GetForegroundWindow()
-        if hwnd and self._native_root and api.GetAncestor(hwnd, 2) == self._native_root:
+        if hwnd and self._native_root and api.GetAncestor(hwnd, GA_ROOTOWNER) == self._native_root:
             return True
-        self.html_whiteboard_renderer.set_keyboard_capture(False)
         return False
 
+    def _configure_whiteboard_keyboard_forwarding(self):
+        # Clicks inside the owned Edge window use Windows' native activation.
+        self.bind('<Button-1>', self._focus_clicked_region, add='+')
+
     def _forward_captured_whiteboard_key(self, *args, **kwargs):
-        if self._composer_focused or not self.board_visible:
-            return False
-        return super()._forward_captured_whiteboard_key(*args, **kwargs)
+        return False
 
     def _close_session(self):
         if self._is_closing():
@@ -713,6 +960,9 @@ class VoiceAssistantUI(AssistantWindow):
         self._account_budget(False)
         self._begin_ui_shutdown()
         self.pending.clear()
+        pending_meta = self.__dict__.get('_pending_meta')
+        if isinstance(pending_meta, dict):
+            pending_meta.clear()
         for cleanup in (self.whiteboard_markdown_renderer.clear, self.input_monitor.stop,
                 self.html_whiteboard_renderer.stop, lambda: self._set_keyboard_shortcut_block(False),
                 lambda: self._set_screensaver_block(False), lambda: self._set_display_awake(False),

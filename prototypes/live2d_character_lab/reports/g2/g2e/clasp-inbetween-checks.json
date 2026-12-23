@@ -1,0 +1,167 @@
+{
+  "holds": [
+    {
+      "side": 0,
+      "t": 0.214,
+      "drawings": [
+        "ArtMeshImage_57"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 0,
+      "t": 0.222,
+      "drawings": [
+        "ArtMeshImage_57"
+      ],
+      "maxChannelError": 1
+    },
+    {
+      "side": 0,
+      "t": 0.23,
+      "drawings": [
+        "ArtMeshImage_57"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 0,
+      "t": 0.737,
+      "drawings": [
+        "ArtMeshImage_58"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 0,
+      "t": 0.754,
+      "drawings": [
+        "ArtMeshImage_58"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 0,
+      "t": 0.76,
+      "drawings": [
+        "ArtMeshImage_58"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 1,
+      "t": 0.214,
+      "drawings": [
+        "ArtMeshImage_57"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 1,
+      "t": 0.222,
+      "drawings": [
+        "ArtMeshImage_57"
+      ],
+      "maxChannelError": 1
+    },
+    {
+      "side": 1,
+      "t": 0.23,
+      "drawings": [
+        "ArtMeshImage_57"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 1,
+      "t": 0.737,
+      "drawings": [
+        "ArtMeshImage_58"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 1,
+      "t": 0.754,
+      "drawings": [
+        "ArtMeshImage_58"
+      ],
+      "maxChannelError": 0
+    },
+    {
+      "side": 1,
+      "t": 0.76,
+      "drawings": [
+        "ArtMeshImage_58"
+      ],
+      "maxChannelError": 0
+    }
+  ],
+  "blendChecks": [
+    {
+      "side": 0,
+      "t": 0.2,
+      "registered": true,
+      "changed": 7889,
+      "rawMixDifference": 209.5,
+      "sharedAlphaLoss": 0
+    },
+    {
+      "side": 0,
+      "t": 0.245,
+      "registered": true,
+      "changed": 8742,
+      "rawMixDifference": 205,
+      "sharedAlphaLoss": 0
+    },
+    {
+      "side": 0,
+      "t": 0.718,
+      "registered": false,
+      "changed": 744,
+      "rawMixDifference": 0.5,
+      "sharedAlphaLoss": 0
+    },
+    {
+      "side": 0,
+      "t": 0.774,
+      "registered": true,
+      "changed": 4313,
+      "rawMixDifference": 213,
+      "sharedAlphaLoss": 53
+    },
+    {
+      "side": 1,
+      "t": 0.2,
+      "registered": true,
+      "changed": 7837,
+      "rawMixDifference": 208.5,
+      "sharedAlphaLoss": 0
+    },
+    {
+      "side": 1,
+      "t": 0.245,
+      "registered": true,
+      "changed": 8655,
+      "rawMixDifference": 203,
+      "sharedAlphaLoss": 0
+    },
+    {
+      "side": 1,
+      "t": 0.718,
+      "registered": false,
+      "changed": 757,
+      "rawMixDifference": 0.5,
+      "sharedAlphaLoss": 0
+    },
+    {
+      "side": 1,
+      "t": 0.774,
+      "registered": true,
+      "changed": 4256,
+      "rawMixDifference": 214,
+      "sharedAlphaLoss": 57
+    }
+  ],
+  "invertedFrames": 0
+}

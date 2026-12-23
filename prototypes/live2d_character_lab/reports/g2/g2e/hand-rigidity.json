@@ -1,0 +1,410 @@
+{
+  "framesPerSide": 501,
+  "units": "original drawing pixels",
+  "wristBandPx": [
+    0,
+    48
+  ],
+  "liftOpenKnuckleBandPx": [
+    174,
+    212
+  ],
+  "liftClosedKnuckleBandPx": [
+    194,
+    232
+  ],
+  "supportKnuckleBandPx": [
+    143,
+    184
+  ],
+  "sides": [
+    {
+      "lift-open": {
+        "forearm": {
+          "samples": 6783,
+          "maxErrorPx": 0.000033517652188652365,
+          "vertex": 103,
+          "progress": 0.202
+        },
+        "palm": {
+          "samples": 4046,
+          "maxErrorPx": 0.00003059664846173734,
+          "vertex": 31,
+          "progress": 0.144
+        },
+        "knuckles": {
+          "samples": 1071,
+          "maxErrorPx": 0.00003062782705385006,
+          "maxRadiusError3DPx": 0.000030304757139276717,
+          "vertex": 36,
+          "progress": 0.162
+        },
+        "digits": {
+          "samples": 3689,
+          "maxErrorPx": 0.00003126273099813612,
+          "maxRadiusError3DPx": 0.00002970037216698529,
+          "vertex": 40,
+          "progress": 0.23
+        }
+      },
+      "support-open": {
+        "forearm": {
+          "samples": 29722,
+          "maxErrorPx": 0.000031410165511418867,
+          "vertex": 15,
+          "progress": 0.484
+        },
+        "palm": {
+          "samples": 11580,
+          "maxErrorPx": 0.000061030050841598404,
+          "vertex": 50,
+          "progress": 0.296
+        },
+        "knuckles": {
+          "samples": 4246,
+          "maxErrorPx": 0.00006104142895509485,
+          "maxRadiusError3DPx": 0.00006103737776186335,
+          "vertex": 62,
+          "progress": 0.506
+        },
+        "digits": {
+          "samples": 10036,
+          "maxErrorPx": 0.00006217401827018082,
+          "maxRadiusError3DPx": 0.000060905419701384744,
+          "vertex": 72,
+          "progress": 0.482
+        }
+      },
+      "lift-half": {
+        "forearm": {
+          "samples": 1728,
+          "maxErrorPx": 0.00003172411914842974,
+          "vertex": 105,
+          "progress": 0.216
+        },
+        "palm": {
+          "samples": 1184,
+          "maxErrorPx": 0.000030634334855602975,
+          "vertex": 26,
+          "progress": 0.252
+        },
+        "knuckles": {
+          "samples": 448,
+          "maxErrorPx": 0.000030400621336492697,
+          "maxRadiusError3DPx": 0.000029730087064194777,
+          "vertex": 66,
+          "progress": 0.234
+        },
+        "digits": {
+          "samples": 896,
+          "maxErrorPx": 0.0000308135840348528,
+          "maxRadiusError3DPx": 0.000026553121358574572,
+          "vertex": 53,
+          "progress": 0.234
+        }
+      },
+      "lift-closed": {
+        "digits": {
+          "samples": 1580,
+          "maxErrorPx": 0.00003193115320111797,
+          "maxRadiusError3DPx": 0.0000260936273406287,
+          "vertex": 3,
+          "progress": 0.456
+        },
+        "knuckles": {
+          "samples": 5135,
+          "maxErrorPx": 0.00003287107119055517,
+          "maxRadiusError3DPx": 0.000031179019863714075,
+          "vertex": 4,
+          "progress": 0.468
+        },
+        "palm": {
+          "samples": 20935,
+          "maxErrorPx": 0.00003326209618273294,
+          "vertex": 10,
+          "progress": 0.482
+        },
+        "forearm": {
+          "samples": 19750,
+          "maxErrorPx": 0.00003322522945132245,
+          "vertex": 59,
+          "progress": 0.228
+        }
+      },
+      "support-half": {
+        "forearm": {
+          "samples": 2812,
+          "maxErrorPx": 0.000030746514981180096,
+          "vertex": 109,
+          "progress": 0.776
+        },
+        "palm": {
+          "samples": 1064,
+          "maxErrorPx": 0.00003096823319821301,
+          "vertex": 155,
+          "progress": 0.778
+        },
+        "knuckles": {
+          "samples": 494,
+          "maxErrorPx": 0.000033423189540709206,
+          "maxRadiusError3DPx": 0.000032329324909596835,
+          "vertex": 154,
+          "progress": 0.732
+        },
+        "digits": {
+          "samples": 1140,
+          "maxErrorPx": 0.000033381186733998054,
+          "maxRadiusError3DPx": 0.00003281066271654254,
+          "vertex": 85,
+          "progress": 0.772
+        }
+      },
+      "support-forearm": {
+        "forearm": {
+          "samples": 8127,
+          "maxErrorPx": 0.000030649741057625506,
+          "vertex": 47,
+          "progress": 0.79
+        }
+      },
+      "support-grip": {
+        "palm": {
+          "samples": 3483,
+          "maxErrorPx": 0.000031120067131757754,
+          "vertex": 0,
+          "progress": 0.752
+        },
+        "forearm": {
+          "samples": 1161,
+          "maxErrorPx": 0.00003059844681795463,
+          "vertex": 9,
+          "progress": 0.788
+        },
+        "knuckles": {
+          "samples": 1161,
+          "maxErrorPx": 0.00003316101269489855,
+          "maxRadiusError3DPx": 0.00003170797536711234,
+          "vertex": 51,
+          "progress": 0.756
+        },
+        "digits": {
+          "samples": 2580,
+          "maxErrorPx": 0.0000334073291926556,
+          "maxRadiusError3DPx": 0.00003151902993181466,
+          "vertex": 35,
+          "progress": 0.816
+        }
+      },
+      "support-fingertips": {
+        "digits": {
+          "samples": 1944,
+          "maxErrorPx": 0.00003310990505106812,
+          "maxRadiusError3DPx": 0.00002973778640580349,
+          "vertex": 15,
+          "progress": 0.846
+        },
+        "knuckles": {
+          "samples": 648,
+          "maxErrorPx": 0.00003372840368880556,
+          "maxRadiusError3DPx": 0.00003062139098375383,
+          "vertex": 8,
+          "progress": 0.822
+        }
+      }
+    },
+    {
+      "lift-open": {
+        "forearm": {
+          "samples": 6783,
+          "maxErrorPx": 0.000033517652188652365,
+          "vertex": 103,
+          "progress": 0.202
+        },
+        "palm": {
+          "samples": 4046,
+          "maxErrorPx": 0.00003059664846173734,
+          "vertex": 31,
+          "progress": 0.144
+        },
+        "knuckles": {
+          "samples": 1071,
+          "maxErrorPx": 0.00003062782705385006,
+          "maxRadiusError3DPx": 0.000030304757139276717,
+          "vertex": 36,
+          "progress": 0.162
+        },
+        "digits": {
+          "samples": 3689,
+          "maxErrorPx": 0.00003126273099813612,
+          "maxRadiusError3DPx": 0.00002970037216698529,
+          "vertex": 40,
+          "progress": 0.23
+        }
+      },
+      "support-open": {
+        "forearm": {
+          "samples": 29722,
+          "maxErrorPx": 0.000031410165511418867,
+          "vertex": 15,
+          "progress": 0.484
+        },
+        "palm": {
+          "samples": 11580,
+          "maxErrorPx": 0.000061030050841598404,
+          "vertex": 50,
+          "progress": 0.296
+        },
+        "knuckles": {
+          "samples": 4246,
+          "maxErrorPx": 0.00006104142895509485,
+          "maxRadiusError3DPx": 0.00006103737776186335,
+          "vertex": 62,
+          "progress": 0.506
+        },
+        "digits": {
+          "samples": 10036,
+          "maxErrorPx": 0.00006217401827018082,
+          "maxRadiusError3DPx": 0.000060905419701384744,
+          "vertex": 72,
+          "progress": 0.482
+        }
+      },
+      "lift-half": {
+        "forearm": {
+          "samples": 1728,
+          "maxErrorPx": 0.00003172411914842974,
+          "vertex": 105,
+          "progress": 0.216
+        },
+        "palm": {
+          "samples": 1184,
+          "maxErrorPx": 0.000030634334855602975,
+          "vertex": 26,
+          "progress": 0.252
+        },
+        "knuckles": {
+          "samples": 448,
+          "maxErrorPx": 0.000030400621336492697,
+          "maxRadiusError3DPx": 0.000029730087064194777,
+          "vertex": 66,
+          "progress": 0.234
+        },
+        "digits": {
+          "samples": 896,
+          "maxErrorPx": 0.0000308135840348528,
+          "maxRadiusError3DPx": 0.000026553121358574572,
+          "vertex": 53,
+          "progress": 0.234
+        }
+      },
+      "lift-closed": {
+        "digits": {
+          "samples": 1580,
+          "maxErrorPx": 0.00003291588030604061,
+          "maxRadiusError3DPx": 0.000024938506761884582,
+          "vertex": 107,
+          "progress": 0.434
+        },
+        "knuckles": {
+          "samples": 5135,
+          "maxErrorPx": 0.00003378035761106177,
+          "maxRadiusError3DPx": 0.00003203926303640969,
+          "vertex": 105,
+          "progress": 0.432
+        },
+        "palm": {
+          "samples": 20935,
+          "maxErrorPx": 0.00003136615270568371,
+          "vertex": 91,
+          "progress": 0.462
+        },
+        "forearm": {
+          "samples": 19750,
+          "maxErrorPx": 0.000031926158268373944,
+          "vertex": 47,
+          "progress": 0.222
+        }
+      },
+      "support-half": {
+        "forearm": {
+          "samples": 2812,
+          "maxErrorPx": 0.000030746514981180096,
+          "vertex": 109,
+          "progress": 0.776
+        },
+        "palm": {
+          "samples": 1064,
+          "maxErrorPx": 0.00003096823319821301,
+          "vertex": 155,
+          "progress": 0.778
+        },
+        "knuckles": {
+          "samples": 494,
+          "maxErrorPx": 0.000033423189540709206,
+          "maxRadiusError3DPx": 0.000032329324909596835,
+          "vertex": 154,
+          "progress": 0.732
+        },
+        "digits": {
+          "samples": 1140,
+          "maxErrorPx": 0.000033381186733998054,
+          "maxRadiusError3DPx": 0.00003281066271654254,
+          "vertex": 85,
+          "progress": 0.772
+        }
+      },
+      "support-forearm": {
+        "forearm": {
+          "samples": 8127,
+          "maxErrorPx": 0.000030649741057625506,
+          "vertex": 47,
+          "progress": 0.79
+        }
+      },
+      "support-grip": {
+        "palm": {
+          "samples": 3483,
+          "maxErrorPx": 0.000031120067131757754,
+          "vertex": 0,
+          "progress": 0.752
+        },
+        "forearm": {
+          "samples": 1161,
+          "maxErrorPx": 0.00003059844681795463,
+          "vertex": 9,
+          "progress": 0.788
+        },
+        "knuckles": {
+          "samples": 1161,
+          "maxErrorPx": 0.00003316101269489855,
+          "maxRadiusError3DPx": 0.00003170797536711234,
+          "vertex": 51,
+          "progress": 0.756
+        },
+        "digits": {
+          "samples": 2580,
+          "maxErrorPx": 0.0000334073291926556,
+          "maxRadiusError3DPx": 0.00003151902993181466,
+          "vertex": 35,
+          "progress": 0.816
+        }
+      },
+      "support-fingertips": {
+        "digits": {
+          "samples": 1836,
+          "maxErrorPx": 0.000032901854126942265,
+          "maxRadiusError3DPx": 0.000025862338262072626,
+          "vertex": 2,
+          "progress": 0.816
+        },
+        "knuckles": {
+          "samples": 648,
+          "maxErrorPx": 0.00003233260547841036,
+          "maxRadiusError3DPx": 0.000032116287393080256,
+          "vertex": 16,
+          "progress": 0.786
+        }
+      }
+    }
+  ]
+}

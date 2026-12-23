@@ -25,7 +25,9 @@
 | torch | 2.10.0 | 2.13.0 |
 | torchaudio | 2.10.0 | 2.11.0 |
 
-TorchAudio 2.11 使用 stable ABI，官方支援 PyTorch 2.11 及其後版本，詳見 [官方 compatibility 說明](https://docs.pytorch.org/audio/stable/installation.html)。Gemini payload／PCM 格式對照 [Google speech generation 文件](https://ai.google.dev/gemini-api/docs/speech-generation)；Antigravity 1.4.3 的 Windows archive hash 對照 [官方 ACP Registry](https://github.com/agentclientprotocol/registry/blob/main/antigravity-acp/agent.json)。
+TorchAudio 2.11 使用 stable ABI，官方支援 PyTorch 2.11 及其後版本。 [官方 compatibility 說明](https://docs.pytorch.org/audio/stable/installation.html)
+
+Gemini payload 和 PCM 格式依照官方文件。 [Google speech generation 文件](https://ai.google.dev/gemini-api/docs/speech-generation)
 
 **保留的 compatibility 例外：`setuptools==80.9.0`。** `resemblyzer==0.1.4` 所依賴的 `webrtcvad` 仍 import `pkg_resources`，直接升級至移除此 API 的 setuptools 會破壞聲紋 backend。掃描仍回報以下兩項 unique advisories，沒有將它們標成已修復或忽略掃描結果：
 

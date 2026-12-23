@@ -1,14 +1,22 @@
 # 愛管家單一 Live2D 模型實驗室
 
-**v11 已完成原生工程與展示頁。** v5 閉眼、v6 視線、v7 嘴型、v8.1 眉毛修正與 v9 頭頸側傾已獲使用者確認。v11 涵蓋髮緣與日常聆聽，完整手勢與整體質感仍待驗收。更新日期為 2026-11-18。
+**正式對話視窗使用 Sophia v3-r3。** [Windows 安裝與驗證](../../live2d/README.md) · [製作交接](HANDOFF.md)
 
-目標是在此獨立資料夾，以同一個標準 Live2D 模型支援現有五種狀態、七種主要姿勢及播放音訊嘴型同步。先完成獨立展示與使用者質感驗收，再另行評估整合。
+G5 第四輪的 v2-r25 審片紀錄保留在 [審片頁](reports/v2-r25/review.html) 與 [驗證及重建說明](reports/v2-r25/README.md)。影片及離線審片包由本機工具產生。
+
+**G2 七姿勢單模型已可獨立試播。** 在原畫影格選單切換待機、收音、托腮、雙手靠下巴、舉食指、靠胸與攤掌，即可對照同一份 Cubism 模型與原畫。播放音檔可檢查嘴型。[原生模型預覽](http://127.0.0.1:5187/seven-poses.html) · [檢查紀錄與可攜模型包](reports/g2/seven-poses/README.md) · [全案里程碑](PLAN.md#9-分階段工作與交付門檻)
+
+這個實驗室用同一個 Live2D 模型驗證五種狀態、七種主要姿勢及播放音訊的嘴型同步，並保留獨立展示與製作工具。
 
 - [完整規劃書](PLAN.md)：範圍、素材、單模型設計、架構、時程、風險與決策門檻。
 - [開源 rigging 工具評估](OPEN_SOURCE_RIGGING.md)：PSD2Live 優先試驗，其他工具的用途與限制。
 - [驗收清單](ACCEPTANCE.md)：測試案例、量測方法、主觀評分與簽核紀錄。
 - [現有素材總覽](references/current_states.jpg)：30 張原始影格的縮圖，僅供比對。
 - [素材清冊](references/inventory.json)：原始路徑、尺寸、SHA-256 與盤點版本。
+
+**[標準手型素材庫](authoring/standard-hands/README.md)** 涵蓋五個狀態、七種姿勢與十二種手型，附左右共 24 張透明 PNG、原圖疊圖及逐格配對。
+
+**交握上手與下手已接入原生模型。** 待機交握及「交握 → 托腮」共用標準手型 01、02。上手保留原圖貼近指節網格的外緣，下手的掌緣清除了舊圖殘留的衣料。支撐手半彎時從同一張下手素材沿指節旋轉取樣。托肘接觸的前後圖依袖緣外實際露出的指節對位。[獨立播放器](http://127.0.0.1:5187/shared-face.html?gesture=1&pose=clasp-to-chin&revision=standard-clasp) · [原生工程](authoring/standard-hands/governess-standard-clasp.psd2live) · [Cubism 分件實拍](reports/g2/g2e/standard-clasp-render.png) · [端點原圖疊合](reports/g2/g2e/original-hand-endpoints.png)
 
 ## 本機啟動
 
@@ -34,7 +42,45 @@ G2a 用一個連續網格支撐肩峰到手肘的袖側外框。下放與抬臂�
 
 G2a 素材由 `node tools/prepare-gesture-g2a.mjs` 產生。用 WSL2 執行 `python3 -B tools/rig-gesture-g2a.py`，以 PSD2Live 3.6.7 產生 `.cache` 內的工程與匯出候選。瀏覽器驗證使用 `npm.cmd run test:gesture`，涵蓋原有臉部網格、袖側外框、端點疊圖及語音與手勢同時播放。[測試結果](reports/g2/g2a/results.json) · [中間姿勢參考](authoring/gesture-g2a/inbetween-pose-reference.png) · [ImageGen 提示詞](authoring/gesture-g2a/inbetween-prompt.txt)
 
-**[G2b 手靠胸前](http://127.0.0.1:5187/shared-face.html?gesture=1&pose=chest&revision=g2b-seams) 待質感驗收。** 預覽用「說話手勢」在舉食指與靠胸之間切換，兩種動作共用同一份模型。靠胸手型擷取自 `speaking_3`，保留拇指輪廓與指縫，依同一肩寬基準校正掌部。抬手時保持肘腕長度，腕點到位後切換手型，再局部展開手指。左右側的托肘掌面留在袖子後方，包住手肘的指尖在袖子前方，兩個部件一起跟隨手肘。為維持肘腕比例，靠胸腕點比原圖約高 28 px、向胸口中央移動 16 px（900 px 預覽）。[原圖與左右側對照](reports/g2/g2b/hand-on-chest-comparison.png) · [過渡修整前後對照](reports/g2/g2b/seams-and-occlusion.png) · [G2b 可編輯工程](authoring/gesture-g2a/governess-g2b.psd2live) · [G2a 備份](authoring/checkpoints/gesture-g2a/governess-g2a.psd2live)
+**[G2b 手靠胸前](http://127.0.0.1:5187/shared-face.html?gesture=1&pose=chest&revision=g2b-shoulders) 待質感驗收。** 手從托腮沿較短的弧線移到胸前。前臂和手掌使用連續皮膚網格，各指姿的網格共用肘部 deformer、腕點與掌軸。原圖供收攏與張開端點，ImageGen 提供兩個中間指型。預覽以原生參數 `ParamGestureChestShape` 選擇當格手型，避免展指時疊出兩套指尖。腕部形變分布在關節附近，肘到腕保持同一長度。下方支撐手透過兩段定長骨骼求解肘點。袖口、前臂與手掌共用剛體旋轉，掌面在袖後，接觸的指尖在袖前。靠胸端點沿用托肘接觸，原圖 speaking_3 的下手則已收到腰前。左右手共用同一模型。 [手型參考](authoring/gesture-g2a/chest-unfold-reference.png) · [ImageGen 提示詞](authoring/gesture-g2a/chest-unfold-prompt.txt) · [G2b 可編輯工程](authoring/gesture-g2a/governess-g2b.psd2live)
+
+「正常」速度靠胸 0.88 秒、舉食指 1.18 秒。「慢速檢查」維持 4.8 秒，也能拖動進度定位。靠胸的位移使用 minimum-jerk 曲線緩入緩出，手臂接近定位時接上展指。秒數是依角色動作幅度和關鍵姿勢可讀性選定的動畫節奏。 [Flash 與 Hogan 的手臂運動研究](https://pubmed.ncbi.nlm.nih.gov/4020415/) · [Animation Mentor 的手繪動畫 Timing 實例](https://www.animationmentor.com/blog/timing-the-12-basic-principles-of-animation/)
+
+以 575 px 肩寬換算，前臂長 395.09 px，上臂的參考長 489.84 px，掌長 162.27 px、掌寬 128.68 px，單位皆為原圖座標。靠胸動作的兩個肩點沿鎖骨弧線移動，上臂繞各自肩點旋轉。沿用托腮圖的肩肘距離，靠胸側約 406 px，支撐側約 487.6 px。靠胸手腕的終點因此比上一版往胸口中央移約 52 px、往上約 13 px。腕角以畫面的前臂與掌軸夾角記錄。`npm.cmd run test:gesture` 在雙側動畫鍵及鍵間中點量測肩頭位移、肩肘與肘腕距離、上袖布料標記間距、掌長、腕軸、換手型的透明度和定位，也逐頂點檢查支撐手及袖管是否維持剛性。`npm.cmd run test:gesture:contact` 按 ArtMesh 分層渲染，檢查袖口、肘部和托肘指尖的接觸。 [上臂修正前後](reports/g2/g2b/upper-arm-before-after.png) · [支撐臂修正前後](reports/g2/g2b/support-arm-before-after.png) · [雙側關節中軸](reports/g2/g2b/joint-axes.png) · [正常速度錄影](reports/g2/g2b/chest-motion.webm) · [關節與速度結果](reports/g2/g2a/results.json) · [接觸像素檢查](reports/g2/g2b/contact-checks.json)
+
+**G2c 托腮到攤掌。** 托腮後先由肘帶動前臂離開下巴，手指逐段鬆開，掌面接近側向時換到攤掌圖，再伸直手指。支撐手以兩段定長手臂跟著肘部移動。攤掌的獨立語氣動作從手已抬起開始，前臂繞肘向外帶出 12° 後小幅收回。兩段都可鏡射、拖曳進度、慢放及搭配音訊嘴型。[托腮到攤掌](http://127.0.0.1:5187/shared-face.html?gesture=1&pose=palm-transition) · [攤掌語氣動作](http://127.0.0.1:5187/shared-face.html?gesture=1&pose=palm)
+
+轉場由實驗室播放器驅動同一模型的 ArtMesh。前臂在畫面平面內繞肘旋轉，主動側上臂以固定 489.84 px 骨長和深度角重建兩端投影。手指投影隨掌面翻轉而變化，腕點與掌根在同一條軌跡上。轉場保留托腮側支撐手的接觸位置，攤掌端點的露出部位沿用原生掌面圖。
+
+以相同進度疊圖校正三次手型切換。拇指在掌面側轉時收進輪廓，再隨掌面打開。袖口、前臂和肘部外框各自對齊，腕、掌、肘標記固定在同一骨架。每格只顯示一套手型。用 `npm.cmd run test:gesture:palm-handoffs` 取樣檢查外框差異及新增的網格翻折。量測用前後輪廓互異的面積除以兩個輪廓的聯集面積。放大仍能辨認部分指尖與掌紋換型。[換型前後疊圖](reports/g2/palm-transition/handoff-detail.png) · [輪廓量測](reports/g2/palm-transition/handoff-detail.json) · [骨長量測](reports/g2/palm-transition/results.json)
+
+用 `npm.cmd run test:gesture:palm-transition` 在 Cubism 渲染後檢查左右臂骨長、手部換型、倒放和音訊播放。原生工程中的胸前手型參數已修正純托腮狀態誤顯示其他手型。此版轉場由 `viewer/palm-transition.ts` 計算，原生工程提供模型與既有參數。[原生模型工程](authoring/gesture-g2c/governess-palm-flow.psd2live)
+
+攤掌取自 `speaking_7`／`speaking_8` 的同一手部圖樣，補圓了原圖兩個被截平的指尖。依共用骨架的 395.09 px 前臂長，端點腕部比原圖上移約 50 px。手掌整體平移，保留原圖尺寸與拇指方向。支撐手沿用舉食指的已抬臂姿勢。驗證以 `npm.cmd run test:gesture:palm` 抽查左右側各 51 個進度，含倒放、雙臂骨長、腕掌與各手指尺寸、單次載入及同步語音。[原始座標疊圖](reports/g2/g2c/source-overlay.png) · [腕點對齊疊圖](reports/g2/g2c/hand-overlay.png) · [骨長與鏡射檢查](reports/g2/g2c/results.json)
+
+重建素材用 Python 執行 `tools/prepare-gesture-palm.py`，再於 WSL2 以 PSD2Live 3.6.7 執行 `python3 -B tools/rig-gesture-palm.py`。匯出候選存於 `.cache/gesture-palm-candidate`。播放擷取完成後，以 Python 執行 `tools/gesture-palm-overlay.py` 產生疊圖與原圖定位數值。
+
+**G2d 待機交握與共用軀幹。** 現有的待機、托腮、舉食指、靠胸及攤掌共用頭臉、衣領、胸腹、外套主體和裙身。原本與軀幹畫在一起的說話姿勢素材，裁成另一側衣袖與托肘附近的局部接合片。共用軀幹的未遮擋區來自原圖，交握下面的衣料以另兩張原圖的可見布料對齊補齊。[待機預覽](http://127.0.0.1:5187/shared-face.html?gesture=1&pose=idle) · [可編輯工程](authoring/gesture-g2d/governess-idle-clasp.psd2live)
+
+待機沿用原圖不對稱的交握手勢。左右衣袖各自跟隨定長肩肘腕，兩隻手共用位移維持接觸，上方握手蓋住後方手腕。交握微動約 3.8 秒，可單獨播放，也可用「播放日常聆聽」結合視線、眨眼、點頭和音訊嘴型。[原圖及模型對照](reports/g2/g2d/idle-comparison.png) · [共用軀幹檢查](reports/g2/g2d/shared-torso-poses.png) · [骨長與單模型驗證](reports/g2/g2d/results.json)
+
+重建使用 `tools/prepare-idle-clasp.py`，再於 WSL2 執行 `python3 -B tools/rig-idle-clasp.py`。使用 `npm.cmd run test:gesture:idle` 驗證腕點、指尖、繪製順序，以及五個預覽模式使用同一個軀幹 ArtMesh。共用軀幹與待機微動儲存在原生模型，實驗室播放器負責切換遮擋圖層。
+
+靠胸手勢在實驗室播放器中修整對側肩線。左右側共用同一套鏡射輪廓修正，於手臂靠近胸口時逐步套在肩部衣料邊緣。執行 `node tools/chest-shoulder-test.mjs` 可比對原圖 `speaking_3` 的肩部外輪廓，並檢查左右各 31 幀的三角網格朝向。[肩線前後對照](reports/g2/g2d/chest-shoulder-comparison.png) · [逐格驗證結果](reports/g2/g2d/chest-shoulder.json)
+
+**G2e 交握到托腮。** 轉場約 1.24 秒。兩側從起點沿用托腮的衣袖，衣袖與皮膚各自沿同一條肘腕中軸做剛性運動。袖口以遮擋露出前臂皮膚，衣料修形集中在肘點後方。支撐手從前景衣袖下方滑向手肘，再扣住外側。手掌可獨立換手型，支撐手鬆開時保留原圖可見的指尖。不同姿勢的肘腕畫面距離用深度投影計算，左右使用相同骨長、同一軀幹和模型。靠耳轉場仍待製作。[播放器](http://127.0.0.1:5187/shared-face.html?gesture=1&pose=clasp-to-chin) · [逐格對照](reports/g2/g2e/clasp-to-chin.png) · [端點原圖疊圖](reports/g2/g2e/endpoint-overlay.png) · [骨長、前臂圖案和遮擋驗證](reports/g2/g2e/results.json)
+
+這個轉場沿用原畫的交握手與托腮手。鬆手時，每側從袖口內到前臂、腕、掌根使用一片連續皮膚。手腕兩側的墨線和陰影在製作貼圖時接合。同一腕點帶動兩種指姿。依各原畫的指節方向微調掌面角度，指端繞指節轉動，腕口持續貼合袖緣。在支撐側，指尖保留獨立的前後遮擋，讓手指能繞到袖肘前方。原生轉場使用九個分件，含抬手和托肘各一張中間手型。細部姿勢和交握到托腮的播放控制在 `viewer/clasp-to-chin.ts`。[前一版腕口接合對照](reports/g2/g2e/wrist-motion-before-after.webp) · [腕部修正前後](reports/g2/g2e/wrist-continuity.png) · [輪廓與角速度量測](reports/g2/g2e/wrist-continuity.json) · [原畫端點疊圖](reports/g2/g2e/original-hand-endpoints.png) · [右側實速](reports/g2/g2e/clasp-review-right.webp) · [左側實速](reports/g2/g2e/clasp-review-left.webp)
+
+原畫素材與可編輯工程位於 `authoring/gesture-g2e/`。啟動預覽後執行 `node tools/extract-clasp-support.mjs` 取得托腮原圖層。以具備 Pillow、NumPy、SciPy 的 Python 執行 `tools/prepare-clasp-to-chin.py`，再於 WSL2 執行 `python3 -B tools/rig-clasp-to-chin.py` 匯出模型及 `governess-continuous-wrist.psd2live`。以 `node tools/clasp-to-chin-test.mjs` 檢查雙側骨長、掌軸、換型角速度與口型疊加，以 `node tools/clasp-to-chin-visual-test.mjs` 測量腕口覆蓋及墨線外框。
+
+G2e 的交握與托腮端點沿用原畫。抬手的中間指姿採用依原畫繪製並等比對位的半握手。托肘的中間指姿從原畫支撐手取樣，指端繞掌側固定的指節中心轉動，腕與掌根保留原形。腕部的旋轉過渡位於從腕點向掌側延伸的 48 個原圖像素內。雙側各 501 個進度點的驗證將模型頂點對回原畫。托肘時另以指節為中心，重建可見指段的旋轉與深度。啟動預覽後執行 `node tools/clasp-hand-rigidity.mjs` 即可重測。執行 `node tools/clasp-finger-handoffs.mjs .cache/clasp-hands` 後，可用 `python tools/clasp-hand-shape-overlay.py .cache/clasp-hands reports/g2/g2e` 重建同角度疊圖。[同角度掌形疊圖](reports/g2/g2e/hand-shape-overlay.png) · [逐部件最大偏差](reports/g2/g2e/hand-rigidity.json) · [雙側換指姿慢放](reports/g2/g2e/clasp-inbetween-slow.webp)
+
+托肘採用原畫中可見的指緣與虎口遮擋。原圖腕點沿掌軸向前 143–184 px 為指節彎曲區，更遠的指端作定半徑旋轉。最後接觸時，指節沿掌寬方向的軸向袖後彎，僅指端有深度投影。驗證時一併重建深度分量，核對關節到指端的空間距離。以 `python tools/prepare-clasp-inbetweens.py` 準備中間手型，再用 WSL2 的 `python3 -B tools/rig-clasp-inbetweens.py` 匯出九分件工程。以 `python tools/clasp-support-curl-review.py` 比較腕掌像素及四個可見指尖的墨線位置。[可編輯工程](authoring/gesture-g2e/governess-clasp-hand-inbetweens.psd2live) · [托肘原畫與修正疊圖](reports/g2/g2e/support-curl-proportions.png) · [雙側換型逐格放大](reports/g2/g2e/clasp-inbetween-sequence.png)
+
+G2e 仍待質感驗收。鬆手約 22% 與托肘約 75% 各有一個實心中間手型。20% 與 24.5% 附近依原畫逐指標記拇指、指節與指尖，兩側共用腕部座標。在這兩處及 77.4% 附近，播放器單獨取出前後兩張手圖，在腕部座標下對齊指緣，再依原圖層順序繪製袖口與衣身。從腕點往前 88 個原圖像素內保留原墨線。71.8% 附近仍沿用原有疊化。放大慢看，鬆手時蜷指內側與托肘時掌底仍有較淡的副線。托腮端點的掌寬與蜷指輪廓也可從原畫疊圖看出差異。[抬手放大](reports/g2/g2e/original-lift.png) · [托肘放大](reports/g2/g2e/original-hold.png) · [同姿勢直接疊化與播放器實拍](reports/g2/g2e/clasp-ink-before-after.png) · [墨線與正倒播量測](reports/g2/g2e/clasp-ink-checks.json)
+
+原生模型提供各手型。上述腕掌微調、指節運動和墨線對齊由獨立 Web 播放器執行，單獨載入 .moc3 時無法重現完整轉場。重現量測時，執行 `node tools/clasp-finger-handoffs.mjs .cache/clasp-hands` 擷取左右正播、倒播與分層影格，再執行 `python tools/clasp-ink-review.py .cache/clasp-hands`。若更換原畫或指節位置，使用具備 NumPy、SciPy、Pillow 及 OpenCV 的製作環境執行 `python tools/fit-clasp-ink.py .cache/clasp-hands design/clasp-ink-flow.json` 重建墨線對位資料，再重新擷取畫面驗證。
 
 **轉頭版本：[小角度轉頭／俯仰 v10](http://127.0.0.1:5187/shared-face.html?turn=1)。** 沿用同一模型，轉頭參數限制 ±6、俯仰限制 ±4；可與側傾、眉眼、視線及音訊嘴型組合。「慢速轉頭檢查」「慢速俯仰檢查」可暫停。頸根／肩部固定，眉尾會隨轉頭保留髮際接合。見 [製作與檢查](design/HEAD_TURN.md)、[無聲錄影](reports/g2/head-turn-v10.webm)。
 

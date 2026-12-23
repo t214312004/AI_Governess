@@ -26,10 +26,14 @@ from utils.startup_diagnostics import app_path, local_readiness, safe_error, val
 
 BACKENDS = ('codex_cli', 'claude_code', 'opencode_cli', 'grok_cli', 'antigravity_cli')
 STEPS = ('AI 服務', '聲音與裝置', '互動與使用限制', '進階選項', '確認與啟動')
-BACKEND_NAMES={'codex_cli':'Codex CLI','claude_code':'Claude Code','opencode_cli':'OpenCode CLI','grok_cli':'Grok CLI','antigravity_cli':'Antigravity ACP'}
+BACKEND_NAMES={'codex_cli':'Codex CLI','claude_code':'Claude Code','opencode_cli':'OpenCode CLI','grok_cli':'Grok CLI','antigravity_cli':'Antigravity CLI'}
 COMMON_PATHS={('hot_listen','enabled'),('hot_listen','timeout_seconds'),('user_activity_prompt','enabled'),
     ('user_activity_prompt','text'),('heartbeat','enabled'),('heartbeat','interval_minutes'),
     ('whisper_audio_archive','enabled'),('whisper_audio_archive','write_transcript_sidecar'),('speaker_recognition','enabled')}
+DAILY_QUOTA_FIELDS = {
+    ('whiteboard', 'html_daily_minutes'): 'HTML',
+    ('whiteboard', 'music_daily_minutes'): '音樂小天地',
+}
 LABELS = json.loads(Path(__file__).with_name('field_labels.json').read_text(encoding='utf-8'))
 
 
@@ -118,7 +122,10 @@ class StartupView(ctk.CTkFrame):
         self.backend_label=ctk.StringVar(value=BACKEND_NAMES.get(backend,backend))
         self.voice_in = ctk.StringVar(value='語音 + 文字' if defaults.get('interaction', {}).get('voice_input', True) else '固定文字')
         self.voice_out = ctk.StringVar(value='語音 + 文字' if defaults.get('interaction', {}).get('voice_output', True) else '固定文字')
-        self.minutes = ctk.StringVar(value=str(defaults['whiteboard'].get('html_daily_minutes', 30)))
+        self.daily_minutes = {
+            path: ctk.StringVar(value=str(defaults[path[0]].get(path[1], 30)))
+            for path in DAILY_QUOTA_FIELDS
+        }
         self.font_size = ctk.StringVar(value=str(defaults['ui'].get('chat_font_size', 21)))
         self.editors = []
         self.grid_columnconfigure(1,weight=1)
@@ -225,7 +232,9 @@ class StartupView(ctk.CTkFrame):
             model += ' · Fast'
         values=[('Backend',self.backend.get().replace('_cli','').replace('_',' ').title()),
                 ('Model',model),('輸入',self.voice_in.get()),
-                ('輸出',self.voice_out.get()),('HTML 額度',self.minutes.get()+' 分鐘 / 日')]
+                ('輸出',self.voice_out.get()),
+                ('每日額度', '\n'.join(f'{name} {self.daily_minutes[path].get()} 分鐘'
+                                    for path, name in DAILY_QUOTA_FIELDS.items()))]
         stt,tts,voice=self._audio_selection()
         values.extend([('語音辨識',stt),('語音輸出',tts+(' / '+voice if tts=='gemini' else ''))])
         for key,value in values:
@@ -248,11 +257,12 @@ class StartupView(ctk.CTkFrame):
 
     def collect(self):
         try:
-            try: minutes=int(self.minutes.get())
-            except ValueError: raise SettingsError(('whiteboard','html_daily_minutes'),'請填 0–1440 的整數分鐘') from None
-            if not 0<=minutes<=1440:
-                raise SettingsError(('whiteboard','html_daily_minutes'),'請填 0–1440 的整數分鐘')
             candidate=deepcopy(self.settings)
+            for path, variable in self.daily_minutes.items():
+                try:
+                    assign(candidate, path, int(variable.get()))
+                except ValueError:
+                    raise SettingsError(path, '請填 0–1440 的整數分鐘') from None
             for path,variable,original in self.editors:
                 field=self.field_controls.get(path)
                 assign(candidate,path,field.parse() if field else parse_field(variable.get(),original,path))
@@ -262,7 +272,6 @@ class StartupView(ctk.CTkFrame):
                 self.gemini_cli_editor.apply_to(candidate)
             candidate['interaction'].update(voice_input=self.voice_in.get()!='固定文字',voice_output=self.voice_out.get()!='固定文字',update_cli=False)
             candidate['llm']['active_backend']=self.backend.get()
-            candidate['whiteboard']['html_daily_minutes']=minutes
             try: candidate['ui']['chat_font_size']=int(self.font_size.get())
             except ValueError: raise SettingsError(('ui','chat_font_size'),'請選擇 16–32 px 的字級') from None
             if candidate['tts']['backend']=='bluemagpie': candidate['tts']['bluemagpie']['enabled']=True
@@ -300,14 +309,14 @@ class StartupView(ctk.CTkFrame):
             antigravity = self.backend.get()=='antigravity_cli'
             body=self.section('AI 服務')
             self.field(body,'選擇 AI 服務',self.backend_label,list(BACKEND_NAMES.values()),self.change_backend)
-            hint=('使用官方 agy-acp-server 與 Google AI Pro 個人訂閱；僅提供 Gemini 模型。請先安裝，再登入有 Pro 訂閱的 Google 帳號。'
+            hint=('使用 Antigravity CLI 的內建 agy acp，搭配 Google AI Pro 個人訂閱與 Gemini 模型。已在 agy 登入的帳號可直接查詢模型。'
                   if antigravity else '使用已安裝並登入的 CLI。先查詢可用模型；更新 CLI 是另外的選用操作。')
             label(body,hint,12,color=MUTED,wraplength=300,anchor='w').pack(fill='x',pady=10)
             try:
                 executable=CliCatalog._executable(self.backend.get(),self.settings)
-                installed=f'已找到 {"官方 ACP" if antigravity else "CLI"}：{Path(executable).name}；登入與連線狀態待查詢。'
+                installed=f'已找到 CLI：{Path(executable).name}；登入與連線狀態待查詢。'
             except ValueError:
-                installed=('官方 ACP 尚未就緒；請按下方安裝／更新按鈕。' if antigravity else
+                installed=('Antigravity CLI 尚未就緒；請按下方安裝／更新按鈕。' if antigravity else
                            '尚未找到 CLI；請先依指南安裝並登入，再回來查詢。')
             label(body,installed,12,color=MUTED,wraplength=300,anchor='w').pack(fill='x',pady=6)
             button(body,'安裝／登入與排除問題',self.open_setup_guide,height=34).pack(fill='x')
@@ -340,7 +349,7 @@ class StartupView(ctk.CTkFrame):
             self.query_button=button(body,'查詢模型（不更新）',self.query,primary=True,height=40)
             self.query_button.pack(fill='x',pady=(12,0))
             self.query_button.configure(state='disabled' if self.querying else 'normal')
-            self.update_button=button(body,'安裝／更新官方 ACP 並查詢模型' if antigravity else '更新 CLI 並查詢模型',lambda:self.query(update=True),height=36)
+            self.update_button=button(body,'安裝／更新 Antigravity CLI 並查詢模型' if antigravity else '更新 CLI 並查詢模型',lambda:self.query(update=True),height=36)
             self.update_button.pack(fill='x',pady=(8,0))
             self.update_button.configure(state='disabled' if self.querying else 'normal')
             self.auth_button=None
@@ -369,14 +378,17 @@ class StartupView(ctk.CTkFrame):
                 label(body,'不需要麥克風、語音服務或金鑰；仍可保留先前設定。',13,color=MUTED,wraplength=300,anchor='w').pack(fill='x')
                 button(body,'查看暫未使用的語音設定',self.show_audio_settings).pack(fill='x',pady=10)
         elif self.step==2:
-            body=self.section('HTML 每日額度')
-            row=ctk.CTkFrame(body,fg_color='transparent');row.pack(fill='x',pady=(12,18))
-            ctk.CTkEntry(row,textvariable=self.minutes,width=130,height=62,font=(FONT,30),
-                fg_color=NAV,text_color=INK,border_color=LINE,border_width=1,
-                corner_radius=12,justify='center').pack(side='left')
-            label(row,'分鐘 / 日',15,color=MUTED).pack(side='left',padx=16)
+            body=self.section('每日使用額度')
+            for path, name in DAILY_QUOTA_FIELDS.items():
+                label(body,name,14,anchor='w').pack(fill='x',pady=(12,5))
+                row=ctk.CTkFrame(body,fg_color='transparent')
+                row.pack(fill='x',pady=(0,12))
+                ctk.CTkEntry(row,textvariable=self.daily_minutes[path],width=110,height=48,font=(FONT,24),
+                    fg_color=NAV,text_color=INK,border_color=LINE,border_width=1,
+                    corner_radius=12,justify='center').pack(side='left')
+                label(row,'分鐘 / 日',15,color=MUTED).pack(side='left',padx=16)
             divider(body).pack(fill='x',pady=4)
-            for text in ['0 表示停用 HTML；可填 0–1440 分鐘','隱藏、關閉時暫停','Asia/Taipei 每日 00:00 重置','Markdown、圖片與音樂播放器不限時']:
+            for text in ['各可填 0–1440 分鐘；填 0 即停用該功能','隱藏、關閉時暫停','Asia/Taipei 每日 00:00 重置','Markdown 與圖片不限時']:
                 label(body,'✓  '+text,14,anchor='w').pack(fill='x',pady=(12,0))
             body=self.section('閱讀與字級')
             self.field(body,'對話字級（16–32 px）',self.font_size,[str(i) for i in range(16,33)],self.update_font_preview)
@@ -404,8 +416,10 @@ class StartupView(ctk.CTkFrame):
                   ('推理強度',effort if self.ready else '—')]
             if selected and selected.supports_fast_mode:
                 rows.append(('Fast 模式','開啟' if self.fast_mode.get() else '關閉'))
-            rows.extend([('輸入',self.voice_in.get()),('輸出',self.voice_out.get()),('HTML',f'{self.minutes.get()} 分鐘 / 日'),
-                  ('音樂模型',self.settings['music']['model']+'（所有風格）'),
+            rows.extend([('輸入',self.voice_in.get()),('輸出',self.voice_out.get())])
+            rows.extend((f'{name} 每日額度', self.daily_minutes[path].get()+' 分鐘 / 日')
+                        for path, name in DAILY_QUOTA_FIELDS.items())
+            rows.extend([('音樂模型',self.settings['music']['model']+'（所有風格）'),
                   ('對話字級',self.font_size.get()+' px')])
             stt,tts,voice=self._audio_selection()
             stt_detail=self.settings['whisper']['model_size']+' / '+self.settings['whisper']['device'] if stt=='local' else self.settings['whisper'][stt]['model']
@@ -456,8 +470,8 @@ class StartupView(ctk.CTkFrame):
         for path,value in leaves(self.settings[group],(group,)):
             if path in GEMINI_CLI_PATHS and not include_all:
                 continue
-            if path in (('interaction','voice_input'),('interaction','voice_output'),('interaction','update_cli'),
-                ('whiteboard','html_daily_minutes'),('ui','chat_font_size'),('audio','input_device'),('audio','output_device'),
+            if path in DAILY_QUOTA_FIELDS or path in (('interaction','voice_input'),('interaction','voice_output'),('interaction','update_cli'),
+                ('ui','chat_font_size'),('audio','input_device'),('audio','output_device'),
                 ('tts','bluemagpie','enabled'),('gemini','api_key')): continue
             if path[-1] in ('fullscreen_exit_shortcuts','fullscreen_enter_shortcuts'): continue
             if path[0]=='llm' and path[-1] in ('active_backend','model','reasoning_effort','effort','fast_mode'): continue
@@ -566,7 +580,8 @@ class StartupView(ctk.CTkFrame):
             self.add_setting(sections[section],path,value,title=field_title(path,LABELS))
         link_count=0
         if group=='__search__':
-            links=[(('ui','chat_font_size'),'對話字級',2),(('whiteboard','html_daily_minutes'),'HTML 每日額度',2),
+            links=[(('ui','chat_font_size'),'對話字級',2),
+                *((path, f'{name} 每日額度', 2) for path, name in DAILY_QUOTA_FIELDS.items()),
                 (('interaction','voice_input'),'輸入與輸出方式／麥克風／播放裝置',1),(('llm','model'),'AI 服務／模型／推理強度',0)]
             for path,title,page in links:
                 terms=(' '.join(path)+' '+title).casefold()
@@ -690,7 +705,7 @@ class StartupView(ctk.CTkFrame):
                 self.focus_setting(field)
                 return
             self.step=3
-            if self.error_path in (('ui','chat_font_size'),('whiteboard','html_daily_minutes')):
+            if self.error_path in DAILY_QUOTA_FIELDS or self.error_path == ('ui','chat_font_size'):
                 self.step=2
             elif self.error_path in (('audio','input_device'),('audio','output_device'),('gemini','api_key')):
                 self.step=1
@@ -807,7 +822,8 @@ class StartupView(ctk.CTkFrame):
         draft=deepcopy(self.settings)
         def work(cancel,owner):
             detector=WakeWordDetector(str(app_path(draft['wake_word']['keywords_file'])),str(app_path(draft['wake_word']['model_dir'])))
-            if detector.keyword_spotter is None: raise ValueError('喚醒模型／詞檔未就緒，請在進階設定確認路徑。')
+            if detector.unavailable_reason:
+                raise ValueError(detector.unavailable_reason)
             audio=record_audio(draft,cancel,owner)
             pcm=np.clip(audio*32768,-32768,32767).astype(np.int16)
             detected=[]
@@ -943,10 +959,6 @@ class StartupView(ctk.CTkFrame):
                 if not isinstance(models,tuple) or not models or len(models)>500 or any(not isinstance(m,ModelInfo) for m in models):
                     raise ValueError('模型清單格式無效')
                 if len({m.id for m in models})!=len(models): raise ValueError('模型識別字重複')
-                if key == ('antigravity_cli', True) and isinstance(self.catalog, CliCatalog):
-                    # Successful update/catalog selected the managed release.
-                    # Save that selection with the user's normal startup draft.
-                    self.settings['llm']['antigravity_cli']['executable']=''
                 self.models=models
                 selected=next((m for m in models if m.id==self.preferred_model),None)
                 choice_required = (self.backend.get() == 'antigravity_cli' and
@@ -961,7 +973,7 @@ class StartupView(ctk.CTkFrame):
                     self.effort.set(self.preferred_effort if self.preferred_effort in selected.efforts else selected.efforts[0] if selected.efforts else '')
                     self.fast_mode.set(selected.id == self.preferred_model and selected.supports_fast_mode and self.preferred_fast)
                 self.ready=True
-                self.status.configure(text='原模型或推理強度已不適用於官方 ACP；請從清單重新選擇。' if choice_required else '模型清單已更新')
+                self.status.configure(text='原模型或推理強度已不適用於 Antigravity CLI；請從清單重新選擇。' if choice_required else '模型清單已更新')
             except ValueError as exc:
                 self.error_step=0
                 self.status.configure(text=f'查詢失敗：{exc}')
@@ -1043,8 +1055,9 @@ class StartupView(ctk.CTkFrame):
                 raise ValueError('Effort 不屬於所選模型')
             cfg=SessionConfig(self.backend.get(),self.model.get(),self.effort.get(),
                 self.voice_in.get()!='固定文字',self.voice_out.get()!='固定文字',
-                int(self.minutes.get()),int(self.font_size.get()),
-                fast_mode=selected.supports_fast_mode and self.fast_mode.get())
+                self.settings['whiteboard']['html_daily_minutes'],self.settings['ui']['chat_font_size'],
+                fast_mode=selected.supports_fast_mode and self.fast_mode.get(),
+                music_minutes=self.settings['whiteboard']['music_daily_minutes'])
             if (cfg.voice_input and self.settings['whisper']['backend']=='gemini' or
                     cfg.voice_output and self.settings['tts']['backend']=='gemini'):
                 from utils.gemini_audio import resolve_api_key, GeminiAPIError

@@ -1,0 +1,84 @@
+{
+  "samplesPerSidePerDirection": 51,
+  "maxElbowDrift": 0.00006611649844396004,
+  "maxRadiusError": 0.11805680901778715,
+  "maxPalmLengthChange": 0.0322840307914376,
+  "maxMirrorError": 0.056732204836991616,
+  "maxUpperArmDrift": 0,
+  "maxSupportingArmDrift": 0,
+  "maxReverseError": 0,
+  "simultaneousSpeech": true,
+  "modelLoads": 1,
+  "worst": {
+    "shoulderToElbow": {
+      "errorPx": 0.0000657801541592562,
+      "side": 1,
+      "t": 0.9
+    },
+    "supportShoulderToElbow": {
+      "errorPx": 0,
+      "side": 0,
+      "t": 0
+    },
+    "supportElbowToWrist": {
+      "errorPx": 1.1368683772161603e-13,
+      "side": 0,
+      "t": 0
+    },
+    "elbowToWrist": {
+      "errorPx": 0.11805680901778715,
+      "side": 0,
+      "t": 0.72
+    },
+    "wristToKnuckle": {
+      "errorPx": 0.14124544408963402,
+      "side": 1,
+      "t": 0.34
+    },
+    "thumbToKnuckle": {
+      "errorPx": 0.0322840307914376,
+      "side": 1,
+      "t": 0.88
+    },
+    "thumb": {
+      "errorPx": 0.03343495416434905,
+      "side": 1,
+      "t": 0.88
+    },
+    "index": {
+      "errorPx": 0.04444378984273101,
+      "side": 0,
+      "t": 0.28
+    },
+    "middle": {
+      "errorPx": 0.055642962093685355,
+      "side": 0,
+      "t": 0.88
+    },
+    "ring": {
+      "errorPx": 0.04174066069511184,
+      "side": 0,
+      "t": 0.88
+    },
+    "little": {
+      "errorPx": 0.030556801868200978,
+      "side": 1,
+      "t": 0.88
+    },
+    "GestureUpperSleeve": {
+      "errorPx": 0,
+      "side": 0,
+      "t": 0
+    },
+    "GesturePassiveShoulder": {
+      "errorPx": 0,
+      "side": 0,
+      "t": 0
+    },
+    "GestureSupport": {
+      "errorPx": 0,
+      "side": 0,
+      "t": 0
+    }
+  }
+}

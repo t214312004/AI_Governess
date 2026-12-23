@@ -1,0 +1,839 @@
+{
+  "rows": [
+    {
+      "key": "idle_listen_1",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_2",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_3",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_4",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_5",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_6",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_7",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_8",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_9",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "idle_listen_10",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand01",
+        "Hand02"
+      ],
+      "partial": [],
+      "cloth": [
+        "IdleSleeveL",
+        "IdleSleeveR"
+      ],
+      "left": 0,
+      "right": 0
+    },
+    {
+      "key": "collecting_1",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand03",
+        "Hand04"
+      ],
+      "partial": [],
+      "cloth": [
+        "EarSleeve",
+        "LongSleeve",
+        "UpperR"
+      ],
+      "left": 1,
+      "right": 1
+    },
+    {
+      "key": "collecting_2",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand03",
+        "Hand04"
+      ],
+      "partial": [],
+      "cloth": [
+        "EarSleeve",
+        "LongSleeve",
+        "UpperR"
+      ],
+      "left": 1,
+      "right": 1
+    },
+    {
+      "key": "collecting_3",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand03",
+        "Hand04"
+      ],
+      "partial": [],
+      "cloth": [
+        "EarSleeve",
+        "LongSleeve",
+        "UpperR"
+      ],
+      "left": 1,
+      "right": 1
+    },
+    {
+      "key": "collecting_4",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand03",
+        "Hand04"
+      ],
+      "partial": [],
+      "cloth": [
+        "EarSleeve",
+        "LongSleeve",
+        "UpperR"
+      ],
+      "left": 1,
+      "right": 1
+    },
+    {
+      "key": "sending_1",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand05",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "RaisedR"
+      ],
+      "left": 2,
+      "right": 2
+    },
+    {
+      "key": "sending_2",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand05",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "RaisedR"
+      ],
+      "left": 2,
+      "right": 2
+    },
+    {
+      "key": "sending_3",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand05",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "RaisedR"
+      ],
+      "left": 2,
+      "right": 2
+    },
+    {
+      "key": "sending_4",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand05",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "RaisedR"
+      ],
+      "left": 2,
+      "right": 2
+    },
+    {
+      "key": "sending_5",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand05",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "RaisedR"
+      ],
+      "left": 2,
+      "right": 2
+    },
+    {
+      "key": "speaking_1",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand08",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "TallR",
+        "UpperR"
+      ],
+      "left": 4,
+      "right": 4
+    },
+    {
+      "key": "speaking_2",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand08",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "TallR",
+        "UpperR"
+      ],
+      "left": 4,
+      "right": 4
+    },
+    {
+      "key": "speaking_3",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand09",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "RaisedR"
+      ],
+      "left": 5,
+      "right": 5
+    },
+    {
+      "key": "speaking_4",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand09",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "RaisedR"
+      ],
+      "left": 5,
+      "right": 5
+    },
+    {
+      "key": "speaking_5",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand08",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "TallR",
+        "UpperR"
+      ],
+      "left": 4,
+      "right": 4
+    },
+    {
+      "key": "speaking_6",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand08",
+        "Hand10"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "TallR",
+        "UpperR"
+      ],
+      "left": 4,
+      "right": 4
+    },
+    {
+      "key": "speaking_7",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand11",
+        "Hand12"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "TallR",
+        "UpperR"
+      ],
+      "left": 6,
+      "right": 6
+    },
+    {
+      "key": "speaking_8",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand11",
+        "Hand12"
+      ],
+      "partial": [],
+      "cloth": [
+        "FistSleeve",
+        "TallR",
+        "UpperR"
+      ],
+      "left": 6,
+      "right": 6
+    },
+    {
+      "key": "hot_listen_1",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand05",
+        "Hand07"
+      ],
+      "partial": [],
+      "cloth": [
+        "RaisedL",
+        "RaisedR"
+      ],
+      "left": 3,
+      "right": 3
+    },
+    {
+      "key": "hot_listen_2",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand05",
+        "Hand07"
+      ],
+      "partial": [],
+      "cloth": [
+        "RaisedL",
+        "RaisedR"
+      ],
+      "left": 3,
+      "right": 3
+    },
+    {
+      "key": "hot_listen_3",
+      "loads": 1,
+      "torso": 1,
+      "visible": [
+        "Hand05",
+        "Hand07"
+      ],
+      "partial": [],
+      "cloth": [
+        "RaisedL",
+        "RaisedR"
+      ],
+      "left": 3,
+      "right": 3
+    }
+  ],
+  "motionSamples": {
+    "idle_listen_1": 0,
+    "collecting_1": 0.4000000059604645,
+    "sending_1": 0,
+    "hot_listen_1": 0,
+    "speaking_1": 0,
+    "speaking_3": 0.4000000059604645,
+    "speaking_7": 0.4000000059604645
+  },
+  "rigid": [
+    {
+      "key": "idle_listen_1",
+      "side": "left",
+      "part": "Shoulder",
+      "maxSpanPx": 0.14017021192296397,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "idle_listen_1",
+      "side": "left",
+      "part": "Elbow",
+      "maxSpanPx": 0.2517666137929382,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "idle_listen_1",
+      "side": "right",
+      "part": "Shoulder",
+      "maxSpanPx": 0.12191718361560788,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "idle_listen_1",
+      "side": "right",
+      "part": "Elbow",
+      "maxSpanPx": 0.21609011103322473,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "collecting_1",
+      "side": "left",
+      "part": "Shoulder",
+      "maxSpanPx": 0.17546237417678867,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "collecting_1",
+      "side": "left",
+      "part": "Elbow",
+      "maxSpanPx": 0.3086707286756223,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "collecting_1",
+      "side": "right",
+      "part": "Shoulder",
+      "maxSpanPx": 0.22459484801038343,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "collecting_1",
+      "side": "right",
+      "part": "Elbow",
+      "maxSpanPx": 0.39812125372372975,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "sending_1",
+      "side": "left",
+      "part": "Shoulder",
+      "maxSpanPx": 0.17824570016853158,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "sending_1",
+      "side": "left",
+      "part": "Elbow",
+      "maxSpanPx": 0.3124615496368506,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "sending_1",
+      "side": "right",
+      "part": "Shoulder",
+      "maxSpanPx": 0.2103308628581999,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "sending_1",
+      "side": "right",
+      "part": "Elbow",
+      "maxSpanPx": 0.3711756724353563,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "hot_listen_1",
+      "side": "left",
+      "part": "Shoulder",
+      "maxSpanPx": 0.19127845360799256,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "hot_listen_1",
+      "side": "left",
+      "part": "Elbow",
+      "maxSpanPx": 0.3412499874710875,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "hot_listen_1",
+      "side": "right",
+      "part": "Shoulder",
+      "maxSpanPx": 0.20861192477354962,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "hot_listen_1",
+      "side": "right",
+      "part": "Elbow",
+      "maxSpanPx": 0.3706792417583529,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_1",
+      "side": "left",
+      "part": "Shoulder",
+      "maxSpanPx": 0.17719456973367187,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_1",
+      "side": "left",
+      "part": "Elbow",
+      "maxSpanPx": 0.3124615496368506,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_1",
+      "side": "right",
+      "part": "Shoulder",
+      "maxSpanPx": 0.19620990559349138,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_1",
+      "side": "right",
+      "part": "Elbow",
+      "maxSpanPx": 0.34630345525943085,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_3",
+      "side": "left",
+      "part": "Shoulder",
+      "maxSpanPx": 0.17767670583975814,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_3",
+      "side": "left",
+      "part": "Elbow",
+      "maxSpanPx": 0.31536487923699497,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_3",
+      "side": "right",
+      "part": "Shoulder",
+      "maxSpanPx": 0.1987414034917947,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_3",
+      "side": "right",
+      "part": "Elbow",
+      "maxSpanPx": 0.3533890694235424,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_7",
+      "side": "left",
+      "part": "Shoulder",
+      "maxSpanPx": 0.14436446018453353,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_7",
+      "side": "left",
+      "part": "Elbow",
+      "maxSpanPx": 0.2528360589504359,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_7",
+      "side": "right",
+      "part": "Shoulder",
+      "maxSpanPx": 0.18683234362902112,
+      "maxOtherPx": 0
+    },
+    {
+      "key": "speaking_7",
+      "side": "right",
+      "part": "Elbow",
+      "maxSpanPx": 0.3277050977463887,
+      "maxOtherPx": 0
+    }
+  ],
+  "combinations": {
+    "pairs": 49,
+    "maxOpacityError": 0,
+    "maxTorsoPx": 0
+  },
+  "joints": [
+    {
+      "id": "ParamG2ShoulderLeft",
+      "value": -1,
+      "activePx": 33,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": 0.020386322592685246
+    },
+    {
+      "id": "ParamG2ShoulderLeft",
+      "value": 1,
+      "activePx": 31.469970703125,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": 0.02085188191620091
+    },
+    {
+      "id": "ParamG2ElbowLeft",
+      "value": -1,
+      "activePx": 37.1900634765625,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": 0.019691889382670524
+    },
+    {
+      "id": "ParamG2ElbowLeft",
+      "value": 1,
+      "activePx": 37.030029296875,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": 0.020175747889481954
+    },
+    {
+      "id": "ParamG2WristLeft",
+      "value": -1,
+      "activePx": 20.9000244140625,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": null
+    },
+    {
+      "id": "ParamG2WristLeft",
+      "value": 1,
+      "activePx": 19.4000244140625,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": null
+    },
+    {
+      "id": "ParamG2ShoulderRight",
+      "value": -1,
+      "activePx": 18.42999267578125,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": 0.012987202010464216
+    },
+    {
+      "id": "ParamG2ShoulderRight",
+      "value": 1,
+      "activePx": 18.42999267578125,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": 0.012478929108880266
+    },
+    {
+      "id": "ParamG2ElbowRight",
+      "value": -1,
+      "activePx": 45.209991455078125,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": 0.012957498119050115
+    },
+    {
+      "id": "ParamG2ElbowRight",
+      "value": 1,
+      "activePx": 45.32000732421875,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": 0.011767624827456302
+    },
+    {
+      "id": "ParamG2WristRight",
+      "value": -1,
+      "activePx": 45.19000244140625,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": null
+    },
+    {
+      "id": "ParamG2WristRight",
+      "value": 1,
+      "activePx": 44.95001220703125,
+      "otherSidePx": 0,
+      "torsoPx": 0,
+      "spanDriftPx": null
+    }
+  ],
+  "fingerPx": 28.59002685546875,
+  "audioOpen": 0.10004908591508865,
+  "face": {
+    "meshes": 20,
+    "rows": [
+      {
+        "angle": 0,
+        "pitch": 0,
+        "tilt": 0,
+        "eye": 1,
+        "mouth": 0,
+        "maxPx": 0,
+        "opacityDelta": 0
+      },
+      {
+        "angle": -6,
+        "pitch": 4,
+        "tilt": 6,
+        "eye": 0.5,
+        "mouth": 0.8,
+        "maxPx": 0,
+        "opacityDelta": 0
+      },
+      {
+        "angle": 6,
+        "pitch": -4,
+        "tilt": -6,
+        "eye": 0,
+        "mouth": 0.6,
+        "maxPx": 0,
+        "opacityDelta": 0
+      }
+    ]
+  },
+  "errors": []
+}

@@ -1,0 +1,475 @@
+{
+  "startedAt": "2026-12-16T01:37:14.364Z",
+  "bundle": "v2-CwtL6OFc.js",
+  "moc3": "df8a98438cdc88a9cd2f744428af23440d79f012250116e5889734abef625115",
+  "foreground": false,
+  "browser": "159.0.4402.55",
+  "headless": true,
+  "warmupRounds": 1,
+  "mode": "fast",
+  "fps": 30,
+  "device": {
+    "renderer": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "dpiScale": 1,
+    "width": 700,
+    "height": 900,
+    "viewport": [
+      1280,
+      1080
+    ],
+    "screen": [
+      1280,
+      1080
+    ]
+  },
+  "hidden": 0,
+  "windows": [
+    {
+      "from": 0,
+      "to": 300,
+      "hidden": 0,
+      "unfocused": 0,
+      "outOfView": 0,
+      "stats": {
+        "frames": 8999,
+        "p50": 31.2,
+        "p95": 39.4,
+        "p99": 40.1,
+        "max": 41.7,
+        "over40": 96,
+        "over100": 0
+      }
+    }
+  ],
+  "focusEvents": [
+    {
+      "ms": 0,
+      "hidden": false,
+      "focused": true
+    }
+  ],
+  "lost": 0,
+  "seconds": 300,
+  "elapsed": 304.5579000000358,
+  "stats": {
+    "frames": 8999,
+    "p50": 31.2,
+    "p95": 39.4,
+    "p99": 40.1,
+    "max": 41.7,
+    "over40": 96,
+    "over100": 0
+  },
+  "rounds": [
+    {
+      "elapsed": 14.52,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9872742295265198,
+      "loads": 1,
+      "heapMB": 25.491774559020996,
+      "created": 2,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 29.02,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9829710721969604,
+      "loads": 1,
+      "heapMB": 25.213200569152832,
+      "created": 3,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 43.52,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9810213446617126,
+      "loads": 1,
+      "heapMB": 26.065436363220215,
+      "created": 4,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 58.02,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.981056272983551,
+      "loads": 1,
+      "heapMB": 27.101956367492676,
+      "created": 5,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 72.55,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9811180233955383,
+      "loads": 1,
+      "heapMB": 25.66098403930664,
+      "created": 6,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 87.05,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.980229377746582,
+      "loads": 1,
+      "heapMB": 25.615571975708008,
+      "created": 7,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 101.56,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9794124364852905,
+      "loads": 1,
+      "heapMB": 26.910035133361816,
+      "created": 8,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 116.05,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9814370274543762,
+      "loads": 1,
+      "heapMB": 25.236921310424805,
+      "created": 9,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 130.55,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9816998243331909,
+      "loads": 1,
+      "heapMB": 27.853989601135254,
+      "created": 10,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 145.05,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9845470786094666,
+      "loads": 1,
+      "heapMB": 26.061147689819336,
+      "created": 11,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 159.56,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9844531416893005,
+      "loads": 1,
+      "heapMB": 25.766507148742676,
+      "created": 12,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 174.06,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9804549217224121,
+      "loads": 1,
+      "heapMB": 29.944955825805664,
+      "created": 13,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 188.56,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9846987128257751,
+      "loads": 1,
+      "heapMB": 29.236674308776855,
+      "created": 14,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 203.05,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9842496514320374,
+      "loads": 1,
+      "heapMB": 29.664560317993164,
+      "created": 15,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 217.56,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9798073172569275,
+      "loads": 1,
+      "heapMB": 29.218278884887695,
+      "created": 16,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 232.05,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9845473766326904,
+      "loads": 1,
+      "heapMB": 26.997448921203613,
+      "created": 17,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 246.55,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9800225496292114,
+      "loads": 1,
+      "heapMB": 26.85896587371826,
+      "created": 18,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 261.05,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9795741438865662,
+      "loads": 1,
+      "heapMB": 27.47591781616211,
+      "created": 19,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 275.56,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9784903526306152,
+      "loads": 1,
+      "heapMB": 25.137115478515625,
+      "created": 20,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 290.05,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.9811785221099854,
+      "loads": 1,
+      "heapMB": 25.496084213256836,
+      "created": 21,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    },
+    {
+      "elapsed": 304.56,
+      "states": [
+        "IDLE_LISTEN",
+        "COLLECTING",
+        "SENDING",
+        "SPEAKING",
+        "HOT_LISTEN",
+        "IDLE_LISTEN"
+      ],
+      "maxMouth": 0.978940486907959,
+      "loads": 1,
+      "heapMB": 26.345670700073242,
+      "created": 22,
+      "connected": 0,
+      "maxConnected": 1,
+      "decodes": 1,
+      "contexts": 1
+    }
+  ],
+  "usage": {
+    "created": 22,
+    "connected": 0,
+    "maxConnected": 1,
+    "decodes": 1,
+    "contexts": 1
+  },
+  "contextLost": false,
+  "errors": [],
+  "stable": true,
+  "p95Within40ms": true
+}

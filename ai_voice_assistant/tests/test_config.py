@@ -247,3 +247,22 @@ def test_unrelated_private_config_shapes_are_preserved(tmp_path, llm):
     assert cfg.snapshot() == private
     assert cfg._dirty is False
 
+
+@pytest.mark.parametrize(("old_mode", "new_mode"), [("yolo", "default"), ("auto_edit", "accept-edits")])
+def test_antigravity_config_moves_to_native_cli_settings_on_normal_save(tmp_path, old_mode, new_mode):
+    default = tmp_path / "defaults.json"
+    local = tmp_path / "synthetic-private.json"
+    default.write_text("{}", encoding="utf-8")
+    private = {"llm": {"antigravity_cli": {
+        "executable": "retired-runtime.exe", "mode": old_mode, "model": "gemini-synthetic",
+    }}}
+    original = json.dumps(private)
+    local.write_text(original, encoding="utf-8")
+
+    cfg = Config(str(default), str(local))
+    provider = cfg.snapshot()["llm"]["antigravity_cli"]
+    assert provider == {"mode": new_mode, "model": "gemini-synthetic"}
+    assert local.read_text(encoding="utf-8") == original
+    assert cfg.apply_snapshot(cfg.snapshot())
+    assert json.loads(local.read_text(encoding="utf-8"))["llm"]["antigravity_cli"] == provider
+

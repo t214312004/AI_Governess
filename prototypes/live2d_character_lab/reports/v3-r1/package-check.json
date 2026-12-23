@@ -1,0 +1,11 @@
+{
+  "revision": "v3-r1",
+  "files": {
+    "original.model3.json": "44927a20477e19798f48fc0745614339d0b4a695830b0faa7170df1d8524e0f8",
+    "original.moc3": "c00eb4ee3c68caaeaf1818f04284f6034a1713bc175afaabb3d8f8ece3042980",
+    "original.4096/texture_00.png": "b817c6d1b96874805a62d5865e5e256d2592c62cb318aa464c7e534b8efde8b3",
+    "original.4096/texture_01.png": "f97b5c566db231a9fc5f95201a921c6383bc0e5de2fdfb08929bb7292675f96a",
+    "original.4096/texture_02.png": "600ca0d920d7e10902bed1757c5f65caaf7492173a150e88b9daa6c2cfb59830",
+    "pose-presets.json": "1fe28ba15f0112c8ba02504531f8327be19332d1888abb642996ecfc1bc12277"
+  }
+}

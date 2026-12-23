@@ -7,6 +7,16 @@ authoring/
 models/
 reports/**/*.png
 reports/**/*.webm
+# Local review copies embed the licensed runtime and character assets.
+reports/v2-anatomy/Sophia.html
+reports/v2-anatomy/Sophia-r22-review.zip
+reports/v2-r23/Sophia.html
+reports/v2-r23/Sophia-r23-review.zip
+reports/v2-r24/Sophia.html
+reports/v2-r24/Sophia-r24-review.zip
+reports/v2-r25/Sophia.html
+reports/v2-r25/Sophia-r25-review.zip
 reports/**/*.mp4
+/reports/v3-r*/forensic/frames/
 fixtures/audio/*.wav
 fixtures/audio/*.mp3

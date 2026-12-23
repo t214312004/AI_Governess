@@ -17,6 +17,7 @@ except Exception:  # pragma: no cover - supported Python versions include zonein
     ZoneInfo = None
 
 from core.schedule_models import DEFAULT_TIMEZONE
+from core.html_usage import DailyUsageBudget, QUOTA_LABELS, quota_message
 
 
 SCHEMA_VERSION = 1
@@ -102,6 +103,7 @@ class WhiteboardManager:
         max_image_pixels: int = DEFAULT_MAX_IMAGE_PIXELS,
         max_html_bytes: int = DEFAULT_MAX_HTML_BYTES,
         html_daily_minutes: int = 30,
+        music_daily_minutes: int = 30,
         now_func=None,
     ):
         self.app_dir = Path(app_dir).resolve()
@@ -131,23 +133,27 @@ class WhiteboardManager:
         self._now_func = now_func
         self.ensure_directories()
         self.html_daily_minutes = html_daily_minutes
+        self.music_daily_minutes = music_daily_minutes
 
-    def html_budget(self):
-        from core.html_usage import HtmlUsageBudget
-        return HtmlUsageBudget(self.state_dir, self.html_daily_minutes * 60)
+    def _daily_limit_seconds(self, content_type: str) -> int:
+        minutes = {'html': self.html_daily_minutes, 'music': self.music_daily_minutes}
+        return minutes[content_type] * 60
 
-    def _html_quota_status(self) -> dict[str, Any]:
+    def usage_budget(self, content_type: str) -> DailyUsageBudget:
+        return DailyUsageBudget(self.state_dir, self._daily_limit_seconds(content_type), content_type=content_type)
+
+    def _quota_status(self, content_type: str) -> dict[str, Any]:
         quota = {
             "status": "error",
-            "daily_limit_seconds": self.html_daily_minutes * 60,
+            "daily_limit_seconds": self._daily_limit_seconds(content_type),
             "used_seconds": None,
             "remaining_seconds": None,
             "available": False,
             "timezone": "Asia/Taipei",
-            "message_for_user": "無法讀取或保存每日額度，暫時無法開啟 HTML。",
+            "message_for_user": quota_message(content_type, 'error'),
         }
         try:
-            budget = self.html_budget()
+            budget = self.usage_budget(content_type)
         except (OSError, ValueError, KeyError, TypeError):
             return quota
         status = "disabled" if budget.limit == 0 else "exhausted" if budget.remaining <= 0 else "available"
@@ -156,11 +162,7 @@ class WhiteboardManager:
             used_seconds=round(budget.used, 3),
             remaining_seconds=round(budget.remaining, 3),
             available=budget.remaining > 0,
-            message_for_user=(
-                "HTML 每日額度設為 0，白板仍可顯示 Markdown 與圖片。" if status == "disabled"
-                else "今日 HTML 額度已用完，白板仍可顯示 Markdown 與圖片。" if status == "exhausted"
-                else "今日 HTML 尚有可用額度。"
-            ),
+            message_for_user=quota_message(content_type, status),
         )
         return quota
 
@@ -574,11 +576,14 @@ class WhiteboardManager:
 
     @staticmethod
     def music_entry_path() -> Path:
-        # Only the app's built-in page gets the music content type. A caller
-        # cannot supply an HTML path or turn a game into an unmetered view.
         return Path(__file__).resolve().parents[1] / 'ui' / 'music_player' / 'index.html'
 
     def show_music(self) -> dict[str, Any]:
+        quota = self._quota_status('music')
+        if not quota['available']:
+            return self._result('blocked', operation='show_music', content_type='music',
+                message_for_user=quota['message_for_user'], music_quota=quota,
+                block_reason='music_quota_' + quota['status'])
         if not self.music_entry_path().is_file():
             return self._result('error', operation='show_music',message_for_user='音樂播放器資產尚未就緒。')
         with self._locked():
@@ -598,8 +603,8 @@ class WhiteboardManager:
             self._write_active(active)
             self._delete_asset_dir_for_state(previous)
         return self._result('shown',operation='show_music',content_id=active['content_id'],
-                            content_type='music',message_for_user='已開啟音樂播放器；不計入 HTML 時間。',
-                            html_time_metered=False)
+                            content_type='music',message_for_user='已開啟音樂播放器。',
+                            html_time_metered=False, music_time_metered=True, music_quota=quota)
 
     def show_markdown(self, payload: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -705,7 +710,7 @@ class WhiteboardManager:
         )
 
     def show_html(self, payload: dict[str, Any]) -> dict[str, Any]:
-        quota = self._html_quota_status()
+        quota = self._quota_status('html')
         if not quota['available']:
             return self._result('blocked', operation='show_html', content_type='html',
                 message_for_user=quota['message_for_user'], html_quota=quota,
@@ -784,7 +789,8 @@ class WhiteboardManager:
                 active['updated_at']=self.now().isoformat()
                 self._write_active(active)
                 return self._result('reloaded',operation='reload',content_id=active_id,content_type='music',
-                                    message_for_user='已重新載入音樂播放器。',html_time_metered=False)
+                                    message_for_user='已重新載入音樂播放器。',
+                                    html_time_metered=False, music_time_metered=True)
             if active.get("content_type") != "html":
                 return self._result(
                     "blocked",
@@ -837,13 +843,14 @@ class WhiteboardManager:
                     content_id=active_id, content_type=content_type,
                     message_for_user="白板已經換成新的內容，沒有更動顯示狀態。",
                     errors=["content_id does not match active whiteboard."])
-            if not hidden and content_type == "html":
-                quota = self._html_quota_status()
+            if not hidden and content_type in QUOTA_LABELS:
+                quota = self._quota_status(content_type)
                 if not quota['available']:
                     return self._result("blocked", operation=operation,
                         content_id=active_id, content_type=content_type,
-                        message_for_user=quota['message_for_user'], html_quota=quota,
-                        block_reason='html_quota_' + quota['status'])
+                        message_for_user=quota['message_for_user'],
+                        block_reason=f'{content_type}_quota_' + quota['status'],
+                        **{f'{content_type}_quota': quota})
             if bool(active.get("hidden", False)) != hidden:
                 active["hidden"] = hidden
                 active["revision"] = uuid.uuid4().hex
@@ -887,14 +894,14 @@ class WhiteboardManager:
 
     def status(self) -> dict[str, Any]:
         active = self.get_active()
-        quota = self._html_quota_status()
+        quotas = {f'{kind}_quota': self._quota_status(kind) for kind in QUOTA_LABELS}
         if not active:
             return self._result(
                 "empty",
                 operation="status",
                 message_for_user="目前沒有保留的白板。",
                 active=False,
-                html_quota=quota,
+                **quotas,
             )
         return self._result(
             "active",
@@ -906,12 +913,13 @@ class WhiteboardManager:
             active=True,
             hidden=bool(active.get("hidden", False)),
             html_time_metered=active.get('content_type')=='html',
-            html_quota=quota,
+            music_time_metered=active.get('content_type')=='music',
             title=active.get("title"),
             created_at=active.get("created_at"),
             updated_at=active.get("updated_at"),
             expires_at=active.get("expires_at"),
             display_only=active.get("display_only", True),
+            **quotas,
         )
 
     def get_content(self, content_id: str | None = None, max_chars: int = DEFAULT_GET_CONTENT_CHARS) -> dict[str, Any]:
@@ -927,7 +935,7 @@ class WhiteboardManager:
         content_type = active.get("content_type")
         if content_type == 'music' and (not content_id or content_id==active.get('content_id')):
             return self._result('content',operation='get_content',content_id=active['content_id'],
-                content_type='music',title=active.get('title'),html_time_metered=False,
+                content_type='music',title=active.get('title'),html_time_metered=False, music_time_metered=True,
                 message_for_user='請使用 music_tool player-status 查詢實際播放狀態。')
         if content_id and content_id != active_id:
             return self._result(

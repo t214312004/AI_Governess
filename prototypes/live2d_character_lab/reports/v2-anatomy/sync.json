@@ -1,0 +1,269 @@
+{
+  "scope": "Edge MediaRecorder / canvas + Web Audio graph, not physical devices",
+  "pixels": 50,
+  "audioRms": 0.012,
+  "fixture": {
+    "segments": [
+      {
+        "label": "pulse",
+        "start": 0.6999546485260771,
+        "end": 0.9999546485260771
+      },
+      {
+        "label": "soft pulse",
+        "start": 1.7999546485260771,
+        "end": 2.099954648526077
+      },
+      {
+        "label": "short",
+        "start": 2.899954648526077,
+        "end": 3.3835374149659865
+      },
+      {
+        "label": "long",
+        "start": 4.183537414965986,
+        "end": 9.27342403628118
+      },
+      {
+        "label": "english",
+        "start": 10.07342403628118,
+        "end": 11.610657596371883
+      },
+      {
+        "label": "quiet",
+        "start": 12.410657596371882,
+        "end": 13.74625850340136
+      },
+      {
+        "label": "fast",
+        "start": 14.546258503401361,
+        "end": 16.442040816326532
+      },
+      {
+        "label": "last pulse",
+        "start": 17.24204081632653,
+        "end": 17.54204081632653
+      }
+    ],
+    "duration": 18.34204081632653,
+    "rate": 22050
+  },
+  "runs": [
+    {
+      "mode": "dialogue",
+      "rate": 48000,
+      "baseLatency": 0.01,
+      "outputLatency": 0.04,
+      "bundle": "v2-CwtL6OFc.js",
+      "flash": [
+        1.65,
+        2.32,
+        27.170666666666666,
+        27.85066666666667
+      ],
+      "start": 3.112,
+      "finish": 26.770666666666667,
+      "browser": "159.0.4402.55",
+      "wav": "2604d7da5bbbd67a062e6d51dc5ff2462551ee94bb477557953d0b0e26e82f80",
+      "webm": "faa0190d2d9b3fa37cc7871b1ed2bfe205110dfe3a8f1ea3b1d674b45cc41ba3",
+      "moc3": "df8a98438cdc88a9cd2f744428af23440d79f012250116e5889734abef625115",
+      "decodedFrames": 834,
+      "flashPTS": [
+        1.686,
+        2.351,
+        27.183,
+        27.881
+      ],
+      "chirpPTS": [
+        1.702,
+        2.371,
+        27.221,
+        27.901
+      ],
+      "maxVideoGapMs": 60.0,
+      "recorderOffsetsMs": [
+        -16.0,
+        -20.0,
+        -38.0,
+        -20.0
+      ],
+      "medianCorrectionMs": -20.0,
+      "onsets": [
+        {
+          "label": "pulse",
+          "sound": 6.411,
+          "mouth": 6.346,
+          "rawMs": -65.0,
+          "adjustedMs": -45.0,
+          "quietMaxPixels": 44
+        },
+        {
+          "label": "soft pulse",
+          "sound": 7.516,
+          "mouth": 7.482,
+          "rawMs": -34.0,
+          "adjustedMs": -14.0,
+          "quietMaxPixels": 41
+        },
+        {
+          "label": "short",
+          "sound": 8.616,
+          "mouth": 8.583,
+          "rawMs": -33.0,
+          "adjustedMs": -13.0,
+          "quietMaxPixels": 43
+        },
+        {
+          "label": "long",
+          "sound": 9.901,
+          "mouth": 9.848,
+          "rawMs": -53.0,
+          "adjustedMs": -33.0,
+          "quietMaxPixels": 39
+        },
+        {
+          "label": "english",
+          "sound": 15.786,
+          "mouth": 15.75,
+          "rawMs": -36.0,
+          "adjustedMs": -16.0,
+          "quietMaxPixels": 39
+        },
+        {
+          "label": "quiet",
+          "sound": 18.132,
+          "mouth": 18.116,
+          "rawMs": -16.0,
+          "adjustedMs": 4.0,
+          "quietMaxPixels": 40
+        },
+        {
+          "label": "fast",
+          "sound": 20.277,
+          "mouth": 20.25,
+          "rawMs": -27.0,
+          "adjustedMs": -7.0,
+          "quietMaxPixels": 44
+        },
+        {
+          "label": "last pulse",
+          "sound": 22.957,
+          "mouth": 22.883,
+          "rawMs": -74.0,
+          "adjustedMs": -54.0,
+          "quietMaxPixels": 40
+        }
+      ],
+      "pausesClosed": true,
+      "within100ms": true
+    },
+    {
+      "mode": "player",
+      "rate": 48000,
+      "baseLatency": 0.01,
+      "outputLatency": 0.04,
+      "bundle": "v2-CwtL6OFc.js",
+      "flash": [
+        1.65,
+        2.32,
+        21.890666666666664,
+        22.570666666666668
+      ],
+      "start": 3.12,
+      "finish": 21.490666666666666,
+      "browser": "159.0.4402.55",
+      "wav": "2604d7da5bbbd67a062e6d51dc5ff2462551ee94bb477557953d0b0e26e82f80",
+      "webm": "f3c0b3074a430b53efb63ed6eafc065d8b48fc9a663526b98e4def4fcae43ba6",
+      "moc3": "df8a98438cdc88a9cd2f744428af23440d79f012250116e5889734abef625115",
+      "decodedFrames": 695,
+      "flashPTS": [
+        1.648,
+        2.316,
+        21.884,
+        22.577
+      ],
+      "chirpPTS": [
+        1.6809999999999998,
+        2.352,
+        21.922,
+        22.602
+      ],
+      "maxVideoGapMs": 41.0,
+      "recorderOffsetsMs": [
+        -33.0,
+        -36.0,
+        -38.0,
+        -25.0
+      ],
+      "medianCorrectionMs": -34.5,
+      "onsets": [
+        {
+          "label": "pulse",
+          "sound": 3.868,
+          "mouth": 3.846,
+          "rawMs": -22.0,
+          "adjustedMs": 12.5,
+          "quietMaxPixels": 41
+        },
+        {
+          "label": "soft pulse",
+          "sound": 4.968,
+          "mouth": 4.982,
+          "rawMs": 14.0,
+          "adjustedMs": 48.5,
+          "quietMaxPixels": 39
+        },
+        {
+          "label": "short",
+          "sound": 6.068,
+          "mouth": 6.046,
+          "rawMs": -22.0,
+          "adjustedMs": 12.5,
+          "quietMaxPixels": 41
+        },
+        {
+          "label": "long",
+          "sound": 7.352,
+          "mouth": 7.349,
+          "rawMs": -3.0,
+          "adjustedMs": 31.5,
+          "quietMaxPixels": 42
+        },
+        {
+          "label": "english",
+          "sound": 13.237,
+          "mouth": 13.218,
+          "rawMs": -19.0,
+          "adjustedMs": 15.5,
+          "quietMaxPixels": 43
+        },
+        {
+          "label": "quiet",
+          "sound": 15.581,
+          "mouth": 15.582,
+          "rawMs": 1.0,
+          "adjustedMs": 35.5,
+          "quietMaxPixels": 39
+        },
+        {
+          "label": "fast",
+          "sound": 17.726,
+          "mouth": 17.714,
+          "rawMs": -12.0,
+          "adjustedMs": 22.5,
+          "quietMaxPixels": 40
+        },
+        {
+          "label": "last pulse",
+          "sound": 20.406,
+          "mouth": 20.384,
+          "rawMs": -22.0,
+          "adjustedMs": 12.5,
+          "quietMaxPixels": 44
+        }
+      ],
+      "pausesClosed": true,
+      "within100ms": true
+    }
+  ]
+}

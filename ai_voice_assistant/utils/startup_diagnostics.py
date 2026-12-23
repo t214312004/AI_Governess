@@ -7,7 +7,7 @@ APP_DIR = Path(__file__).resolve().parents[1]
 
 
 def is_windows_app_control_block(error: Exception) -> bool:
-    """Native imports can report policy failures as localized text without winerror."""
+    """Native imports can report localized policy failures without a WinError."""
     if getattr(error, 'winerror', None) in (1260, 4551):
         return True
     if not isinstance(error, (ImportError, OSError, RuntimeError)):

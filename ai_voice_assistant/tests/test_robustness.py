@@ -19,7 +19,7 @@ def _defaulting_config_get(section, key, default=None):
 def mock_assistant_for_text(mocker):
     mocker.patch("core.assistant.AudioCapture")
     mocker.patch("core.assistant.AudioPlayer")
-    mocker.patch("core.assistant.VoiceActivityDetector")
+    mocker.patch("core.assistant.VoiceAssistant._create_voice_activity_detector")
     mocker.patch("core.assistant.BackgroundTranscriber")
     mocker.patch("core.assistant.WakeWordDetector")
     mocker.patch("core.assistant.SentenceBuilder")
@@ -95,7 +95,7 @@ def test_issue2_interrupt_reads_state_context_under_lock(mocker):
     """Issue #2: read state_context future while holding request_lock."""
     mocker.patch("core.assistant.AudioCapture")
     mocker.patch("core.assistant.AudioPlayer")
-    mocker.patch("core.assistant.VoiceActivityDetector")
+    mocker.patch("core.assistant.VoiceAssistant._create_voice_activity_detector")
     mocker.patch("core.assistant.BackgroundTranscriber")
     mocker.patch("core.assistant.WakeWordDetector")
     mocker.patch("core.assistant.SentenceBuilder")
@@ -386,7 +386,7 @@ async def test_issue10_tts_worker_calls_task_done_on_exception(mocker):
     """Issue #10: _tts_worker calls task_done() after exceptions."""
     mocker.patch("core.assistant.AudioCapture")
     mocker.patch("core.assistant.AudioPlayer")
-    mocker.patch("core.assistant.VoiceActivityDetector")
+    mocker.patch("core.assistant.VoiceAssistant._create_voice_activity_detector")
     mocker.patch("core.assistant.BackgroundTranscriber")
     mocker.patch("core.assistant.WakeWordDetector")
     mocker.patch("core.assistant.SentenceBuilder")
@@ -434,6 +434,8 @@ async def test_issue11_claude_client_uses_create_no_window_on_windows(mocker):
         returncode = 0
         stdout = MagicMock()
         stderr = MagicMock()
+        stdin = MagicMock()
+        stdin.drain = AsyncMock()
 
         def kill(self):
             pass
@@ -561,7 +563,7 @@ def test_issue14_stop_drains_audio_queue(mocker):
     """Issue #14: stop() drains audio_queue so perception_loop exits promptly."""
     mocker.patch("core.assistant.AudioCapture")
     mocker.patch("core.assistant.AudioPlayer")
-    mocker.patch("core.assistant.VoiceActivityDetector")
+    mocker.patch("core.assistant.VoiceAssistant._create_voice_activity_detector")
     mocker.patch("core.assistant.BackgroundTranscriber")
     mocker.patch("core.assistant.WakeWordDetector")
     mocker.patch("core.assistant.SentenceBuilder")

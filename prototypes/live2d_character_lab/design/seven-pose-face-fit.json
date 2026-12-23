@@ -1,0 +1,171 @@
+{
+  "idle_listen_8": {
+    "initial": 22.545338032681833,
+    "final": 20.543789383744528,
+    "parameters": {
+      "ParamHeadTilt": 1.2999999523162842,
+      "ParamAngleX": 0,
+      "ParamAngleY": -2,
+      "ParamEyeBallX": 0.9500000000000001,
+      "ParamMouthOpenY": 0,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0
+    }
+  },
+  "collecting_1": {
+    "initial": 25.281934209121008,
+    "final": 20.986249065470467,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": 6,
+      "ParamAngleY": -4,
+      "ParamEyeBallX": 0.4,
+      "ParamMouthOpenY": 0,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0
+    }
+  },
+  "collecting_2": {
+    "initial": 27.278356296058956,
+    "final": 24.562106162554738,
+    "parameters": {
+      "ParamHeadTilt": 3,
+      "ParamAngleX": 6,
+      "ParamAngleY": -4,
+      "ParamEyeBallX": 0,
+      "ParamMouthOpenY": 0.5,
+      "ParamMouthForm": -0.8,
+      "ParamMouthWidth": 1
+    }
+  },
+  "collecting_4": {
+    "initial": 26.171819929509773,
+    "final": 16.363692192673287,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": 0,
+      "ParamAngleY": -4,
+      "ParamEyeBallX": 0.10000000149011612,
+      "ParamMouthOpenY": 0,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0
+    }
+  },
+  "sending_1": {
+    "initial": 22.010520132436184,
+    "final": 17.642662608138416,
+    "parameters": {
+      "ParamHeadTilt": 1.25,
+      "ParamAngleX": 0,
+      "ParamAngleY": -2,
+      "ParamEyeBallX": 0.9500000000000001,
+      "ParamMouthOpenY": 0.06999999999999999,
+      "ParamMouthForm": -1,
+      "ParamMouthWidth": -1
+    }
+  },
+  "sending_2": {
+    "initial": 16.446464808287942,
+    "final": 15.435784470789278,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": 0,
+      "ParamAngleY": -1,
+      "ParamEyeBallX": 0.9500000000000001,
+      "ParamMouthOpenY": 0.06999999999999999,
+      "ParamMouthForm": -0.5,
+      "ParamMouthWidth": -1
+    }
+  },
+  "sending_5": {
+    "initial": 32.634812560076895,
+    "final": 29.899791733418777,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": 0,
+      "ParamAngleY": -4,
+      "ParamEyeBallX": 0.36000001430511475,
+      "ParamMouthOpenY": 0.12,
+      "ParamMouthForm": 1,
+      "ParamMouthWidth": -1
+    }
+  },
+  "speaking_3": {
+    "initial": 23.168268717291465,
+    "final": 12.69336751041333,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": 3,
+      "ParamAngleY": -1,
+      "ParamEyeBallX": 0.55,
+      "ParamMouthOpenY": 1,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0
+    }
+  },
+  "speaking_5": {
+    "initial": 16.05545765246182,
+    "final": 13.899177614012602,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": 0,
+      "ParamAngleY": -2,
+      "ParamEyeBallX": 0.4,
+      "ParamMouthOpenY": 1,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0
+    }
+  },
+  "speaking_7": {
+    "initial": 27.915491829541814,
+    "final": 25.955703300224286,
+    "parameters": {
+      "ParamHeadTilt": 1.5,
+      "ParamAngleX": 4.5,
+      "ParamAngleY": -3,
+      "ParamEyeBallX": 0.269999997317791,
+      "ParamMouthOpenY": 1,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0
+    }
+  },
+  "hot_listen_1": {
+    "initial": 18.13313040692086,
+    "final": 15.388390473138951,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": 1.5,
+      "ParamAngleY": -4,
+      "ParamEyeBallX": 0.25,
+      "ParamMouthOpenY": 0,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0.07000000029802322
+    }
+  },
+  "hot_listen_2": {
+    "initial": 22.24471323293816,
+    "final": 15.214220869379472,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": 4.5,
+      "ParamAngleY": -3,
+      "ParamEyeBallX": 0.55,
+      "ParamMouthOpenY": 0,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0.07000000029802322
+    }
+  },
+  "hot_listen_3": {
+    "initial": 22.085095589020614,
+    "final": 14.122129659297233,
+    "parameters": {
+      "ParamHeadTilt": 0,
+      "ParamAngleX": -1.5,
+      "ParamAngleY": -4,
+      "ParamEyeBallX": 0,
+      "ParamMouthOpenY": 0,
+      "ParamMouthForm": 0,
+      "ParamMouthWidth": 0.07000000029802322
+    }
+  }
+}

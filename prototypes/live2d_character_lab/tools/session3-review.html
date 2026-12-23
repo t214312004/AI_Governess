@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sophia · r25 手勢驗收</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:#20304a;font:16px/1.55 "Segoe UI","Microsoft JhengHei",sans-serif}
+main{max-width:1340px;margin:auto;padding:20px 3% 44px}a{color:#185850;text-underline-offset:4px}
+header,nav,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header{justify-content:space-between}
+h1{font-size:clamp(21px,3vw,32px);font-weight:650;letter-spacing:.01em;margin:6px 0}h2{font-size:21px;margin:28px 0 10px}
+small,.meta{font-size:14px;color:#52627a}p{margin:10px 0}nav{margin:14px 0 10px}
+button,input{font:inherit}button{background:#fffefa;color:#243553;padding:8px 14px;cursor:pointer;border:1px solid #b8bfbe;border-radius:7px}
+button:hover{background:#e4e9e5}button[aria-pressed=true],button.primary{background:#1c625a;border-color:#1c625a;color:white}
+video{border-radius:8px;background:#141f32;display:block;width:100%;max-height:73vh}#clock{margin-left:auto;font:600 16px Consolas,monospace}
+.tools{margin:12px 0}.tools input[type=range]{accent-color:#206d60;min-width:100px;flex:1}
+#view{position:relative}#zoom{width:100%;background:#142035;display:block;border-radius:9px}#zoom[hidden],video[hidden]{display:none}
+#note{flex:1;min-width:120px;background:white;border:1px solid #b8bfbe;border-radius:6px;padding:9px}
+#links{display:flex;gap:16px;flex-wrap:wrap}#endpoints{width:100%;max-width:1040px;display:block;margin:auto}
+aside{border-top:1px solid #bccac8;margin-top:24px;padding-top:14px}.tag{font:700 12px Consolas;color:#336860;letter-spacing:2px}
+</style>
+<main>
+<header><div><div class="tag">SOPHIA &nbsp; / &nbsp; WINDOWS &nbsp; / &nbsp; R25.03</div><h1>翻掌與收手　動作對照</h1></div>
+<div id="links"><a href="native.mp4">B 完整原片</a><a href="../session/native.mp4">A 完整原片</a><a href="compare.mp4">雙音軌 A/B</a><a href="results.md">實測紀錄</a></div></header>
+<nav>
+<button id="roll" class="primary">01　扶胸 → 攤掌</button><button id="chin" class="primary">02　攤掌 → 托腮</button>
+<button id="both" aria-pressed="true">並排 1×</button><button id="left">A 原聲</button><button id="right">B 原聲</button>
+<span id="clock"></span></nav>
+<div id="view"><video controls playsinline preload="auto" src="compare.mp4"></video><canvas id="zoom" width="1220" height="660" hidden></canvas></div>
+<div class="tools"><button id="prev">← 上一組</button><input id="scrub" aria-label="原片逐格對照" type="range" min="0" max="1" value="0"><button id="next">下一組 →</button><button id="resume">從這格播放</button></div>
+<p id="hint"></p>
+<div class="tools"><input id="note" placeholder="記下這一格的手腕、袖口或指節問題" aria-label="審片註記"><button id="mark">加入標記</button><button id="save">匯出標記 (0)</button></div>
+<div class="meta">並排版以 A 原聲為預設，切換單片可聽各自原聲。左右鍵依兩部原片的實際格號移動。標記只存在這個分頁，關閉前請匯出。</div>
+<aside><b>逐格圖</b>　<span id="sheets"></span></aside>
+<details><summary style="cursor:pointer;margin-top:16px;font-weight:600">測試範圍與限制</summary>
+<p>兩支 35 秒影片的對話與狀態由腳本排程。A/B 使用原片 14.08–21.76 s 的相同區域，231 組以 30 fps 並排播放。逐格模式保留各自的原始時間戳。兩條 AAC 音軌各 180 個封包與原片相同。</p>
+<p>第三階段原片四段起音較聲音慢 24.3–39.4 ms，英文句尾慢 124.1 ms。請一併檢視<a href="repeats.json">八次交替重錄</a>和<a href="sync-audit.json">音畫時間明細</a>。未量喇叭實際出聲時間。</p>
+<p>正式對話視窗另測 30 分鐘，前景焦點 22,367／22,367。繪製間隔 p95 37.3 ms，最長 67.5 ms，沒有超過 100 ms 的間隔。收音關閉，長測實收四種狀態。<a href="foreground-frames.csv">時間線</a>　<a href="switches.json">視窗與回退</a>　<a href="wrist.png">腕點疊圖</a></p>
+</details>
+<h2>原畫與實錄端點</h2>
+<p>依序為扶胸、攤掌、雙手托腮。原畫是定格姿勢，片中仍有呼吸、眨眼及說話微動。</p>
+<a href="endpoints.png"><img id="endpoints" src="endpoints.png" alt="原畫和第二、三階段端點"></a>
+<p id="refs"></p>
+<aside class="meta">A 為第二階段退修版，B 為第三階段候選。此處是排程對話與 Windows SAPI 測試句，音軌取自 PortAudio 回呼。雲端串流及實體喇叭需另驗。<br><a href="manifest.json">檔案版本與 SHA-256</a></aside>
+</main>
+<script src="frames.js"></script>
+<script>
+const $=id=>document.getElementById(id), v=document.querySelector('video'), slider=$('scrub');
+const sources=['compare.mp4','../session/native.mp4','native.mp4'];
+const hidden=sources.slice(1).map(src=>{const m=document.createElement('video');m.preload='metadata';m.muted=true;m.src=src;return m});
+const bookmarks=[],start=[14.42,18.20],stop=[17.70,21.72];
+let mode=0,section=0,seq=0,showing=false,limit=null;
+const pair=()=>take.groups[section][+slider.value];
+const at=(i,k)=>take.times[i][k];
+const seek=(m,t)=>new Promise(resolve=>{
+ if(m.readyState>=2&&Math.abs(m.currentTime-t)<.00001&&!m.seeking)return resolve();
+ m.addEventListener('seeked',resolve,{once:true});m.currentTime=t;
+});
+const time=()=>showing?at(0,pair()[0]):v.currentTime+(mode===0?take.start:0);
+function clock(){
+ $('clock').textContent=time().toFixed(3)+' s';
+ if(!showing){
+  const t=time();
+  if(limit!==null&&t>=limit&&!v.paused){limit=null;v.pause()}
+  if(t>=18.1 && section===0)choose(1);
+  if(t<18.1 && section===1)choose(0);
+  const index=take.groups[section].findLastIndex(([a])=>at(0,a)<=t);
+  slider.value=Math.max(0,index);
+ }
+}
+function choose(n){
+ section=n;slider.max=take.groups[n].length-1;slider.value=0;
+ $('hint').textContent=n?'19.55–19.75 s　看畫面左手四指的彎曲，再看另一手接觸的時間。':'15.75–16.05 s　看掌根與拇指是否連續，再看手指展開時腕線與袖口的連接。';
+}
+function play(t,target=mode){
+ ++seq;showing=false;$('zoom').hidden=true;v.hidden=false;
+ if(mode!==target){mode=target;v.src=sources[mode]}
+ ['both','left','right'].forEach((key,i)=>$(key).setAttribute('aria-pressed',String(i===mode)));
+ v.playbackRate=1;v.currentTime=Math.max(0,t-(mode?0:take.start));
+ v.play().catch(()=>{});
+}
+async function still(){
+ v.pause();showing=true;
+ const token=++seq,items=pair();
+ await Promise.all(hidden.map((m,i)=>seek(m,(at(i,items[i])+at(i,items[i]+1))/2)));
+ if(seq!==token)return;
+ v.hidden=true;const canvas=$('zoom');canvas.hidden=false;
+ const g=canvas.getContext('2d');
+ g.fillStyle='#142035';g.fillRect(0,0,1220,660);
+ for(const [i,k] of items.entries()){
+  const x=10+605*i;
+  g.drawImage(hidden[i],284,375,592,592,x,55,592,592);
+  g.fillStyle=i?'#83e2ce':'#f2c88b';g.font='bold 22px Segoe UI,Microsoft JhengHei';
+  g.fillText(i?'B   第三階段':'A   第二階段',x+7,36);
+  g.fillStyle='white';g.font='22px Consolas';g.fillText('#'+k+'   '+at(i,k).toFixed(4)+' s',x+330,36);
+ }
+ clock()
+}
+function step(d){slider.value=+slider.value+d;still()}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);slider.oninput=still;
+$('resume').onclick=()=>play(time());$('roll').onclick=()=>{choose(0);limit=stop[0];play(start[0])};
+$('chin').onclick=()=>{choose(1);limit=stop[1];play(start[1])};
+['both','left','right'].forEach((key,i)=>$(key).onclick=()=>play(time(),i));
+document.onkeydown=e=>{if(e.target.tagName==='INPUT'||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();step(e.key==='ArrowLeft'?-1:1)};
+v.ontimeupdate=clock;v.onloadedmetadata=clock;
+$('mark').onclick=()=>{
+ const note=$('note').value.trim();if(!note)return $('note').focus();
+ const t=time(),indices=showing?pair():take.times.map(list=>Math.max(0,list.findLastIndex(p=>p<=t)));
+ bookmarks.push({section:section+1,t,frames:indices.map((k,i)=>({frame:k,pts:at(i,k)})),note});
+ $('note').value='';$('save').textContent='匯出標記 ('+bookmarks.length+')';
+};
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.download='Sophia-r25-stage3-marks.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({revision:'r25-session-3',sha256:take.sha,bookmarks},null,2)],{type:'application/json'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+};
+function link(id,href,text){const a=document.createElement('a');a.href=href;a.textContent=text;$(id).append(a,'　')}
+take.groups.forEach((group,i)=>{for(let k=0;k<Math.ceil(group.length/12);k++)link('sheets',(i?'chin':'roll')+'-'+(k+1)+'.png',(i?'收手':'翻掌')+' '+(k+1))});
+for(const key of ['idle_listen_1','collecting_1','sending_1','speaking_1','speaking_3','speaking_7','hot_listen_1'])link('refs','../review-references/'+key+'.png',key);
+choose(0);clock();
+</script></html>

@@ -1,0 +1,180 @@
+{
+  "browser": "159.0.4402.55",
+  "results": [
+    [
+      {
+        "pose": "idle_listen_1",
+        "width": 320,
+        "height": 411.421875,
+        "left": 183,
+        "right": 520,
+        "top": 40
+      },
+      {
+        "pose": "collecting_1",
+        "width": 320,
+        "height": 411.421875,
+        "left": 144,
+        "right": 537,
+        "top": 44
+      },
+      {
+        "pose": "sending_1",
+        "width": 320,
+        "height": 411.421875,
+        "left": 201,
+        "right": 506,
+        "top": 42
+      },
+      {
+        "pose": "hot_listen_1",
+        "width": 320,
+        "height": 411.421875,
+        "left": 201,
+        "right": 506,
+        "top": 44
+      },
+      {
+        "pose": "speaking_1",
+        "width": 320,
+        "height": 411.421875,
+        "left": 199,
+        "right": 506,
+        "top": 40
+      },
+      {
+        "pose": "speaking_3",
+        "width": 320,
+        "height": 411.421875,
+        "left": 188,
+        "right": 522,
+        "top": 42
+      },
+      {
+        "pose": "speaking_7",
+        "width": 320,
+        "height": 411.421875,
+        "left": 115,
+        "right": 537,
+        "top": 42
+      }
+    ],
+    [
+      {
+        "pose": "idle_listen_1",
+        "width": 640,
+        "height": 822.84375,
+        "left": 183,
+        "right": 520,
+        "top": 40
+      },
+      {
+        "pose": "collecting_1",
+        "width": 640,
+        "height": 822.84375,
+        "left": 144,
+        "right": 537,
+        "top": 44
+      },
+      {
+        "pose": "sending_1",
+        "width": 640,
+        "height": 822.84375,
+        "left": 201,
+        "right": 506,
+        "top": 42
+      },
+      {
+        "pose": "hot_listen_1",
+        "width": 640,
+        "height": 822.84375,
+        "left": 201,
+        "right": 506,
+        "top": 44
+      },
+      {
+        "pose": "speaking_1",
+        "width": 640,
+        "height": 822.84375,
+        "left": 199,
+        "right": 506,
+        "top": 40
+      },
+      {
+        "pose": "speaking_3",
+        "width": 640,
+        "height": 822.84375,
+        "left": 188,
+        "right": 522,
+        "top": 42
+      },
+      {
+        "pose": "speaking_7",
+        "width": 640,
+        "height": 822.84375,
+        "left": 115,
+        "right": 537,
+        "top": 42
+      }
+    ],
+    [
+      {
+        "pose": "idle_listen_1",
+        "width": 960,
+        "height": 1234.28125,
+        "left": 183,
+        "right": 520,
+        "top": 40
+      },
+      {
+        "pose": "collecting_1",
+        "width": 960,
+        "height": 1234.28125,
+        "left": 144,
+        "right": 537,
+        "top": 44
+      },
+      {
+        "pose": "sending_1",
+        "width": 960,
+        "height": 1234.28125,
+        "left": 201,
+        "right": 506,
+        "top": 42
+      },
+      {
+        "pose": "hot_listen_1",
+        "width": 960,
+        "height": 1234.28125,
+        "left": 201,
+        "right": 506,
+        "top": 44
+      },
+      {
+        "pose": "speaking_1",
+        "width": 960,
+        "height": 1234.28125,
+        "left": 199,
+        "right": 506,
+        "top": 40
+      },
+      {
+        "pose": "speaking_3",
+        "width": 960,
+        "height": 1234.28125,
+        "left": 188,
+        "right": 522,
+        "top": 42
+      },
+      {
+        "pose": "speaking_7",
+        "width": 960,
+        "height": 1234.28125,
+        "left": 115,
+        "right": 537,
+        "top": 42
+      }
+    ]
+  ],
+  "errors": []
+}

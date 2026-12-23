@@ -13,9 +13,9 @@ Gemini 的 Google key 儲存／刪除、模型與音色選擇、音檔辨識及�
 - 設定採 layered config：`config.default.json` 是 public 預設值，`config.local.json` 是每台機器自己的 private 設定；也可用 `AI_GOVERNESS_CONFIG` 指向替代的本機設定檔。
 - v2.5 pipeline 是唯一 runtime，所有 voice、text、heartbeat 與 schedule turn 共用 typed identity、搶佔、取消與 metrics；不需要額外的總開關。
 - `pipeline_v2_5` 只保留可獨立調校的效能選項，例如 streaming TTS、adaptive chunking、parallel speaker 與 bounded queue 大小。
-- 預設 LLM 後端為 `antigravity_cli`；直接使用 Google 官方 `agy_acp_server.exe` 的 ACP stdio 長連線，共用 OpenCode／Grok 的 transport、session、取消與串流處理。
+- 預設 LLM 後端為 `antigravity_cli`，透過驗證過的 Google Antigravity CLI 執行 `agy acp --process-per-session`。ACP transport、session、取消與串流處理和 OpenCode／Grok 共用。
 - `antigravity_cli` 使用 `ai_voice_assistant/agent_workspace/` 作為預設工作目錄。
-- Antigravity 僅接受 `oauth-personal` 與已確認的 Google AI Pro 訂閱，模型由官方 ACP catalog 查詢；預設使用 `yolo`，每次建立／恢復 session 都重新套用 model／effort／mode。Google key 的語音服務設定與這條 LLM 訂閱路徑分開。
+- Antigravity 共用 CLI 登入，驗證 Google AI Pro 訂閱後才查詢或使用 Gemini 模型。預設為 `default` 模式，工具權限請求依愛管家的 `auto_approve` 設定處理。Google key 的語音服務設定與這條 LLM 訂閱路徑分開。
 - `opencode_cli` 使用 `opencode acp` 長連線，支援 ACP streaming、cancel、session resume/load、tool call keepalive，並以 runtime `OPENCODE_CONFIG_CONTENT` 預載 `MEMORY.md`。
 - `grok_cli` 使用 `grok agent stdio` ACP v1 長連線，透過 temporary agent profile 預載 private `AGENTS.md` / `MEMORY.md`，並只把 tool turn 的 final message 送往 UI / TTS。
 - `codex_cli` 仍完整支援，透過 Codex CLI app-server 建立長連線 thread，預設使用 `danger-full-access` + `approval_policy=never`，並會過濾 commentary，只保留最終回答給 UI 與 TTS。
@@ -34,7 +34,7 @@ Gemini 的 Google key 儲存／刪除、模型與音色選擇、音檔辨識及�
 - 支援在 `voice_profiles/<EnglishName>/` 內放入多個 `.wav` 建立家人聲音 profile，並在送 LLM 前附帶「可能是誰在說話」的提示；樣本過短時會自動略過。
 - 左側狀態動畫的 runtime layered assets 位於 `assets/states/layers/`，使用共用背景與各狀態 PNG frames；若圖片缺失，UI 會退回既有動畫檔或文字狀態顯示。
 - 白板支援 Markdown、圖片與互動式本機 HTML；HTML mode 可執行 Canvas、JavaScript、鍵盤／觸控、Web Audio 與 `localStorage`，並在助手說話時自動降低 app 音量。
-- 白板可隱藏／恢復或關閉；關閉程式保留 active content，重開自動恢復。HTML 預設每日 30 分鐘，僅實際附著且可見時扣額度，Markdown／圖片不限時。
+- 白板可隱藏／恢復或關閉；關閉程式保留 active content，重開自動恢復。HTML 和音樂小天地各有 30 分鐘的預設每日額度，只在實際附著且可見時扣除。Markdown／圖片不限時。
 - 日誌同時輸出到終端與 `logs/ai_voice_assistant-YYYY-MM-DD.log`；完整 LLM input/output 另以 plaintext 寫入 `logs/llm_io-YYYY-MM-DD.log`，預設保留 5 天。
 - Heartbeat / presence / LLM 相關關鍵分支都有結構化 log event，方便追查是被略過、被搶佔、超時、靜默還是降級成 UI 顯示。
 
@@ -96,7 +96,7 @@ cd ai_voice_assistant
 - `pipeline_v2_5.playback_queue_chunks` / `tts_queue_chunks`：播放與 TTS 的 bounded queue 大小。
 - `whiteboard.max_html_bytes`：HTML 入口檔案大小上限，預設 5 MiB。
 - `whiteboard.html_audio_duck_volume`：助手進入 `SPEAKING` 時 HTML app 的音量比例，預設 `0.2`。
-- `whiteboard.html_daily_minutes`：HTML 每日分鐘額度，預設 30；啟動設定接受 0–1440，0 停用 HTML。用量保存在 `whiteboard_state/html-usage.json`，Asia/Taipei 每日 00:00 換日。
+- `whiteboard.html_daily_minutes` 與 `whiteboard.music_daily_minutes` 分別設定 HTML 和音樂小天地的每日分鐘額度，預設各 30 分鐘。初始設定接受 0–1440，填 0 即停用該功能。用量分別記在 `whiteboard_state/html-usage.json` 和 `whiteboard_state/music-usage.json`，Asia/Taipei 每日 00:00 換日。
 
 ## 目前架構
 
@@ -104,7 +104,7 @@ cd ai_voice_assistant
 - `core/pipeline/`：v2.5 的 turn arbitration、typed identity、取消範圍、backend registry 與 latency metrics。
 - `core/heartbeat.py`：提供 thread-safe 的 heartbeat scheduler，負責固定時間觸發巡檢。
 - `core/schedule_poller.py` / `schedule_manager.py`：獨立輪詢到期排程，管理草稿、claim、執行記錄與報告交付狀態。
-- `core/session_settings.py`：初始設定驗證與不可變的 `SessionConfig`；`core/html_usage.py` 管理持久化 HTML 用量。
+- `core/session_settings.py` 管理初始設定驗證與不可變的 `SessionConfig`，`core/html_usage.py` 負責保存 HTML 和音樂小天地各自的每日用量。
 - `core/presence_tracker.py`：追蹤最近的語音/輸入活動，提供「附近是否可能有人」判定。
 - `core/audio_capture.py`：使用固定大小佇列收錄音訊，滿了會丟棄最舊 chunk。
 - `core/audio_player.py`：播放 PCM 佇列，並追蹤硬體緩衝中的尾端播放狀態，避免過早判定播放結束。
@@ -113,7 +113,7 @@ cd ai_voice_assistant
 - `core/sentence_builder.py`：保留 500ms pre-roll，避免首字被截斷。
 - `llm/codex_cli_client.py`：Codex CLI 後端，使用 Codex app-server thread / turn 介面，並過濾 commentary 只保留 final answer。
 - `llm/antigravity_acp_client.py`：Antigravity 官方 ACP adapter，負責 personal OAuth／Google AI Pro 檢查、context 與 provider 設定，transport 共用 `ACPStdioClient`。
-- `llm/antigravity_runtime.py`：官方 ACP runtime 的受控安裝／Registry 最新版本更新、SHA256／Google signature 驗證與訂閱環境隔離。
+- `llm/antigravity_runtime.py` 負責尋找、安裝與更新 Antigravity CLI，並驗證 SHA256、Google 簽章與訂閱環境。
 - `llm/opencode_cli_client.py`：OpenCode CLI 後端，使用 ACP v1 session，model/mode 透過 `session/set_config_option` 設定，`permission_mode: "yolo"` 對 subprocess 注入 `permission: "allow"`。
 - `llm/grok_cli_client.py`：Grok Build ACP 後端，負責 explicit authentication、well-known executable fallback、temporary private context profile、allow-once permission 與 final-segment buffering。
 - `tts/edge_tts_engine.py`：使用 PyAV 解碼 Edge TTS 的 MP3；可依 `pipeline_v2_5.streaming_tts` 選擇漸進解碼或整句解碼。

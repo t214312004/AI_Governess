@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>愛管家｜Cubism 原生七姿勢</title>
+<style>
+*{box-sizing:border-box}body{max-width:1040px;margin:auto;padding:20px;color:#342e29;background:#f6f3ee;font:16px/1.6 "Microsoft JhengHei",sans-serif}h1{font-size:25px}section{display:flex;gap:16px;align-items:center;flex-wrap:wrap}select,button{font:inherit}main{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:12px 0}canvas{display:block;width:100%;background:#eae6df}input{vertical-align:middle}#status{min-height:1.5em}
+main.overlay{max-width:650px;grid-template-columns:1fr}main.overlay figure{grid-area:1/1}main.overlay figure:last-child{pointer-events:none}main.overlay figure:last-child figcaption{visibility:hidden}main.overlay #reference{background:transparent}
+</style>
+<h1>愛管家 Cubism 原生七姿勢</h1>
+<section><label>原畫影格 <select id="frame"></select></label><button id="pause">暫停</button>
+<label>動作位置 <input id="progress" type="range" min="0" max="2.399" step=".001" value="0"></label>
+<label><input id="mirror" type="checkbox">鏡射檢視</label>
+<label><input id="overlay" type="checkbox">疊合原畫</label>
+<label>原畫透明度 <input id="opacity" type="range" min="0" max="100" value="50" disabled></label>
+<label><input id="voice" type="checkbox">語音驅動嘴型</label><audio id="audio" controls preload="none" src="/generated/audio/demo.wav"></audio></section>
+<details><summary>組合左右手勢與微調原生關節</summary><section id="arms"></section><section id="joints"></section><button id="reset" type="button">回到動作預設</button></details>
+<main><figure><figcaption>單一 Cubism 模型</figcaption><canvas id="native" width="700" height="900"></canvas></figure>
+<figure><figcaption>原畫對照</figcaption><canvas id="reference" width="700" height="900"></canvas></figure></main>
+<details id="magnify"><summary>放大檢查接縫與指尖</summary><p>在上方人物點選要比對的位置。<output id="point"></output></p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><figure><figcaption>模型局部</figcaption><canvas id="zoom-native" width="480" height="360"></canvas></figure>
+<figure><figcaption>原畫局部</figcaption><canvas id="zoom-source" width="480" height="360"></canvas></figure></div></details>
+<p id="status" role="status">載入模型中</p>
+<script src="/generated/live2dcubismcore.min.js"></script><script type="module" src="/viewer/seven-poses.ts"></script></html>

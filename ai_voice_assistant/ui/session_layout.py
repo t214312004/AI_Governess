@@ -68,8 +68,10 @@ def build_session_layout(self):
     self.board_toolbar = toolbar
     toolbar.grid(row=0, column=0, sticky='ew', padx=12, pady=8)
     # Actions precede the expanding title so controls stay visible.
-    IconButton(toolbar, 'close', self.close_board, tip='關閉白板').pack(side='right', padx=(2, 4))
-    IconButton(toolbar, 'hide', self.hide_board, tip='隱藏白板').pack(side='right')
+    self.board_close = IconButton(toolbar, 'close', self.close_board, tip='關閉白板')
+    self.board_close.pack(side='right', padx=(2, 4))
+    self.board_hide = IconButton(toolbar, 'hide', self.hide_board, tip='隱藏白板')
+    self.board_hide.pack(side='right')
     board_mark = ctk.CTkFrame(toolbar, width=32, height=32, corner_radius=10, fg_color='#EEDBC2')
     board_mark.pack(side='left', padx=(9, 9), pady=6)
     board_mark.pack_propagate(False)
@@ -139,12 +141,9 @@ def build_session_layout(self):
     self.input.bind('<Control-Return>', lambda event: self.send())
 
     def focus_in(_):
-        self._composer_focused = True
-        self._release_whiteboard_keyboard_capture()
         composer.configure(border_color=PRIMARY)
 
     def focus_out(_):
-        self._composer_focused = False
         composer.configure(border_color='#DCCFC2')
 
     self.input.bind('<FocusIn>', focus_in)

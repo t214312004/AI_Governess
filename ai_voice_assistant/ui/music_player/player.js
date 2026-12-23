@@ -52,12 +52,11 @@ function renderCreateStyles(){
   for(const style of state.data.styles){
     root.append(chip(style,selected.has(style.id),()=>{
       if(selected.has(style.id))selected.delete(style.id);else selected.add(style.id);
-      delete $('create-form').dataset.requestId;
       renderCreateStyles();
     }));
   }
 }
-function openCreate(){state.createSelected=new Set(state.selected);renderCreateStyles();$('create-error').textContent='';if(!$('create-title').value)$('create-title').value='我的新旋律';$('create-dialog').showModal()}
+function openCreate(){state.createSelected=new Set(state.selected);renderCreateStyles();$('create-error').textContent='';$('lyrics-field').hidden=$('create-instrumental').value==='true';$('create-dialog').showModal()}
 function openEdit(t){state.editId=t.track_id;$('edit-title').value=t.title;$('edit-dialog').showModal()}
 $('open-create').onclick=openCreate;$('empty-create').onclick=openCreate;
 document.querySelectorAll('.close-dialog').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -80,8 +79,38 @@ audio.addEventListener('waiting',()=>{state.playback='buffering';updatePlayer()}
 audio.addEventListener('error',()=>{state.playback='error';updatePlayer();toast('音檔暫時無法播放，你可以先選其他歌曲。');report().catch(()=>{})});
 audio.addEventListener('ended',async()=>{try{state.playback='ended';if(state.repeat==='one'){audio.currentTime=0;await play()}else if(state.repeat==='all'){await skip(1);await play()}updatePlayer();await report()}catch(e){toast(e.message)}});
 $('create-instrumental').onchange=()=>$('lyrics-field').hidden=$('create-instrumental').value==='true';
-$('create-form').onsubmit=async event=>{event.preventDefault();if(submitting)return;submitting=true;$('create-submit').disabled=true;$('create-error').textContent='';const requestId=$('create-form').dataset.requestId||crypto.randomUUID();$('create-form').dataset.requestId=requestId;const body={request_id:requestId,title:$('create-title').value,genre_ids:[...state.createSelected],instrumental:$('create-instrumental').value==='true',requested_duration_seconds:Number($('create-length').value),prompt:$('create-prompt').value,lyrics:$('create-instrumental').value==='true'?'':$('create-lyrics').value};try{const job=await request('/api/generate',body);if(!['queued','running','validating','completed'].includes(job.status))throw new Error(job.message_for_user||'創作暫時無法開始。');$('create-dialog').close();delete $('create-form').dataset.requestId;toast('新旋律開始創作了，完成後會加入曲庫。');await refresh(true)}catch(e){$('create-error').textContent=e.message;$('create-submit').disabled=false}finally{submitting=false}};
-['create-title','create-prompt','create-lyrics','create-length','create-instrumental'].forEach(id=>$(id).addEventListener('input',()=>delete $('create-form').dataset.requestId));
+$('create-form').onsubmit=async event=>{
+  event.preventDefault();
+  if(submitting)return;
+  const instrumental=$('create-instrumental').value==='true';
+  const title=$('create-title').value.trim();
+  const prompt=$('create-prompt').value.trim();
+  const lyrics=instrumental?'':$('create-lyrics').value.trim();
+  if(!title&&!prompt&&!lyrics){
+    $('create-error').textContent='請先寫下想做的音樂描述、歌名或歌詞喔。';
+    return;
+  }
+  submitting=true;
+  $('create-submit').disabled=true;
+  $('create-error').textContent='';
+  const body={title,genre_ids:[...state.createSelected],instrumental,requested_duration_seconds:Number($('create-length').value),prompt,lyrics};
+  try{
+    if(!window.aiGoverness||typeof window.aiGoverness.sendMessage!=='function'){
+      throw new Error('目前無法連線到愛管家對話，請重新開啟音樂小天地。');
+    }
+    const result=await window.aiGoverness.sendMessage({kind:'music_request',payload:body});
+    $('create-dialog').close();
+    $('create-title').value='';
+    $('create-prompt').value='';
+    $('create-lyrics').value='';
+    toast(result.message_for_user||'已送給 Sophia 審核與調整，請看右側對話區。');
+  }catch(e){
+    $('create-error').textContent=e.message||'目前無法送給 Sophia，請稍後再試。';
+  }finally{
+    submitting=false;
+    renderJobs();
+  }
+};
 $('edit-form').onsubmit=async event=>{
   event.preventDefault();
   try{

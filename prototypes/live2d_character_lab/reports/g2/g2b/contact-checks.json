@@ -1,0 +1,236 @@
+[
+  {
+    "side": 0,
+    "progress": 0,
+    "fingertipPixels": 239,
+    "floatingPixels": 0,
+    "elbowOverlap": 8021,
+    "cuffOverlap": 154,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.15,
+    "fingertipPixels": 240,
+    "floatingPixels": 0,
+    "elbowOverlap": 8021,
+    "cuffOverlap": 154,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.3,
+    "fingertipPixels": 232,
+    "floatingPixels": 0,
+    "elbowOverlap": 8040,
+    "cuffOverlap": 155,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.45,
+    "fingertipPixels": 211,
+    "floatingPixels": 0,
+    "elbowOverlap": 8067,
+    "cuffOverlap": 152,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.6,
+    "fingertipPixels": 200,
+    "floatingPixels": 0,
+    "elbowOverlap": 8078,
+    "cuffOverlap": 149,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.7,
+    "fingertipPixels": 202,
+    "floatingPixels": 0,
+    "elbowOverlap": 8113,
+    "cuffOverlap": 160,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.75,
+    "fingertipPixels": 205,
+    "floatingPixels": 0,
+    "elbowOverlap": 8158,
+    "cuffOverlap": 155,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.8,
+    "fingertipPixels": 207,
+    "floatingPixels": 0,
+    "elbowOverlap": 8128,
+    "cuffOverlap": 155,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.85,
+    "fingertipPixels": 200,
+    "floatingPixels": 0,
+    "elbowOverlap": 8141,
+    "cuffOverlap": 142,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.9,
+    "fingertipPixels": 197,
+    "floatingPixels": 0,
+    "elbowOverlap": 8144,
+    "cuffOverlap": 141,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.925,
+    "fingertipPixels": 197,
+    "floatingPixels": 0,
+    "elbowOverlap": 8144,
+    "cuffOverlap": 153,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 0.95,
+    "fingertipPixels": 197,
+    "floatingPixels": 0,
+    "elbowOverlap": 8144,
+    "cuffOverlap": 153,
+    "wristFilled": true
+  },
+  {
+    "side": 0,
+    "progress": 1,
+    "fingertipPixels": 197,
+    "floatingPixels": 0,
+    "elbowOverlap": 8144,
+    "cuffOverlap": 153,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0,
+    "fingertipPixels": 242,
+    "floatingPixels": 0,
+    "elbowOverlap": 7981,
+    "cuffOverlap": 161,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.15,
+    "fingertipPixels": 234,
+    "floatingPixels": 0,
+    "elbowOverlap": 8004,
+    "cuffOverlap": 154,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.3,
+    "fingertipPixels": 232,
+    "floatingPixels": 0,
+    "elbowOverlap": 8032,
+    "cuffOverlap": 154,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.45,
+    "fingertipPixels": 220,
+    "floatingPixels": 0,
+    "elbowOverlap": 8068,
+    "cuffOverlap": 154,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.6,
+    "fingertipPixels": 208,
+    "floatingPixels": 0,
+    "elbowOverlap": 8101,
+    "cuffOverlap": 155,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.7,
+    "fingertipPixels": 204,
+    "floatingPixels": 0,
+    "elbowOverlap": 8129,
+    "cuffOverlap": 161,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.75,
+    "fingertipPixels": 200,
+    "floatingPixels": 0,
+    "elbowOverlap": 8166,
+    "cuffOverlap": 155,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.8,
+    "fingertipPixels": 201,
+    "floatingPixels": 0,
+    "elbowOverlap": 8126,
+    "cuffOverlap": 154,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.85,
+    "fingertipPixels": 209,
+    "floatingPixels": 0,
+    "elbowOverlap": 8144,
+    "cuffOverlap": 152,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.9,
+    "fingertipPixels": 205,
+    "floatingPixels": 0,
+    "elbowOverlap": 8146,
+    "cuffOverlap": 151,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.925,
+    "fingertipPixels": 205,
+    "floatingPixels": 0,
+    "elbowOverlap": 8146,
+    "cuffOverlap": 156,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 0.95,
+    "fingertipPixels": 205,
+    "floatingPixels": 0,
+    "elbowOverlap": 8146,
+    "cuffOverlap": 156,
+    "wristFilled": true
+  },
+  {
+    "side": 1,
+    "progress": 1,
+    "fingertipPixels": 205,
+    "floatingPixels": 0,
+    "elbowOverlap": 8146,
+    "cuffOverlap": 156,
+    "wristFilled": true
+  }
+]

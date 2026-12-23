@@ -72,10 +72,9 @@ def create_llm_client(backend: str, **kwargs) -> BaseLLMClient:
     if backend == "antigravity_cli":
         return AntigravityACPClient(
             project_dir=kwargs.get("project_dir", "./agent_workspace"),
-            executable=kwargs.get("executable") or None,
             model=kwargs.get("model", ""),
             effort=kwargs.get("effort", ""),
-            mode=kwargs.get("mode", "yolo"),
+            mode=kwargs.get("mode", "default"),
             auth_method=kwargs.get("auth_method", "oauth-personal"),
             subscription_only=kwargs.get("subscription_only", True),
             auto_approve=kwargs.get("auto_approve", True),

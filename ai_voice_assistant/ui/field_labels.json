@@ -192,7 +192,7 @@
   "claude_code": "Claude Code",
   "opencode_cli": "OpenCode CLI",
   "grok_cli": "Grok CLI",
-  "antigravity_cli": "Antigravity ACP",
+  "antigravity_cli": "Antigravity CLI",
   "daily_generation_limit": "每日音樂創作次數上限",
   "daily_budget_usd": "每日音樂預估費用上限（USD）",
   "max_storage_mb": "曲庫容量上限（MiB）",

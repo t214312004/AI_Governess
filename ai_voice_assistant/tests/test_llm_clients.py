@@ -16,7 +16,7 @@ from llm.client_factory import create_llm_client
 @pytest.mark.parametrize('fast', [False, True])
 def test_claude_fast_mode_is_passed_as_session_settings(tmp_path, fast):
     client = create_llm_client('claude_code', project_dir=str(tmp_path), effort='low', fast_mode=fast)
-    command = client._build_command('example')
+    command = client._build_command()
     assert json.loads(command[command.index('--settings') + 1]) == {'fastMode': fast}
     assert command[command.index('--effort') + 1] == 'low'
 
@@ -26,6 +26,7 @@ async def test_claude_client_success(mocker):
     mocker.patch("llm.claude_code_client.shutil.which", return_value="claude")
     client = ClaudeCodeClient()
     mock_process = MagicMock()
+    mock_process.stdin.drain = AsyncMock()
     mock_process.stdout = AsyncMock()
     mock_process.stdout.__aiter__.return_value = [
         b'',
@@ -47,6 +48,7 @@ async def test_claude_client_latest_stream_json_events(mocker):
     mocker.patch("llm.claude_code_client.shutil.which", return_value="claude")
     client = ClaudeCodeClient(project_dir=".")
     mock_process = MagicMock()
+    mock_process.stdin.drain = AsyncMock()
     mock_process.stdout = AsyncMock()
     mock_process.stdout.__aiter__.return_value = [
         json.dumps({"type": "system", "subtype": "init", "session_id": "sess-1"}).encode(),
@@ -131,6 +133,7 @@ async def test_claude_close_releases_owned_descendants(mocker, returncode):
 async def test_claude_completed_request_releases_owned_job(mocker):
     client = ClaudeCodeClient()
     process = MagicMock(returncode=0)
+    process.stdin.drain = AsyncMock()
     process.stdout = AsyncMock()
     process.stdout.__aiter__.return_value = []
     process.stderr.readline = AsyncMock(return_value=b"")

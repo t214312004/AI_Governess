@@ -1,0 +1,122 @@
+{
+  "silentPeak": 0,
+  "pausedAt": 0.172382,
+  "pausedDuringDialogue": true,
+  "closures": [
+    {
+      "label": "pause",
+      "before": 0.6164193153381348,
+      "elapsedMs": 31.599999964237213,
+      "peak": 0
+    },
+    {
+      "label": "mute",
+      "before": 0.5147450566291809,
+      "elapsedMs": 32,
+      "peak": 0
+    },
+    {
+      "label": "volume zero",
+      "before": 0.7466719150543213,
+      "elapsedMs": 31.299999952316284,
+      "peak": 0
+    },
+    {
+      "label": "seek to trailing silence",
+      "before": 0.5682381391525269,
+      "elapsedMs": 39.30000001192093,
+      "peak": 0
+    },
+    {
+      "label": "replace source",
+      "before": 0.6163789629936218,
+      "elapsedMs": 29.5,
+      "peak": 0
+    },
+    {
+      "label": "player to dialogue",
+      "before": 0.6348534226417542,
+      "elapsedMs": 32,
+      "peak": 0
+    },
+    {
+      "label": "stop",
+      "before": 0.552316427230835,
+      "elapsedMs": 29.19999998807907,
+      "peak": 0
+    }
+  ],
+  "openings": [
+    {
+      "label": "play",
+      "position": 0.172217,
+      "mouth": 0.6164193153381348
+    },
+    {
+      "label": "resume",
+      "position": 0.383046,
+      "mouth": 0.5147450566291809
+    },
+    {
+      "label": "unmute",
+      "position": 0.830794,
+      "mouth": 0.7466719150543213
+    },
+    {
+      "label": "restore volume",
+      "position": 1.099934,
+      "mouth": 0.5682381391525269
+    },
+    {
+      "label": "replay",
+      "position": 0.17532,
+      "mouth": 0.6163789629936218
+    },
+    {
+      "label": "replacement",
+      "position": 0.180584,
+      "mouth": 0.6348534226417542
+    },
+    {
+      "label": "dialogue to player",
+      "position": 0.18576,
+      "mouth": 0.552316427230835
+    },
+    {
+      "label": "thinking pose",
+      "position": 0.156735,
+      "mouth": 0.4976513385772705
+    }
+  ],
+  "talking": {
+    "active": false,
+    "currentPoseKey": "sending_1",
+    "loads": 1,
+    "scheduled": false,
+    "mouth": 0.4976513385772705,
+    "thought": 0,
+    "eye": 1,
+    "tilt": 1.3412525653839111,
+    "turn": 0,
+    "flex": 0.09237861633300781,
+    "brow": 0.5899999737739563,
+    "gaze": 1
+  },
+  "final": {
+    "active": false,
+    "currentPoseKey": "sending_1",
+    "loads": 1,
+    "scheduled": false,
+    "mouth": 0,
+    "thought": 1,
+    "eye": 1,
+    "tilt": 1.473228096961975,
+    "turn": 0,
+    "flex": 0.0047232769429683685,
+    "brow": 0.5899999737739563,
+    "gaze": 1
+  },
+  "bundle": "v2-CaRNguZl.js",
+  "errors": [],
+  "browser": "159.0.4402.55"
+}

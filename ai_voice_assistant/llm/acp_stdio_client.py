@@ -4,12 +4,16 @@ from .process_owner import create_owned_subprocess
 import json
 import logging
 import os
+import re
 import shutil
 import sys
+import time
 from dataclasses import dataclass, field
 from typing import AsyncGenerator
 
-from .base_client import AgentProgress, BaseLLMClient, LLMBackendUnavailableError, STREAM_ACTIVITY_KEEPALIVE
+from .base_client import (
+    AgentProgress, BaseLLMClient, LLMBackendUnavailableError, STREAM_ACTIVITY_KEEPALIVE, SteerResult,
+)
 from utils.logger import get_logger, log_event
 from utils.value_parsing import parse_bool
 
@@ -22,6 +26,7 @@ _NORMAL_STOP_REASONS = {None, "", "end_turn"}
 _CANCEL_STOP_REASONS = {"cancelled"}
 _STDIO_BUFFER_LIMIT = 16 * 1024 * 1024
 _PROMPT_KEEPALIVE_INTERVAL_SECONDS = 15.0
+_GLOG_SEVERITY = re.compile(r"^([IWEF])\d{4}\s+\d{2}:\d{2}:\d{2}\.\d+\s")
 
 
 @dataclass(slots=True)
@@ -32,6 +37,10 @@ class _ACPStreamContext:
     last_chunk: str | None = None
     tool_call_ids: set[str] = field(default_factory=set)
     segment_boundary_pending: bool = False
+    last_progress_at: float | None = None
+    cancelling: bool = False
+    prompt_task: asyncio.Task | None = None
+    steering_tasks: set[asyncio.Task[SteerResult]] = field(default_factory=set)
 
 
 class ACPStdioClient(BaseLLMClient):
@@ -44,6 +53,8 @@ class ACPStdioClient(BaseLLMClient):
     """
 
     unavailable_message = _DEFAULT_UNAVAILABLE_MESSAGE
+    _steering_method: str | None = None
+    _steering_outcome: tuple[str, str] | None = None
 
     def __init__(
         self,
@@ -764,7 +775,6 @@ class ACPStdioClient(BaseLLMClient):
                     "acp.stderr",
                     backend=self.backend_name,
                     chars=len(text),
-                    has_error_keyword=level >= logging.WARNING,
                 )
         except asyncio.CancelledError:
             raise
@@ -779,6 +789,9 @@ class ACPStdioClient(BaseLLMClient):
 
     @staticmethod
     def _stderr_event_level(text: str, lower: str | None = None) -> int:
+        severity = _GLOG_SEVERITY.match(text)
+        if severity:
+            return logging.DEBUG if severity[1] == "I" else logging.WARNING
         lower = lower if lower is not None else text.lower()
         return (
             logging.WARNING
@@ -899,7 +912,7 @@ class ACPStdioClient(BaseLLMClient):
         )
 
         stream_context = self._streaming_queues.get(session_id)
-        if stream_context is None:
+        if stream_context is None or stream_context.cancelling or self._cancel_flag:
             return
 
         if update_type == "agent_message_chunk":
@@ -918,6 +931,7 @@ class ACPStdioClient(BaseLLMClient):
             return
 
         if update_type in {"agent_thought_chunk", "tool_call", "tool_call_update"}:
+            stream_context.last_progress_at = time.monotonic()
             if self.stream_mode == "final_segment":
                 tool_id = str(update.get("toolCallId") or "")
                 if update_type == "tool_call" and (not tool_id or tool_id not in stream_context.tool_call_ids):
@@ -944,6 +958,13 @@ class ACPStdioClient(BaseLLMClient):
                     session_id=session_id,
                     tool_call_id=update.get("toolCallId"),
                 )
+
+    @property
+    def last_backend_progress_at(self) -> float | None:
+        stream_context = self._streaming_queues.get(self.session_id)
+        if stream_context is None or stream_context.cancelling or self._cancel_flag:
+            return None
+        return stream_context.last_progress_at
 
     async def _handle_server_request(self, data: dict):
         req_id = data.get("id")
@@ -1039,6 +1060,77 @@ class ACPStdioClient(BaseLLMClient):
             )
         )
 
+    @property
+    def supports_steering(self) -> bool:
+        return self._steering_method is not None
+
+    def _steering_params(self, session_id: str, text: str) -> dict:
+        return {"sessionId": session_id, "prompt": [{"type": "text", "text": text}]}
+
+    def _can_steer_stream(self, context: _ACPStreamContext) -> bool:
+        return (
+            not self._cancel_flag and not context.cancelling
+            and context.prompt_task is not None and not context.prompt_task.done()
+        )
+
+    def can_steer(self) -> bool:
+        context = self._streaming_queues.get(self.session_id)
+        return self.supports_steering and context is not None and self._can_steer_stream(context)
+
+    async def steer_message(self, text: str) -> SteerResult:
+        session_id = self.session_id
+        method = self._steering_method
+        if method is None:
+            return SteerResult.REJECTED
+        context = self._streaming_queues.get(session_id)
+        if context is None or not self._can_steer_stream(context):
+            return SteerResult.NOT_READY
+        task = asyncio.create_task(self._send_steering_request(context, method, session_id, text))
+        context.steering_tasks.add(task)
+        # Wake the original stream so it includes the new RPC in its completion and cancellation.
+        context.queue.put_nowait(STREAM_ACTIVITY_KEEPALIVE)
+        return await asyncio.shield(task)
+
+    async def _send_steering_request(
+        self, context: _ACPStreamContext, method: str, session_id: str, text: str,
+    ) -> SteerResult:
+        if not self._can_steer_stream(context):
+            return SteerResult.NOT_READY
+        try:
+            response = await self._send_request(
+                method, self._steering_params(session_id, text),
+                timeout=None if method == "session/prompt" else self.request_timeout_seconds,
+            )
+        except (OSError, RuntimeError, TimeoutError):
+            return SteerResult.UNCONFIRMED
+        if "error" in response:
+            error = response["error"] or {}
+            code = error.get("code")
+            message = str(error.get("message", "")).lower()
+            if code == -32601:
+                self._steering_method = None
+            if code in {-32601, -32602} or (
+                "can't add this prompt" in message or "already running a prompt" in message
+            ):
+                return SteerResult.REJECTED
+            return SteerResult.UNCONFIRMED
+        result = response.get("result") or {}
+        if not isinstance(result, dict):
+            return SteerResult.UNCONFIRMED
+        if self._steering_outcome is not None:
+            key, accepted = self._steering_outcome
+            outcome = result.get(key)
+            if outcome is None and isinstance(result.get("result"), dict):
+                outcome = result["result"].get(key)
+            if outcome == accepted:
+                return SteerResult.ACCEPTED
+            if outcome in ("promptRequired", "noRunningTurn", "rejected"):
+                return SteerResult.REJECTED
+            return SteerResult.UNCONFIRMED
+        if result.get("stopReason") in _NORMAL_STOP_REASONS:
+            return SteerResult.ACCEPTED
+        return SteerResult.UNCONFIRMED
+
     async def send_message(self, text: str) -> AsyncGenerator[str, None]:
         stream = self._locked_send_message(text)
         try:
@@ -1121,6 +1213,8 @@ class ACPStdioClient(BaseLLMClient):
                 },
             )
         )
+        stream_context.prompt_task = prompt_task
+        prompt_response = None
         queue_task = asyncio.create_task(queue.get())
         keepalive_task = asyncio.create_task(
             asyncio.sleep(_PROMPT_KEEPALIVE_INTERVAL_SECONDS)
@@ -1131,7 +1225,9 @@ class ACPStdioClient(BaseLLMClient):
                 if self._cancel_flag:
                     break
 
-                tasks = [prompt_task, queue_task, keepalive_task]
+                tasks = [queue_task, keepalive_task, *stream_context.steering_tasks]
+                if prompt_response is None:
+                    tasks.append(prompt_task)
                 if progress_task is not None:
                     tasks.append(progress_task)
                 done, _pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
@@ -1149,7 +1245,7 @@ class ACPStdioClient(BaseLLMClient):
                     queue_task = asyncio.create_task(queue.get())
 
                 if keepalive_task in done:
-                    if not prompt_task.done():
+                    if not prompt_task.done() or stream_context.steering_tasks:
                         yield STREAM_ACTIVITY_KEEPALIVE
                         if self._cancel_flag:
                             break
@@ -1158,8 +1254,19 @@ class ACPStdioClient(BaseLLMClient):
                         )
 
                 if prompt_task in done:
+                    prompt_response = prompt_task.result()
+                stream_context.steering_tasks.difference_update(done)
+
+                if prompt_response is not None and not stream_context.steering_tasks:
                     if progress is not None:
                         await stop_progress()
+                    # The pending getter may have taken the final chunk while
+                    # progress was closing. Preserve it before draining the queue.
+                    if queue_task.done():
+                        if not self._cancel_flag:
+                            yield queue_task.result()
+                    else:
+                        queue_task.cancel()
                     while not queue.empty():
                         if self._cancel_flag:
                             break
@@ -1167,12 +1274,11 @@ class ACPStdioClient(BaseLLMClient):
 
                     if self._cancel_flag:
                         break
-                    resp = prompt_task.result()
-                    self._handle_response_error(resp, "session/prompt")
-                    self._handle_prompt_stop_reason(resp)
+                    self._handle_response_error(prompt_response, "session/prompt")
+                    self._handle_prompt_stop_reason(prompt_response)
                     if self._cancel_flag:
                         break
-                    self._prompt_completed(resp)
+                    self._prompt_completed(prompt_response)
                     if (self.stream_mode == "final_segment" and stream_context.emitted_text
                             and not self._cancel_flag):
                         yield stream_context.emitted_text
@@ -1199,10 +1305,14 @@ class ACPStdioClient(BaseLLMClient):
                     await keepalive_task
                 except asyncio.CancelledError:
                     pass
-            if not prompt_task.done():
+            outstanding = {task for task in (prompt_task, *stream_context.steering_tasks) if not task.done()}
+            if outstanding:
+                stream_context.cancelling = True
                 try:
                     await self._send_notification("session/cancel", {"sessionId": session_id})
-                    await asyncio.wait_for(asyncio.shield(prompt_task), timeout=2.0)
+                    _done, pending = await asyncio.wait(outstanding, timeout=2.0)
+                    if pending:
+                        raise TimeoutError
                 except (Exception, asyncio.CancelledError):
                     # A prompt may already have side effects. Terminate only our
                     # process tree; never replay it automatically after reconnect.
@@ -1210,12 +1320,13 @@ class ACPStdioClient(BaseLLMClient):
                     if self.process is not None:
                         await self._terminate_process(self.process)
                 finally:
-                    if not prompt_task.done():
-                        prompt_task.cancel()
+                    for task in outstanding:
+                        if not task.done():
+                            task.cancel()
             # A consumer may cancel or close while a completed prompt holds an
             # exception we never reached via result(). Always retrieve it during
             # cleanup; errors already raised above still propagate normally.
-            await asyncio.gather(prompt_task, return_exceptions=True)
+            await asyncio.gather(prompt_task, *stream_context.steering_tasks, return_exceptions=True)
             self._streaming_queues.pop(session_id, None)
             self._active_prompt_req_id = None
 

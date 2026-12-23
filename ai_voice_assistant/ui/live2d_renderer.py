@@ -15,7 +15,7 @@ ASSETS = Path(__file__).resolve().parents[1] / 'assets'
 PACKAGE = ASSETS / 'live2d'
 # The installed folder cannot authorize its own replacement scripts. Update
 # these together with live2d/stage4.lock.json after reviewing a new build.
-MANIFEST_SHA256 = '690f9626bc39d1b8c42730ef1fb4728655739ee5a2cafd7af75e62c78dc94356'
+MANIFEST_SHA256 = '433d6b680b849cc5efbc97a63659841692e8fc2bfec529ad03819145961fbfb4'
 BACKGROUND_SHA256 = '5cef4a741d12271deb175a5d1b8c6fa97465909e2bb9adf6ce28eb1517cbbee4'
 # Median visible onset lag was 48 ms on the r25 native sync recording.
 # Budget less than a frame and leave the rest for the natural lip envelope.
@@ -36,7 +36,7 @@ def _verified(root: Path, name: str, digest: str) -> bytes:
 
 def load_assets(root: Path, offset: int):
     manifest = json.loads(_verified(root, 'manifest.json', MANIFEST_SHA256))
-    if manifest['revision'] != 'v2-r25':
+    if manifest['revision'] != 'v3-r3':
         raise ValueError('Incompatible Live2D revision')
     assets = {}
     for name, digest in manifest['files'].items():

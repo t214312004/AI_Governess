@@ -1,0 +1,88 @@
+{
+  "browser": "159.0.4402.55",
+  "failures": [
+    {
+      "cause": "original.moc3",
+      "message": "模型載入失敗。Error: 404: http://127.0.0.1:53241/generated/models/v2-anatomy/original.moc3"
+    },
+    {
+      "cause": "pose-presets.json",
+      "message": "模型載入失敗。Error: /generated/models/v2-anatomy/pose-presets.json (404)"
+    },
+    {
+      "cause": "corrupt audio",
+      "message": "無法播放示範音檔，請確認音檔完整且格式受支援。"
+    },
+    {
+      "cause": "context loss",
+      "message": "WebGL 繪圖已中斷，請重新載入以恢復展示。"
+    }
+  ],
+  "lost": {
+    "active": false,
+    "currentPoseKey": "idle_listen_1",
+    "loads": 1,
+    "scheduled": false,
+    "mouth": 0,
+    "thought": 0,
+    "eye": 1,
+    "tilt": 0,
+    "turn": 0,
+    "flex": 0,
+    "brow": 0,
+    "gaze": 0
+  },
+  "resume": {
+    "before": {
+      "phase": 3,
+      "state": "SPEAKING",
+      "pose": "speaking_1",
+      "speech": 0.5006666666666666,
+      "cut": false,
+      "time": 3.0506666666666664,
+      "done": false,
+      "canReply": false,
+      "canInterrupt": true,
+      "active": true,
+      "currentPoseKey": "speaking_1",
+      "loads": 1,
+      "turnNumber": 1,
+      "scheduled": true,
+      "mouth": 0.5914244651794434,
+      "thought": 0,
+      "eye": 1,
+      "tilt": 0.011927238665521145,
+      "turn": 0,
+      "flex": 0,
+      "brow": -0.029999999329447746,
+      "gaze": 0.09000000357627869
+    },
+    "held": 1,
+    "after": {
+      "phase": 3,
+      "state": "SPEAKING",
+      "pose": "speaking_3",
+      "speech": 4.210000000000001,
+      "cut": false,
+      "time": 6.760000000000001,
+      "done": false,
+      "canReply": false,
+      "canInterrupt": true,
+      "active": true,
+      "currentPoseKey": "speaking_3",
+      "loads": 1,
+      "turnNumber": 1,
+      "scheduled": true,
+      "mouth": 0,
+      "thought": 0,
+      "eye": 1,
+      "tilt": -0.0002475463261362165,
+      "turn": 0,
+      "flex": 0,
+      "brow": 0.4399999976158142,
+      "gaze": 0.75
+    },
+    "inMotion": false
+  },
+  "errors": []
+}

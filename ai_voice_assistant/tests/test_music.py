@@ -364,19 +364,52 @@ def test_show_player_with_requested_track_after_hide_preserves_selection(manager
     assert state['status']=='renderer_unavailable'
 
 
-@pytest.mark.parametrize('broken_quota',[False,True])
-def test_music_quota_exemption_cannot_be_used_for_arbitrary_html(tmp_path,broken_quota):
-    board=WhiteboardManager(tmp_path,state_dir=tmp_path/'board',html_daily_minutes=0)
-    with patch.object(board,'_html_quota_status',side_effect=OSError('quota')) if broken_quota else patch.object(board,'_html_quota_status',wraps=board._html_quota_status):
-        result=board.show_music()
-        assert result['status']=='shown' and result['html_time_metered'] is False
-        identifier=result['content_id']
-        assert board.hide(identifier)['status']=='hidden'
-        assert board.restore(identifier)['status']=='restored'
-        assert board.reload(identifier)['status']=='reloaded'
-        assert board.get_active()['reload_token']
+@pytest.mark.parametrize('html_status', ['disabled', 'error'])
+def test_music_open_restore_and_reload_use_their_own_quota(tmp_path, html_status):
+    board = WhiteboardManager(tmp_path, html_daily_minutes=0)
+    if html_status == 'error':
+        board.usage_budget('html').path.write_text('invalid JSON', encoding='utf-8')
+    result = board.show_music()
+    assert result['status'] == 'shown' and result['html_time_metered'] is False
+    assert result['music_quota']['remaining_seconds'] == 1800
+    identifier = result['content_id']
+    assert board.hide(identifier)['status'] == 'hidden'
+    assert board.restore(identifier)['status'] == 'restored'
+    assert board.reload(identifier)['status'] == 'reloaded'
+    assert board.get_active()['reload_token']
     assert board.show_html({'html_path':str(ASSETS/'index.html'),'html_time_metered':False})['status']=='blocked'
-    assert board.status()['content_type']=='music'
+    status = board.status()
+    assert status['content_type'] == 'music' and status['music_time_metered'] is True
+    assert status['html_quota']['status'] == html_status
+
+
+@pytest.mark.parametrize('status', ['disabled', 'exhausted', 'error'])
+def test_music_quota_blocks_cli_open_and_restore(tmp_path, manager, status):
+    from tools.music_tool import execute, parser, whiteboard
+
+    settings = {'whiteboard': {'html_daily_minutes': 17, 'music_daily_minutes': 23}}
+    board = whiteboard(settings, tmp_path)
+    content_id = board.show_music()['content_id']
+    assert board.hide(content_id)['status'] == 'hidden'
+    budget = board.usage_budget('music')
+    if status == 'disabled':
+        settings['whiteboard']['music_daily_minutes'] = 0
+    elif status == 'exhausted':
+        record = json.loads(budget.path.read_text(encoding='utf-8'))
+        record['used_seconds'] = budget.limit
+        budget.path.write_text(json.dumps(record), encoding='utf-8')
+    else:
+        budget.path.write_text('invalid JSON', encoding='utf-8')
+
+    board = whiteboard(settings, tmp_path)
+    shown = execute(parser().parse_args(['show-player']), settings, manager, board)
+    restored = board.restore(content_id)
+    for result in (shown, restored):
+        assert result['status'] == 'blocked'
+        assert result['block_reason'] == f'music_quota_{status}'
+        assert result['music_quota']['status'] == status
+    assert board.get_active()['hidden']
+    assert board.status()['html_quota']['remaining_seconds'] == 17 * 60
 
 
 @pytest.fixture
@@ -508,3 +541,28 @@ def test_common_prompt_discloses_music_to_every_backend_without_rewriting_privat
     assert guide.read_text(encoding='utf-8')=='private instructions stay intact'
     with patch('llm.music_context.music_context',side_effect=OSError('storage unavailable')):
         assert '一般對話可繼續' in assistant._build_llm_prompt('你好',current_time='2026-10-26')
+
+
+def test_music_tool_cli_disables_app_logging_by_default(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    app_dir = Path(__file__).resolve().parents[1]
+    log_dir = tmp_path / 'cli_logs'
+    env = os.environ.copy()
+    env.pop('AI_GOVERNESS_DISABLE_LOGGING', None)
+    env['AI_GOVERNESS_LOG_DIR'] = str(log_dir)
+    result = subprocess.run(
+        [sys.executable, str(app_dir / 'tools' / 'music_tool.py'), 'styles'],
+        cwd=str(app_dir),
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        timeout=20,
+    )
+    assert result.returncode == 0
+    assert result.stderr == ''
+    assert json.loads(result.stdout)['styles']
+    assert not list(log_dir.glob('*.log')) if log_dir.exists() else True

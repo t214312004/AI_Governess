@@ -43,7 +43,7 @@ def test_breeze_profile_overrides_only_local_decoder(language, tmp_path, monkeyp
 
 def test_missing_breeze_never_downloads_or_falls_back(tmp_path):
     from core.transcriber import BackgroundTranscriber
-    with patch('core.transcriber.WhisperModel') as model, patch('core.transcriber.GroqWhisperTranscriber') as cloud:
+    with patch('core.transcriber._create_whisper_model') as model, patch('core.transcriber.GroqWhisperTranscriber') as cloud:
         worker = BackgroundTranscriber(local_profile='breeze_asr25', breeze_settings={'model_dir': str(tmp_path)})
         assert not worker.wait_until_ready(2)
         assert worker.last_diagnostics['status'] == 'error'
@@ -64,7 +64,7 @@ def test_low_memory_rejected_before_native_load(monkeypatch):
 def test_local_decoder_consumes_generator_and_preserves_failure_diagnostics():
     from core.transcriber import Transcriber
     segment = SimpleNamespace(text='請用 Python 開啟檔案', avg_logprob=-.2, no_speech_prob=.01)
-    with patch('core.transcriber.WhisperModel') as constructor:
+    with patch('core.transcriber._create_whisper_model') as constructor:
         native = constructor.return_value
         native.transcribe.return_value = (iter([segment]), SimpleNamespace(language='en', language_probability=.9))
         transcriber = Transcriber(language='auto', initial_prompt='', local_files_only=True,
@@ -92,7 +92,7 @@ def test_close_during_native_inference_unloads_after_completion():
         entered.set()
         finish.wait(2)
         yield SimpleNamespace(text='obsolete')
-    with patch('core.transcriber.WhisperModel') as constructor:
+    with patch('core.transcriber._create_whisper_model') as constructor:
         native = constructor.return_value
         native.transcribe.return_value = (segments(), None)
         transcriber = Transcriber(initial_prompt='')

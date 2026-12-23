@@ -32,11 +32,10 @@ async def run_probe(args):
         )
         client = AntigravityACPClient(
             project_dir=str(workspace),
-            executable=args.executable,
             model=args.model,
             effort=args.effort,
         )
-        summary = {"transport": "official-acp", "synthetic_workspace": True}
+        summary = {"transport": "agy acp", "synthetic_workspace": True}
         started = time.monotonic()
         try:
             if args.authenticate:
@@ -70,7 +69,6 @@ async def run_probe(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--executable", default="", help="Official server path; blank uses the managed runtime")
     parser.add_argument("--model", default="", help="Gemini family or supported legacy Gemini variant")
     parser.add_argument("--effort", default="", help="Requested supported thinking level")
     parser.add_argument("--authenticate", action="store_true", help="Explicitly allow personal Google OAuth login")

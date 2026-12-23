@@ -58,15 +58,18 @@ class MusicWorker:
                     if result.rowcount!=1:
                         self._owns_lease.clear()
                         self._lease_lost.set()
-            except (OSError,sqlite3.Error):
+            except (OSError,sqlite3.Error) as exc:
                 self._lease_lost.set()
-                logger.warning('Music worker heartbeat unavailable; no paid request will be retried.')
+                logger.warning('Music worker heartbeat unavailable (%s); no paid request will be retried.',type(exc).__name__)
 
     def _claim(self):
         with self.manager.connect() as db:
+            if not db.execute("SELECT 1 FROM jobs WHERE state='queued' AND cancel=0 LIMIT 1").fetchone():
+                return None
             db.execute('BEGIN IMMEDIATE')
             runtime=db.execute('SELECT owner,heartbeat FROM runtime WHERE id=1').fetchone()
             if not runtime or runtime['owner']!=self.owner or time.time()-runtime['heartbeat']>=8:
+                self._owns_lease.clear()
                 return None
             row=db.execute("SELECT * FROM jobs WHERE state='queued' AND cancel=0 ORDER BY created LIMIT 1").fetchone()
             if not row:
@@ -85,17 +88,23 @@ class MusicWorker:
         heartbeat.start()
         try:
             while not self.stop_event.is_set():
-                if not self.lease():
-                    acquired=False
+                try:
+                    if not acquired or not self._owns_lease.is_set() or self._lease_lost.is_set():
+                        if not self.lease():
+                            acquired=False
+                            self.stop_event.wait(1)
+                            continue
+                        if not acquired:
+                            self.manager.recover()
+                            with self.manager.connect() as db:
+                                db.execute("UPDATE jobs SET state='unknown_remote_result',reason='interrupted_previous_session',updated=? WHERE state IN ('running','validating')",(time.time(),))
+                                db.execute('UPDATE jobs SET session_id=? WHERE notified=0',(self.owner,))
+                            acquired=True
+                    row=self._claim()
+                except (OSError,sqlite3.Error) as exc:
+                    logger.warning('Music worker storage temporarily unavailable (%s); retrying.',type(exc).__name__)
                     self.stop_event.wait(1)
                     continue
-                if not acquired:
-                    self.manager.recover()
-                    with self.manager.connect() as db:
-                        db.execute("UPDATE jobs SET state='unknown_remote_result',reason='interrupted_previous_session',updated=? WHERE state IN ('running','validating')",(time.time(),))
-                        db.execute('UPDATE jobs SET session_id=? WHERE notified=0',(self.owner,))
-                    acquired=True
-                row=self._claim()
                 if not row:
                     self.stop_event.wait(.5)
                     continue
@@ -166,13 +175,15 @@ class MusicWorker:
             heartbeat.join(timeout=2)
             self._owns_lease.clear()
             if acquired:
-                with self.manager.connect() as db:
-                    db.execute('DELETE FROM runtime WHERE owner=?',(self.owner,))
+                try:
+                    with self.manager.connect() as db:
+                        db.execute('DELETE FROM runtime WHERE owner=?',(self.owner,))
+                except (OSError,sqlite3.Error):
+                    logger.warning('Music worker lease cleanup deferred.')
 
     def notifications(self):
         """Pending UI messages; acknowledge only after the UI inserts the message."""
         with self.manager.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
             rows=db.execute("SELECT id FROM jobs WHERE session_id=? AND notified=0 AND state IN ('completed','failed','cancelled','unknown_remote_result') ORDER BY created",(self.owner,)).fetchall()
         return [self.manager.job(r[0]) for r in rows]
 

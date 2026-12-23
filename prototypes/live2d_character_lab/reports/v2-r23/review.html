@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sophia · 愛管家動作審片</title>
+<style>
+:root{--ink:#153f3b;--green:#176458;--paper:#faf9f5;--line:#d8dfd8;--muted:#5a706c;--sand:#ebe6dd;--amber:#f8d397}
+*{box-sizing:border-box}
+body{background:var(--paper);margin:0;color:var(--ink);font:15px/1.5 "Segoe UI","Microsoft JhengHei",sans-serif}
+header,footer,.row,.bar,.note,nav button,.rating{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:14px 3vw;color:white;background:var(--ink)}
+.brand{display:flex;gap:15px;align-items:center}
+.brand strong{font:italic 33px Georgia,serif;color:#ffe0aa}
+.brand span{border-left:1px solid #739995;padding-left:15px;letter-spacing:2px}
+.small,small,.hint{color:var(--muted);font-size:13px}
+header a{border:1px solid #759994;border-radius:7px;padding:8px 12px;text-decoration:none;color:white}
+a{color:var(--green)}
+main{margin:24px auto;width:96%;max-width:1680px;display:grid;grid-template-columns:clamp(180px,16vw,238px) minmax(0,1fr) clamp(292px,23vw,350px);align-items:start;gap:clamp(14px,1.7vw,28px)}
+h1,h2,p{margin:0}
+h1{font-size:21px;letter-spacing:.04em}
+h2{font-size:17px}
+button,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:white;border-radius:7px}
+button,select{cursor:pointer;padding:6px 10px}
+button:hover,select:hover{border-color:var(--green);background:#edf5f0}
+:focus-visible{outline:3px solid #c3873b;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true],.primary{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover{background:#123f39}
+nav button{background:transparent;text-align:left;width:100%;margin:6px 0;padding:13px 9px;border-color:transparent;font-size:14px;font-weight:600}
+nav button span{flex-grow:1}
+nav button i{font:italic 17px Georgia;color:#60827a}
+nav button[aria-pressed=true] i{color:var(--amber)}
+nav button[aria-pressed=true] small{color:#d9eee8}
+nav small,time,.clock{font-variant-numeric:tabular-nums}
+nav h2{padding:6px 8px}
+nav .hint{margin:14px 6px;padding-top:14px;border-top:1px solid var(--line)}
+#stage{margin:12px 0 0;display:flex;justify-content:center;gap:1px;background:#d1d4ca;overflow:hidden;border-radius:12px 12px 0 0}
+figure{margin:0;position:relative;background:#ece7df;flex:1;min-width:0}
+#stage [hidden]{display:none}
+#stage video{display:block;max-width:100%;max-height:62vh;margin:auto;width:auto;height:auto;aspect-ratio:var(--ratio)}
+#stage figure:first-child{display:grid;place-items:center}
+#stage figure:last-child{position:relative}
+#crop{position:absolute;inset:0 0 auto;margin:0 auto;overflow:hidden;width:min(100%,var(--width));aspect-ratio:7/9}
+#crop img{width:145.195%;position:absolute;left:-22.208%;top:-1.9192%}
+figcaption{position:absolute;top:9px;left:10px;color:#f5fffb;background:#173f3cda;letter-spacing:.06em;font-size:12px;padding:4px 9px;border-radius:5px}
+#ref-label{top:auto;bottom:9px}
+.bar{border:1px solid var(--line);padding:10px;border-radius:0 0 12px 12px;flex-wrap:wrap;background:#fff}
+.row{flex-wrap:wrap}
+.bar button{padding:5px 11px;font-size:14px}
+#stamp{font:600 14px Consolas,monospace;margin:0 auto 0 3px}
+#focus{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0;font-size:13px;color:var(--muted)}
+#focus button{font-size:13px;padding:4px 8px}
+#cards{padding:18px;background:#fff;border:1px solid var(--line);border-radius:13px}
+.rating{padding:9px 0;border-bottom:1px solid #e9ece8;font-size:14px}
+.rating div{display:flex;gap:4px}
+.rating button{padding:0;width:27px;height:31px;font-weight:600;font-size:14px}
+#scores{margin:6px 0 10px}
+.hint{margin:8px 0}
+textarea{display:block;padding:10px;width:100%;resize:vertical;margin:9px 0;min-height:68px}
+#comment{margin-top:20px}
+#decision{width:100%;margin-top:14px;font-size:14px}
+#export{width:100%;padding:10px;margin-top:15px;font-weight:bold}
+#saved{margin-top:8px;text-align:center;font-size:12px;color:var(--muted)}
+#notes{list-style:none;padding:0;margin:10px 0}
+.note{border-bottom:1px solid var(--line);padding:9px 0}
+.note span{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
+.note button{font-size:13px}
+#problem{color:#a13220}
+footer{border-top:1px solid var(--line);padding:14px 3vw;color:var(--muted);font-size:13px;flex-wrap:wrap}
+@media(min-width:1600px){.rating button{width:31px}}
+@media(max-width:1150px){main{grid-template-columns:minmax(0,1fr) 302px}nav{grid-column:1/-1;display:flex;overflow-x:auto;gap:6px}nav button{flex:0 0 auto;width:auto;padding:9px}nav h2,nav .hint{display:none}}
+@media(max-width:780px){main{display:flex;flex-direction:column;margin-top:8px;width:94%;gap:14px}main>*{width:100%}header{padding:10px 3%}.brand span{display:none}.rating button{width:32px;height:36px}.bar{justify-content:center}h1{font-size:18px}#stage video{max-height:59vh}figcaption{font-size:11px;padding:2px 5px}#stamp{margin:0}#cards{padding:14px}.note{flex-wrap:wrap}#stage{margin-top:8px}}
+</style>
+<header>
+  <div class="brand"><strong>Sophia</strong><span>愛管家 · 動作審片</span></div>
+  <a href="Sophia.html" target="_blank" rel="noopener">開啟互動模型 ↗</a>
+</header>
+<main>
+  <nav id="library" aria-label="審看片段"><h2>影片選單</h2></nav>
+  <section>
+    <div class="row"><h1 id="title"></h1><button id="compare" aria-pressed="true">原畫對照</button></div>
+    <div id="stage">
+      <figure><video id="film" controls playsinline preload="auto" aria-label="動作影片"></video><figcaption>模型</figcaption></figure>
+      <figure id="reference"><div id="crop"><img alt="原畫姿勢" id="art"></div><figcaption id="ref-label"></figcaption></figure>
+    </div>
+    <div class="bar">
+      <div class="row"><button id="prev" aria-label="前一格">‹ 前格</button><button id="next" aria-label="後一格">後格 ›</button></div>
+      <output id="stamp" class="clock"></output>
+      <select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1× 原速</option></select>
+      <button class="primary" id="mark">＋ 標記此格</button>
+    </div>
+    <div id="focus" aria-label="修正片段快速定位"><strong>本輪回看</strong></div>
+    <p id="guide" class="hint"></p>
+    <p id="problem" role="alert"></p>
+    <div class="row"><h2 id="note-title">審片標記</h2><small>點時間可回看</small></div>
+    <ul id="notes"></ul>
+  </section>
+  <aside id="cards">
+    <div class="row"><h2>整體評分</h2><small id="progress"></small></div>
+    <div id="scores"></div>
+    <p class="hint">1 不可用　2 明顯不自然　3 需修正<br>4 可接受　5 滿意</p>
+    <p id="summary" class="small"></p>
+    <div id="comment">
+      <div class="row"><h2>修改意見</h2><small id="where"></small></div>
+      <textarea id="text" rows="3" placeholder="例：收手時，袖口和手腕短暫分離。" aria-label="修改意見"></textarea>
+      <div class="row"><button id="cancel" hidden>取消標記</button><button id="add">儲存標記</button></div>
+    </div>
+    <select id="decision" aria-label="審查結論">
+      <option value="">審查結論 · 尚未決定</option>
+      <option>接受並討論整合</option>
+      <option>修正後再看</option>
+      <option>保留原方案</option>
+    </select>
+    <button class="primary" id="export">匯出評分與標記 ↓</button>
+    <p id="saved" role="status"></p>
+  </aside>
+</main>
+<footer><span>SOPHIA　/　v2-r23　 ·　24 fps</span><span>空白鍵 播放或暫停　 ·　← → 逐格　 ·　M 標記</span></footer>
+<script>
+const data={"revision": "v2-r23", "poses": {"idle_listen_1": "待機交握", "collecting_1": "靠耳收音", "sending_1": "托腮等待", "hot_listen_1": "雙手靠下巴", "speaking_1": "舉食指", "speaking_3": "靠胸", "speaking_7": "攤掌"}, "clips": [{"file": "dialogue.mp4", "short": "五狀態對話", "title": "五狀態對話與插話", "guide": "第二段約在 31.5 秒插話，注意嘴型和重新聆聽的時機。", "height": 996, "frames": 911, "cues": [[0, "idle_listen_1"], [36, "collecting_1"], [150, "sending_1"], [234, "speaking_1"], [323, "speaking_3"], [396, "speaking_7"], [473, "hot_listen_1"], [581, "idle_listen_1"], [629, "sending_1"], [659, "speaking_1"], [748, "speaking_3"], [755, "collecting_1"], [863, "idle_listen_1"]]}, {"file": "all-42.mp4", "short": "七姿勢轉場", "title": "七個姿勢 · 42 條轉場", "guide": "這段無聲。可用慢速檢查掌形切換、手肘和袖口。", "height": 900, "frames": 956, "cues": [[0, "idle_listen_1"], [4, "collecting_1"], [30, "idle_listen_1"], [56, "sending_1"], [80, "idle_listen_1"], [104, "hot_listen_1"], [127, "idle_listen_1"], [150, "speaking_1"], [176, "idle_listen_1"], [202, "speaking_3"], [226, "idle_listen_1"], [250, "speaking_7"], [276, "collecting_1"], [299, "sending_1"], [321, "collecting_1"], [343, "hot_listen_1"], [372, "collecting_1"], [401, "speaking_1"], [424, "collecting_1"], [447, "speaking_3"], [470, "collecting_1"], [493, "speaking_7"], [516, "sending_1"], [537, "hot_listen_1"], [558, "sending_1"], [579, "speaking_1"], [596, "sending_1"], [613, "speaking_3"], [632, "sending_1"], [651, "speaking_7"], [672, "hot_listen_1"], [693, "speaking_1"], [714, "hot_listen_1"], [735, "speaking_3"], [759, "hot_listen_1"], [783, "speaking_7"], [804, "speaking_1"], [825, "speaking_3"], [844, "speaking_1"], [863, "speaking_7"], [884, "speaking_3"], [907, "speaking_7"], [930, "idle_listen_1"]]}, {"file": "speech-60s.mp4", "short": "一分鐘說話", "title": "一分鐘連續說話", "guide": "留意停頓時的嘴型、自然眨眼和手勢節奏。", "height": 900, "frames": 1440, "cues": [[0, "speaking_1"], [60, "speaking_3"], [120, "speaking_7"], [180, "speaking_3"], [240, "speaking_1"], [300, "speaking_3"], [360, "speaking_7"], [420, "speaking_3"], [480, "speaking_1"], [540, "speaking_3"], [600, "speaking_7"], [660, "speaking_3"], [720, "speaking_1"], [780, "speaking_3"], [840, "speaking_7"], [900, "speaking_3"], [960, "speaking_1"], [1020, "speaking_3"], [1080, "speaking_7"], [1140, "speaking_3"], [1200, "speaking_1"], [1260, "speaking_3"], [1320, "speaking_7"], [1380, "speaking_3"]]}, {"file": "explanation.mp4", "short": "思考與說明", "title": "思考、指示與攤掌", "guide": "觀察眉眼先動、頭部再跟上的表情變化。", "height": 970, "frames": 360, "cues": [[0, "idle_listen_1"], [12, "sending_1"], [75, "speaking_1"], [189, "speaking_7"], [300, "idle_listen_1"]]}, {"file": "events.mp4", "short": "連續插話", "title": "快速回應與連續插話", "guide": "插話點在 4.75 和 10.25 秒，第三輪播放至結束。", "height": 996, "frames": 591, "cues": [[0, "idle_listen_1"], [12, "collecting_1"], [40, "sending_1"], [44, "speaking_1"], [114, "collecting_1"], [150, "sending_1"], [154, "speaking_1"], [243, "speaking_3"], [246, "collecting_1"], [282, "sending_1"], [286, "speaking_1"], [375, "speaking_3"], [448, "speaking_7"], [525, "hot_listen_1"], [561, "idle_listen_1"]]}], "fingerprint": "6406327f95ae469995df1e1e431a0220762d8fe2c4c1d289c9fa84ecb625866b"};
+const byId=id=>document.getElementById(id);
+const film=byId('film'), reference=byId('reference'), input=byId('text');
+const labels=['角色相似度','頭眼嘴自然度','手勢自然度','姿勢轉場','聲畫同步','長時間觀看舒適度'];
+const key='sophia-review-'+data.fingerprint;
+const decision=byId('decision');
+let scores={},notes=[],active=0,pin=null,previous='',pending=null;
+let compare=true;
+try{
+  const draft=JSON.parse(localStorage.getItem(key));
+  if(draft && Array.isArray(draft.notes) && draft.scores){
+    scores=draft.scores;notes=draft.notes;
+    decision.value=draft.decision||'';
+    byId('saved').textContent='已載入本機草稿';
+  }
+}catch{}
+function save(){
+  try{
+    localStorage.setItem(key,JSON.stringify({scores,notes,decision:decision.value}));
+    byId('saved').textContent='草稿留在這台裝置，請匯出備份。';
+  }catch{byId('saved').textContent='瀏覽器無法保存草稿，請在離開前匯出。'}
+}
+function button(label,action,parent){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=label;b.onclick=action;parent.append(b);
+  return b;
+}
+function clock(frame){
+  return [Math.floor(frame/1440),Math.floor(frame/24)%60,frame%24].map(x=>String(x).padStart(2,'0')).join(':');
+}
+function current(){
+  return Math.max(0,Math.min(data.clips[active].frames-1,Math.floor(film.currentTime*24+.001)));
+}
+function paint(frame=current()){
+  const clip=data.clips[active];
+  byId('stamp').textContent=clock(frame);
+  byId('stamp').title='分、秒、格（每秒 24 格）';
+  const pose=clip.cues.findLast(row=>row[0]<=frame)?.[1];
+  if(pose && pose!==previous){
+    byId('art').src='review-references/'+pose+'.png';
+    byId('ref-label').textContent='原畫 · '+data.poses[pose];
+    previous=pose;
+  }
+  if(!pin)byId('where').textContent='目前畫格';
+}
+function size(){
+  const clip=data.clips[active];
+  const h=film.clientHeight;
+  const w=Math.floor(Math.min(film.clientWidth,h*700/clip.height));
+  byId('crop').style.setProperty('--width',w+'px');
+  byId('crop').style.top=film.offsetTop+'px';
+}
+function drawCompare(){
+  reference.hidden=!compare;
+  byId('guide').textContent=data.clips[active].guide+(compare?'　原畫依手勢目標切換，過渡格供比對姿勢。':'');
+  byId('compare').setAttribute('aria-pressed',String(compare));
+  requestAnimationFrame(size);
+}
+function seek(n){
+  film.pause();
+  const frame=Math.max(0,Math.min(data.clips[active].frames-1,n));
+  film.currentTime=(frame+.1)/24;
+  paint(frame);
+}
+function selectClip(i,jump=null){
+  film.pause();
+  active=i;
+  const clip=data.clips[i];
+  byId('problem').textContent='';
+  byId('title').textContent=clip.title;
+
+  for(const [j,b] of [...document.querySelectorAll('nav button')].entries())b.setAttribute('aria-pressed',String(i===j));
+  film.style.setProperty('--ratio','700 / '+clip.height);
+  pending=jump;
+  film.src=clip.file;
+  film.load();
+  paint(jump??0);
+  drawCompare();
+}
+for(const [i,clip] of data.clips.entries()){
+  const b=button('',()=>selectClip(i),byId('library'));
+  for(const [tag,value] of [['i',String(i+1).padStart(2,'0')],['span',clip.short],['small',Math.round(clip.frames/24)+' s']]){
+    const el=document.createElement(tag);el.textContent=value;b.append(el);
+  }
+}
+for(const [label,file,frame] of [
+  ['輕聲','events.mp4',79],['句尾','events.mp4',499],
+  ['靠耳','events.mp4',12],['肘部與袖型','all-42.mp4',172],
+  ['托腮','dialogue.mp4',654],['眼皮','explanation.mp4',135]
+]){
+  const i=data.clips.findIndex(clip=>clip.file===file);
+  const b=button(label,()=>selectClip(i,frame),byId('focus'));
+  b.title=data.clips[i].short+' · '+clock(frame);
+}
+const hint=document.createElement('p');
+hint.className='hint';hint.textContent='建議先看前三段，依序檢查對話、手勢銜接和長時間觀看感受。';
+byId('library').append(hint);
+film.addEventListener('loadedmetadata',()=>{
+  film.playbackRate=+byId('speed').value;
+  if(pending!==null){seek(pending);pending=null}
+  size();
+});
+film.addEventListener('error',()=>byId('problem').textContent='影片無法載入。請完整解壓縮後開啟審片頁。');
+film.addEventListener('timeupdate',()=>paint());
+film.addEventListener('seeked',()=>paint());
+film.addEventListener('pause',()=>paint());
+function tick(){
+  if(!film.paused)paint();
+  requestAnimationFrame(tick);
+}
+new ResizeObserver(size).observe(film);
+byId('compare').onclick=()=>{compare=!compare;drawCompare()};
+byId('prev').onclick=()=>seek(current()-1);
+byId('next').onclick=()=>seek(current()+1);
+byId('speed').onchange=e=>film.playbackRate=+e.target.value;
+function updateScores(){
+  for(const [i,row] of [...byId('scores').children].entries()){
+    for(const b of row.querySelectorAll('button'))b.setAttribute('aria-pressed',String(+b.textContent===scores[labels[i]]));
+  }
+  const values=labels.map(k=>scores[k]).filter(Boolean);
+  byId('progress').textContent=values.length+' / 6';
+  byId('summary').textContent=values.length<6?'六項分別評分，點相同分數可取消。':
+    Math.min(...values)<4?'尚有項目低於 4 分，可標記需要修改的畫格。':'六項皆達 4 分，仍須確認阻擋問題與最終決定。';
+}
+for(const label of labels){
+  const row=document.createElement('div'), list=document.createElement('div');
+  row.className='rating';row.textContent=label;row.append(list);
+  for(let n=1;n<=5;n++){
+    const b=button(String(n),()=>{if(scores[label]===n)delete scores[label];else scores[label]=n;updateScores();save()},list);
+    b.setAttribute('aria-label',label+' '+n+' 分');
+  }
+  byId('scores').append(row);
+}
+function listNotes(){
+  byId('notes').replaceChildren();
+  byId('note-title').textContent='審片標記 · '+notes.length;
+  for(const [n,item] of notes.entries()){
+    const li=document.createElement('li');li.className='note';
+    button(data.clips[item.clip].short+' '+clock(item.frame),()=>{
+      if(active===item.clip)seek(item.frame);else selectClip(item.clip,item.frame);
+      byId('stage').scrollIntoView({block:'nearest'});
+    },li);
+    const span=document.createElement('span');span.textContent=item.text;li.append(span);
+    button('刪除',()=>{notes.splice(n,1);save();listNotes()},li);
+    byId('notes').append(li);
+  }
+}
+function mark(){
+  film.pause();
+  pin={clip:active,frame:current()};
+  byId('where').textContent=data.clips[active].short+' '+clock(pin.frame);
+  byId('cancel').hidden=false;
+  input.focus();
+}
+byId('mark').onclick=mark;
+input.onfocus=()=>{if(!pin)mark()};
+byId('cancel').onclick=()=>{
+  pin=null;input.value='';byId('cancel').hidden=true;paint();
+};
+byId('add').onclick=()=>{
+  if(!input.value.trim()){input.focus();return}
+  notes.push({...(pin??{clip:active,frame:current()}),text:input.value.trim()});
+  byId('cancel').click();listNotes();save();
+};
+decision.onchange=save;
+byId('export').onclick=()=>{
+  if(input.value.trim())byId('add').click();
+  const record={version:data.revision,fingerprint:data.fingerprint,fps:24,
+    exportedAt:new Date().toISOString(),decision:decision.value||null,
+    scores:Object.fromEntries(labels.map(k=>[k,scores[k]??null])),
+    notes:notes.map(n=>({file:data.clips[n.clip].file,frame:n.frame,timecode:clock(n.frame),text:n.text}))};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='Sophia-'+data.revision+'-review.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select,video')||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.code==='Space' && e.target.matches('button,a'))return;
+  if(e.code==='Space'){e.preventDefault();if(film.paused)film.play();else film.pause()}
+  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();seek(current()+(e.code==='ArrowLeft'?-1:1))}
+  if(e.code==='KeyM'){e.preventDefault();mark()}
+});
+updateScores();listNotes();selectClip(0);tick();
+</script>
+</html>

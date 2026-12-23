@@ -1,0 +1,387 @@
+{
+  "summary": {
+    "poseCount": 7,
+    "directedPairs": 42,
+    "samplesPerPair": 101,
+    "referenceForearmPx": 395.08623049548316,
+    "projectedForearmsPx": {
+      "clasp-over": 231.35,
+      "clasp-under": 365.47,
+      "ear-cup": 426.11,
+      "hanging": 560.95,
+      "chin-curl": 437.42,
+      "elbow-cradle": 401.7,
+      "clasp-mate": 445.15,
+      "index-up": 329.76,
+      "chest-open": 340.26,
+      "waist-loose-fist": 401.71,
+      "palm-up": 395.41,
+      "waist-soft-curl": 366.22
+    },
+    "maxBoneDriftPx": 1.1368683772161603e-13,
+    "pairsWithinOnePixelAtEndpoints": 2,
+    "worstEndpointResidualPx": 165.87,
+    "worstLinearInterpolation": {
+      "start": "collecting_1",
+      "end": "hot_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 75.58
+    }
+  },
+  "pairs": [
+    {
+      "start": "idle_listen_1",
+      "end": "collecting_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 37.43
+    },
+    {
+      "start": "idle_listen_1",
+      "end": "sending_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 42.33,
+      "maxLinearInterpolationLossPct": 35.08
+    },
+    {
+      "start": "idle_listen_1",
+      "end": "speaking_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 49.14
+    },
+    {
+      "start": "idle_listen_1",
+      "end": "speaking_3",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 31.95
+    },
+    {
+      "start": "idle_listen_1",
+      "end": "speaking_7",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 0.32,
+      "maxLinearInterpolationLossPct": 55.69
+    },
+    {
+      "start": "idle_listen_1",
+      "end": "hot_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 35.08
+    },
+    {
+      "start": "collecting_1",
+      "end": "idle_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 37.43
+    },
+    {
+      "start": "collecting_1",
+      "end": "sending_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 26.39
+    },
+    {
+      "start": "collecting_1",
+      "end": "speaking_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 26.39
+    },
+    {
+      "start": "collecting_1",
+      "end": "speaking_3",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 28.39
+    },
+    {
+      "start": "collecting_1",
+      "end": "speaking_7",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 28.97
+    },
+    {
+      "start": "collecting_1",
+      "end": "hot_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 75.58
+    },
+    {
+      "start": "sending_1",
+      "end": "idle_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 42.33,
+      "maxLinearInterpolationLossPct": 35.08
+    },
+    {
+      "start": "sending_1",
+      "end": "collecting_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 26.39
+    },
+    {
+      "start": "sending_1",
+      "end": "speaking_1",
+      "sharedTextureSides": [
+        "left"
+      ],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 42.33,
+      "maxLinearInterpolationLossPct": 1.49
+    },
+    {
+      "start": "sending_1",
+      "end": "speaking_3",
+      "sharedTextureSides": [
+        "left"
+      ],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 42.33,
+      "maxLinearInterpolationLossPct": 0.74
+    },
+    {
+      "start": "sending_1",
+      "end": "speaking_7",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 42.33,
+      "maxLinearInterpolationLossPct": 3.05
+    },
+    {
+      "start": "sending_1",
+      "end": "hot_listen_1",
+      "sharedTextureSides": [
+        "right"
+      ],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 16.38
+    },
+    {
+      "start": "speaking_1",
+      "end": "idle_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 49.14
+    },
+    {
+      "start": "speaking_1",
+      "end": "collecting_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 26.39
+    },
+    {
+      "start": "speaking_1",
+      "end": "sending_1",
+      "sharedTextureSides": [
+        "left"
+      ],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 42.33,
+      "maxLinearInterpolationLossPct": 1.49
+    },
+    {
+      "start": "speaking_1",
+      "end": "speaking_3",
+      "sharedTextureSides": [
+        "left"
+      ],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 2.3
+    },
+    {
+      "start": "speaking_1",
+      "end": "speaking_7",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 0.51
+    },
+    {
+      "start": "speaking_1",
+      "end": "hot_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 16.38
+    },
+    {
+      "start": "speaking_3",
+      "end": "idle_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 31.95
+    },
+    {
+      "start": "speaking_3",
+      "end": "collecting_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 28.39
+    },
+    {
+      "start": "speaking_3",
+      "end": "sending_1",
+      "sharedTextureSides": [
+        "left"
+      ],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 42.33,
+      "maxLinearInterpolationLossPct": 0.74
+    },
+    {
+      "start": "speaking_3",
+      "end": "speaking_1",
+      "sharedTextureSides": [
+        "left"
+      ],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 2.3
+    },
+    {
+      "start": "speaking_3",
+      "end": "speaking_7",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 4.16
+    },
+    {
+      "start": "speaking_3",
+      "end": "hot_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 14.82
+    },
+    {
+      "start": "speaking_7",
+      "end": "idle_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 0.32,
+      "maxLinearInterpolationLossPct": 55.69
+    },
+    {
+      "start": "speaking_7",
+      "end": "collecting_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 28.97
+    },
+    {
+      "start": "speaking_7",
+      "end": "sending_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 42.33,
+      "maxLinearInterpolationLossPct": 3.05
+    },
+    {
+      "start": "speaking_7",
+      "end": "speaking_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 0.51
+    },
+    {
+      "start": "speaking_7",
+      "end": "speaking_3",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 6.62,
+      "maxLinearInterpolationLossPct": 4.16
+    },
+    {
+      "start": "speaking_7",
+      "end": "hot_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 14.39
+    },
+    {
+      "start": "hot_listen_1",
+      "end": "idle_listen_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 35.08
+    },
+    {
+      "start": "hot_listen_1",
+      "end": "collecting_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 165.87,
+      "maxLinearInterpolationLossPct": 75.58
+    },
+    {
+      "start": "hot_listen_1",
+      "end": "sending_1",
+      "sharedTextureSides": [
+        "right"
+      ],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 16.38
+    },
+    {
+      "start": "hot_listen_1",
+      "end": "speaking_1",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 16.38
+    },
+    {
+      "start": "hot_listen_1",
+      "end": "speaking_3",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 14.82
+    },
+    {
+      "start": "hot_listen_1",
+      "end": "speaking_7",
+      "sharedTextureSides": [],
+      "maxPhysicalBoneDriftPx": 1.1368683772161603e-13,
+      "maxEndpointResidualPx": 50.06,
+      "maxLinearInterpolationLossPct": 14.39
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "fingerprint": "162ad817357854aba8e08d66e124bd7ff3729916a4d4af63fc7a46e22bd9c5ac",
+  "zip": "2a61f062d3c7b5c1adb649878ae884c60b922c8ac2fbff711f01d40aafacc870",
+  "runs": [
+    {
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "offline": true,
+      "references": 30,
+      "clips": [
+        {
+          "duration": 37.958008,
+          "playhead": 0.369601,
+          "height": 508.390625,
+          "offset": 0,
+          "width": 700
+        },
+        {
+          "duration": 39.833008,
+          "playhead": 0.3815,
+          "height": 470.046875,
+          "offset": 0,
+          "width": 700
+        },
+        {
+          "duration": 60,
+          "playhead": 0.356353,
+          "height": 470.046875,
+          "offset": 0,
+          "width": 700
+        },
+        {
+          "duration": 15,
+          "playhead": 0.360455,
+          "height": 506.59375,
+          "offset": 0,
+          "width": 700
+        },
+        {
+          "duration": 24.625,
+          "playhead": 0.347499,
+          "height": 508.390625,
+          "offset": 0,
+          "width": 700
+        }
+      ],
+      "scene": {
+        "loads": 1,
+        "alpha": 253
+      },
+      "errors": [],
+      "external": [],
+      "reviewRoundTrip": true,
+      "dialogueInterruptAndReply": true
+    },
+    {
+      "channel": "chrome",
+      "version": "159.0.8154.108",
+      "offline": true,
+      "references": 30,
+      "clips": [
+        {
+          "duration": 37.958008,
+          "playhead": 0.345914,
+          "height": 508.390625,
+          "offset": 0,
+          "width": 700
+        },
+        {
+          "duration": 39.833008,
+          "playhead": 0.3807,
+          "height": 470.046875,
+          "offset": 0,
+          "width": 700
+        },
+        {
+          "duration": 60,
+          "playhead": 0.369513,
+          "height": 470.046875,
+          "offset": 0,
+          "width": 700
+        },
+        {
+          "duration": 15,
+          "playhead": 0.349148,
+          "height": 506.59375,
+          "offset": 0,
+          "width": 700
+        },
+        {
+          "duration": 24.625,
+          "playhead": 0.344226,
+          "height": 508.390625,
+          "offset": 0,
+          "width": 700
+        }
+      ],
+      "scene": {
+        "loads": 1,
+        "alpha": 253
+      },
+      "errors": [],
+      "external": [],
+      "reviewRoundTrip": true,
+      "dialogueInterruptAndReply": true
+    }
+  ]
+}

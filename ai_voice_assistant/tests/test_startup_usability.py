@@ -3,6 +3,8 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import threading
 import time
 from unittest.mock import Mock
@@ -45,6 +47,8 @@ def test_migrated_timeout_survives_startup_validation_and_editing(tmp_path, dura
     (('tts','rate'),'fast'),
     (('tts','rate'),'+31%'),
     (('vad','min_silence_duration_ms'),-1),
+    (('whiteboard','music_daily_minutes'),-1),
+    (('whiteboard','music_daily_minutes'),1441),
     (('llm','codex_cli','sandbox'),'nonsense'),
 ])
 def test_schema_rejects_runtime_incompatible_fields(path,value):
@@ -100,6 +104,39 @@ def test_text_only_device_checks_do_not_touch_hardware(monkeypatch):
     check_audio_devices(draft)
 
 
+def test_cloud_stt_initializes_when_local_stt_binary_is_blocked():
+    script = """
+import sys
+from importlib.abc import MetaPathFinder
+
+class BlockLocalWhisper(MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname in {'faster_whisper', 'ctranslate2'}:
+            raise ImportError('An Application Control policy has blocked this file.')
+
+sys.meta_path.insert(0, BlockLocalWhisper())
+from core.assistant import VoiceAssistant
+from core.transcriber import BackgroundTranscriber
+
+for backend in ('groq', 'gemini', 'local'):
+    transcriber = BackgroundTranscriber(
+        backend=backend, groq_api_key='test-groq', gemini_api_key='test-gemini',
+    )
+    try:
+        ready = transcriber.wait_until_ready(5)
+        assert ready == (backend != 'local'), transcriber.load_error
+        if backend == 'local':
+            assert isinstance(transcriber.load_error, ImportError)
+            assert 'Windows' in transcriber.last_diagnostics['message']
+    finally:
+        transcriber.close()
+"""
+    subprocess.run(
+        [sys.executable, '-B', '-c', script],
+        cwd=Path(__file__).resolve().parents[1], check=True, timeout=20,
+    )
+
+
 @pytest.mark.parametrize('backend',['local','groq'])
 def test_low_rate_input_is_resampled_for_whisper(backend,monkeypatch):
     from core.transcriber import BackgroundTranscriber
@@ -120,7 +157,7 @@ def test_auto_language_uses_provider_detection(monkeypatch):
     from core.transcriber import Transcriber, GroqWhisperTranscriber
     model=Mock()
     model.transcribe.return_value=([],None)
-    monkeypatch.setattr('core.transcriber.WhisperModel',lambda *args,**kwargs:model)
+    monkeypatch.setattr('core.transcriber._create_whisper_model',lambda *args,**kwargs:model)
     local=Transcriber(language='auto')
     local._transcribe_once(np.zeros(16000,np.float32),initial_prompt=None)
     assert model.transcribe.call_args.kwargs['language'] is None
@@ -286,12 +323,20 @@ def test_native_preexisting_invalid_setting_can_be_repaired(startup_ui,monkeypat
     assert view.step==3 and ('audio','input_block_size') in view.field_controls
     view.field_controls['audio','input_block_size'].variable.set('512')
     assert view.collect()
-    view.minutes.set('invalid')
+    html_minutes = view.daily_minutes['whiteboard', 'html_daily_minutes']
+    music_minutes = view.daily_minutes['whiteboard', 'music_daily_minutes']
+    html_minutes.set('invalid')
     assert not view.collect()
     view.show_diagnostics()
     assert view.step==2
-    view.minutes.set('30')
+    html_minutes.set('17')
+    music_minutes.set('invalid')
+    assert not view.collect()
+    assert view.error_path == ('whiteboard', 'music_daily_minutes')
+    music_minutes.set('23')
     assert view.collect()
+    assert view.settings['whiteboard']['html_daily_minutes'] == 17
+    assert view.settings['whiteboard']['music_daily_minutes'] == 23
     view.settings['whisper']['gemini']['vocabulary_hints']=None
     assert not view.collect()
     view.show_diagnostics()

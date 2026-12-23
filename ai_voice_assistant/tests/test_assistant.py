@@ -24,6 +24,7 @@ from core.pipeline.runtime import (
     RuntimeSelection,
 )
 from core.state_machine import State
+from core.transcriber import NOISY_TRANSCRIPT_PLACEHOLDER
 from llm.base_client import (
     AgentProgress,
     BaseLLMClient,
@@ -100,7 +101,7 @@ def mock_assistant(mocker):
 
     mocker.patch("core.assistant.AudioCapture")
     mocker.patch("core.assistant.AudioPlayer")
-    mocker.patch("core.assistant.VoiceActivityDetector")
+    mocker.patch("core.assistant.VoiceAssistant._create_voice_activity_detector")
     mocker.patch("core.assistant.BackgroundTranscriber")
     mocker.patch("core.assistant.WakeWordDetector")
     mocker.patch("core.assistant.SentenceBuilder")
@@ -108,7 +109,7 @@ def mock_assistant(mocker):
     mocker.patch("core.assistant.SemanticChunker")
     mocker.patch("core.assistant.create_tts_engine")
     mocker.patch("core.assistant.WhisperAudioArchive")
-    mocker.patch("core.assistant.SpeakerRecognizer")
+    mocker.patch("core.speaker_recognizer.SpeakerRecognizer")
     mocker.patch("core.assistant.HeartbeatScheduler")
     mocker.patch("core.assistant.SchedulePoller")
     mocker.patch("core.assistant.ScheduleManager")
@@ -204,7 +205,7 @@ def test_assistant_init(mock_assistant):
 def test_assistant_init_disables_speaker_recognizer_when_backend_unavailable(mocker):
     mocker.patch("core.assistant.AudioCapture")
     mocker.patch("core.assistant.AudioPlayer")
-    mocker.patch("core.assistant.VoiceActivityDetector")
+    mocker.patch("core.assistant.VoiceAssistant._create_voice_activity_detector")
     mocker.patch("core.assistant.BackgroundTranscriber")
     mocker.patch("core.assistant.WakeWordDetector")
     mocker.patch("core.assistant.SentenceBuilder")
@@ -212,7 +213,7 @@ def test_assistant_init_disables_speaker_recognizer_when_backend_unavailable(moc
     mocker.patch("core.assistant.SemanticChunker")
     mocker.patch("core.assistant.create_tts_engine")
     mocker.patch("core.assistant.WhisperAudioArchive")
-    recognizer_cls = mocker.patch("core.assistant.SpeakerRecognizer")
+    recognizer_cls = mocker.patch("core.speaker_recognizer.SpeakerRecognizer")
     recognizer_cls.return_value.is_available.return_value = False
 
     def config_get(section, key, default=None):
@@ -373,6 +374,43 @@ def test_prepare_for_gui_raises_when_whisper_load_fails(mock_assistant):
 
     with pytest.raises(RuntimeError, match="Whisper model failed to load"):
         mock_assistant.prepare_for_gui()
+
+
+def test_prepare_for_gui_uses_text_when_windows_blocks_whisper(mock_assistant):
+    transcriber = mock_assistant.transcriber
+    transcriber.wait_until_ready.return_value = False
+    transcriber.load_error = ImportError(
+        "DLL load failed while importing _ext: 應用程式控制原則已封鎖此檔案。"
+    )
+    llm_ready = MagicMock()
+    mock_assistant._ensure_async_loop = MagicMock()
+    mock_assistant._submit_coroutine = _mock_submit_returning(llm_ready)
+
+    mock_assistant.prepare_for_gui()
+
+    transcriber.close.assert_called_once()
+    llm_ready.result.assert_called_once_with(timeout=60.0)
+    assert not mock_assistant.voice_input_enabled
+    assert mock_assistant.voice_paused
+    assert mock_assistant.voice_output_enabled
+    assert "Windows" in mock_assistant.voice_input_unavailable_reason
+    assert mock_assistant.transcriber is None
+    assert not mock_assistant.begin_manual_capture()
+
+
+def test_assistant_uses_text_when_windows_blocks_vad(mock_assistant):
+    error = OSError("loading the voice activity detector failed")
+    error.winerror = 4551
+    mock_assistant._create_voice_activity_detector.side_effect = error
+
+    assistant = VoiceAssistant()
+
+    assert not assistant.voice_input_enabled
+    assert assistant.vad is None
+    assert assistant.transcriber is None
+    assert assistant.wake_word is None
+    assert "Windows" in assistant.voice_input_unavailable_reason
+
 
 def test_assistant_start_rolls_back_on_capture_failure(mock_assistant):
     mock_assistant.capture.start.side_effect = RuntimeError("mic unavailable")
@@ -1311,13 +1349,35 @@ def test_perception_loop_hot_listen_timeout(mock_assistant, mocker):
     mock_assistant._perception_loop()
     assert mock_assistant.sm.current_state == State.IDLE_LISTEN
 
-def test_execution_func_no_text(mock_assistant, mocker):
+@pytest.mark.parametrize("hot_listen_enabled", [False, True])
+def test_execution_func_no_text_reopens_configured_listening(mock_assistant, mocker, hot_listen_enabled):
+    mocker.patch.object(mock_assistant, "_hot_listen_enabled", return_value=hot_listen_enabled)
     mock_assistant.sm.transition(State.SENDING)
     mock_assistant.transcriber.transcribe.return_value = ""
     mock_assistant._execution_func(np.zeros(16000))
     mock_assistant.whisper_audio_archive.save.assert_called_once()
     mock_assistant.whisper_audio_archive.write_transcript_sidecar.assert_called_once()
-    assert mock_assistant.sm.current_state == State.IDLE_LISTEN
+    assert mock_assistant.sm.current_state == (State.HOT_LISTEN if hot_listen_enabled else State.IDLE_LISTEN)
+
+
+@pytest.mark.asyncio
+async def test_noisy_transcript_allows_an_immediate_voice_retry(mock_assistant, mocker):
+    mock_assistant.sm.transition(State.SENDING)
+    mock_assistant.transcriber.transcribe.return_value = NOISY_TRANSCRIPT_PLACEHOLDER
+    mock_assistant.audio_player.is_playing = False
+    speak = mocker.patch.object(mock_assistant, "_speak_output", new_callable=AsyncMock)
+    pending = []
+    mocker.patch.object(mock_assistant, "_submit_coroutine", side_effect=pending.append)
+
+    mock_assistant._execution_func(
+        np.zeros(16000), execution_generation=mock_assistant._current_voice_execution_generation()
+    )
+    assert len(pending) == 1
+    await pending[0]
+
+    speak.assert_awaited_once()
+    mock_assistant.llm_client.send_message.assert_not_called()
+    assert mock_assistant.sm.current_state == State.HOT_LISTEN
 
 def test_execution_func_with_text(mock_assistant, mocker):
     mock_assistant.sm.transition(State.SENDING)
@@ -2687,7 +2747,7 @@ def test_refresh_session_recreates_client_when_backend_uses_base_refresh(mock_as
 def test_assistant_resolves_wake_word_paths_relative_to_app_dir(mocker):
     mocker.patch("core.assistant.AudioCapture")
     mocker.patch("core.assistant.AudioPlayer")
-    mocker.patch("core.assistant.VoiceActivityDetector")
+    mocker.patch("core.assistant.VoiceAssistant._create_voice_activity_detector")
     mocker.patch("core.assistant.BackgroundTranscriber")
     wake_word_cls = mocker.patch("core.assistant.WakeWordDetector")
     mocker.patch("core.assistant.SentenceBuilder")
@@ -2695,7 +2755,7 @@ def test_assistant_resolves_wake_word_paths_relative_to_app_dir(mocker):
     mocker.patch("core.assistant.SemanticChunker")
     mocker.patch("core.assistant.create_tts_engine")
     mocker.patch("core.assistant.WhisperAudioArchive")
-    mocker.patch("core.assistant.SpeakerRecognizer")
+    mocker.patch("core.speaker_recognizer.SpeakerRecognizer")
 
     def config_get(section, key, default=None):
         values = {
@@ -3391,31 +3451,30 @@ async def test_heartbeat_cancelled_cleans_up_generator(
 
 @pytest.mark.asyncio
 async def test_schedule_user_preemption_logs_preempted_status(mock_assistant, mocker):
-    class ControlledAsyncGen:
-        async def __anext__(self):
-            await asyncio.sleep(0)
-            raise StopAsyncIteration
-
-        async def aclose(self):
-            return None
+    started = asyncio.Event()
 
     scheduled_claim = {
         "schedule_id": "sched-test",
         "claim_id": "claim-test",
         "schedule": {"title": "test", "task_prompt": "test"},
     }
-    mock_assistant._heartbeat_cancel_event = asyncio.Event()
-    mock_assistant._heartbeat_cancel_event.set()
-    mock_assistant._heartbeat_cancel_reason = "preempted"
-    mock_assistant.llm_client.send_message = MagicMock(
-        return_value=ControlledAsyncGen()
-    )
-    log_llm_io = mocker.patch("core.assistant.log_llm_io")
+    async def waiting_stream(_prompt):
+        started.set()
+        await asyncio.Event().wait()
+        yield "unused"
 
-    await mock_assistant._execute_scheduled_job_request(
-        "schedule-test",
-        scheduled_claim,
-    )
+    mock_assistant.running = True
+    mock_assistant.schedule_manager.claim_due_job.return_value = scheduled_claim
+    mock_assistant.llm_client.send_message = waiting_stream
+    log_llm_io = mocker.patch("core.assistant.log_llm_io")
+    log_event = mocker.patch("core.assistant.log_event")
+
+    async with asyncio.timeout(2):
+        poll = asyncio.create_task(mock_assistant._on_schedule_poll())
+        await started.wait()
+        mock_assistant._heartbeat_cancel_reason = "preempted"
+        mock_assistant._heartbeat_cancel_event.set()
+        await poll
 
     output_call = next(
         call
@@ -3423,6 +3482,9 @@ async def test_schedule_user_preemption_logs_preempted_status(mock_assistant, mo
         if call.args[0] == "llm_output"
     )
     assert output_call.kwargs["status"] == "preempted"
+    metrics = next(call for call in log_event.call_args_list if call.args[2] == "pipeline.turn_metrics")
+    assert metrics.kwargs["outcome"] == "preempted"
+    assert metrics.kwargs["completed"] is False
 
 
 @pytest.mark.asyncio
@@ -4067,3 +4129,101 @@ def test_warm_up_llm_skips_when_acp_client_already_ready(mock_assistant):
     mock_assistant._warm_up_llm()
 
     mock_assistant._submit_coroutine.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_send_text_message_keeps_interrupt_signal_while_previous_task_drains(mock_assistant):
+    from core.assistant import _OutputInterruptSignal
+
+    signal = asyncio.Event()
+    signal.set()
+    mock_assistant.interrupt_signal = signal
+    mock_assistant.async_loop = asyncio.get_running_loop()
+
+    gate = asyncio.Event()
+    previous_task = asyncio.create_task(gate.wait())
+    mock_assistant._active_request_task = previous_task
+    mock_assistant.state_context["current_request_generation"] = 1
+    output_signal = _OutputInterruptSignal(mock_assistant, signal, request_generation=1)
+
+    future = MagicMock()
+    mock_assistant._submit_coroutine = _mock_submit_returning(future)
+    try:
+        accepted, reason = mock_assistant.send_text_message("next")
+        assert accepted is True
+        assert reason is None
+        assert signal.is_set() is True
+
+        # Even if the shared interrupt_signal is later cleared for a new turn,
+        # the superseded turn's output gate stays permanently set.
+        mock_assistant.state_context["current_request_generation"] = 2
+        signal.clear()
+        assert output_signal.is_set() is True
+    finally:
+        gate.set()
+        await previous_task
+
+
+@pytest.mark.asyncio
+async def test_text_mode_with_voice_output_drains_audio_status_and_records_playback_metric(
+    mock_assistant,
+    mocker,
+):
+    runtime = PipelineRuntime(
+        RuntimeSelection(RuntimeMode.V2_5, PipelineSettings())
+    )
+    mock_assistant.pipeline_runtime = runtime
+    mock_assistant.voice_input_enabled = False
+    mock_assistant.voice_output_enabled = True
+    mock_assistant.output_muted = False
+    mock_assistant.interrupt_signal = asyncio.Event()
+    mock_assistant.async_loop = asyncio.get_running_loop()
+    mock_assistant.chunker.add_token.side_effect = lambda token: [token]
+    mock_assistant.chunker.flush.return_value = []
+    mock_assistant.audio_player.is_playing = False
+    pcm_ts = time.monotonic()
+    mock_assistant.audio_player.first_nonzero_pcm_at = pcm_ts
+    mock_assistant.audio_player.software_silent_at = None
+    mock_assistant.audio_player.drain_status_events = MagicMock(
+        side_effect=[["output underflow"], []]
+    )
+    mark_spy = mocker.spy(runtime, "mark")
+    mocker.patch.object(mock_assistant, "_hot_listen_enabled", return_value=False)
+    mocker.patch.object(mock_assistant, "_should_skip_llm_request", return_value=False)
+
+    async def fake_send_message(_prompt):
+        yield "測試回覆。"
+
+    mock_assistant.llm_client.send_message = fake_send_message
+
+    async def fake_tts_worker(q):
+        while await q.get() is not None:
+            mock_assistant.pipeline_runtime.mark("tts_started_at")
+            mock_assistant.pipeline_runtime.mark("tts_first_chunk_at")
+
+    mocker.patch.object(mock_assistant, "_tts_worker", side_effect=fake_tts_worker)
+
+    submitted = []
+
+    def submit_task(coro):
+        task = asyncio.create_task(coro)
+        submitted.append(task)
+        return task
+
+    mock_assistant._submit_coroutine = submit_task
+    log_event_mock = mocker.patch("core.assistant.log_event")
+    logger_warning = mocker.patch("core.assistant.logger.warning")
+
+    assert mock_assistant.send_text_message("hello") == (True, None)
+    await asyncio.gather(*submitted)
+
+    assert mock_assistant.audio_player.drain_status_events.call_count >= 1
+    logger_warning.assert_any_call("Audio output status: output underflow")
+    mark_spy.assert_any_call("playback_started_at", timestamp=pcm_ts)
+    metric_calls = [
+        item
+        for item in log_event_mock.call_args_list
+        if len(item.args) >= 3 and item.args[2] == "pipeline.turn_metrics"
+    ]
+    assert len(metric_calls) == 1
+    assert metric_calls[0].kwargs["completed"] is True
