@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ease, eyelid, planMove, sampleMove, tour, listeningArm, listenPeriod, sleeveReach,
+  contemplateBlend, ease, eyelid, planMove, sampleMove, tour, listeningArm, listenPeriod, sleeveReach,
   rightHandChain, leftHandChain,
 } from '../viewer/v2-motion.mjs';
 
@@ -68,14 +68,36 @@ test('v3-r2 right and left hand bridge chains match approved choreography', () =
   assert.deepEqual(rightHandChain(4, 3), [4, 8, 3]);
   assert.deepEqual(rightHandChain(3, 2), [3, 8, 9, 2]);
   assert.deepEqual(rightHandChain(2, 3), [2, 9, 8, 3]);
-  assert.deepEqual(rightHandChain(0, 4), [0, 9, 8, 4]);
-  assert.deepEqual(rightHandChain(4, 0), [4, 8, 9, 0]);
+  assert.deepEqual(rightHandChain(0, 4), [0, 7, 4]);
+  assert.deepEqual(rightHandChain(4, 0), [4, 7, 0]);
+  assert.deepEqual(rightHandChain(0, 1), [0, 7, 6, 1]);
+  assert.deepEqual(rightHandChain(1, 0), [1, 6, 7, 0]);
+  assert.deepEqual(rightHandChain(0, 3), [0, 7, 8, 3]);
+  assert.deepEqual(rightHandChain(3, 0), [3, 8, 7, 0]);
   assert.deepEqual(rightHandChain(0, 2), [0, 9, 2]);
   assert.deepEqual(leftHandChain(1, 0), [1, 5, 0]);
   assert.deepEqual(leftHandChain(1, 2), [1, 5, 2]);
   assert.deepEqual(leftHandChain(3, 1), [3, 5, 1]);
   assert.deepEqual(leftHandChain(4, 1), [4, 5, 1]);
   assert.deepEqual(leftHandChain(0, 2), [0, 2]);
+  // Exhaustively verify all 10x10 right and 6x6 left pairs (including mid-transition interrupts!)
+  // never emit duplicate consecutive hand shapes and always start/end at exact endpoints.
+  for (let a = 0; a <= 9; a++) {
+    for (let b = 0; b <= 9; b++) {
+      const c = rightHandChain(a, b);
+      assert.equal(c[0], a);
+      assert.equal(c.at(-1), b);
+      for (let i = 1; i < c.length; i++) assert.notEqual(c[i], c[i - 1], `dup right chain ${a}->${b}: ${c}`);
+    }
+  }
+  for (let a = 0; a <= 5; a++) {
+    for (let b = 0; b <= 5; b++) {
+      const c = leftHandChain(a, b);
+      assert.equal(c[0], a);
+      assert.equal(c.at(-1), b);
+      for (let i = 1; i < c.length; i++) assert.notEqual(c[i], c[i - 1], `dup left chain ${a}->${b}: ${c}`);
+    }
+  }
 });
 
 test('v3-r2 hand transitions cap Flex <= 0.45, hit all bridge drawings, and support clean interrupts', () => {
@@ -85,7 +107,9 @@ test('v3-r2 hand transitions cap Flex <= 0.45, hit all bridge drawings, and supp
     [pose(1, -178, 1), pose(2, -151, 2), [1, 6, 8, 9, 2]],
     [pose(3, -175, 3), pose(4, -154, 3), [3, 8, 4]],
     [pose(3, -175, 3), pose(2, -151, 2), [3, 8, 9, 2]],
-    [pose(0, -60, 0), pose(4, -154, 3), [0, 9, 8, 4]],
+    [pose(0, -60, 0), pose(4, -154, 3), [0, 7, 4]],
+    [pose(0, -68, 0), pose(1, -178, 1), [0, 7, 6, 1]],
+    [pose(0, -68, 0), pose(3, -177, 3), [0, 7, 8, 3]],
   ];
   const ear = pose(1, -178, 1);
   for (const [a, b, expected] of cases) {
@@ -104,6 +128,33 @@ test('v3-r2 hand transitions cap Flex <= 0.45, hit all bridge drawings, and supp
     }
     assert.deepEqual(seenR, expected);
   }
+  // Verify idle_listen_1 -> collecting_1 / speaking_1 keeps back-of-hand Hand01(0) past chest height (t <= 0.50)!
+  for (const target of [pose(1, -178, 1), pose(3, -177, 3)]) {
+    const move = planMove(pose(0, -68, 0), target);
+    assert.equal(sampleMove(move, move.duration * 0.44).ParamArmRightHandShape, 0, 'Must not flip 180 deg at lower chest (44%)');
+    assert.equal(sampleMove(move, move.duration * 0.50).ParamArmRightHandShape, 0, 'Must still stay back-of-hand at mid chest (50%)');
+    assert.notEqual(sampleMove(move, move.duration * 0.62).ParamArmRightHandShape, 0, 'Turns outward smoothly once above chest (62%)');
+  }
+});
+
+test('SENDING contemplateBlend lowers gaze first and closes/reopens eyelids at natural human speed', () => {
+  const pre = contemplateBlend(1.78);
+  assert.ok(pre.gaze > 0.5 && pre.eyeOpen === 1, 'gaze lowers before eyelids start closing');
+  const startClose = contemplateBlend(1.82).eyeOpen;
+  const midClose = contemplateBlend(1.91).eyeOpen;
+  const doneClose = contemplateBlend(1.97).eyeOpen;
+  assert.equal(startClose, 1);
+  assert.ok(midClose > 0.35 && midClose < 0.78, `expected smooth start, got ${midClose}`);
+  assert.equal(doneClose, 0);
+  // Spends < 50ms in the 0.30..0.00 lash handoff zone!
+  let uncannyMs = 0;
+  for (let t = 1.80; t <= 2.00; t += 0.005) {
+    const e = contemplateBlend(t).eyeOpen;
+    if (e > 0.001 && e < 0.30) uncannyMs += 5;
+  }
+  assert.ok(uncannyMs <= 45, `lingered ${uncannyMs}ms in 0.00..0.30`);
+  assert.equal(contemplateBlend(4.42).eyeOpen, 0);
+  assert.equal(contemplateBlend(4.60).eyeOpen, 1);
 });
 
 test('closed eyes open crisply when waking from SENDING into SPEAKING', () => {

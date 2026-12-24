@@ -11,7 +11,7 @@ const V3_MODEL_DIR = join(LAB, 'models/v2-anatomy');
 const V2_MODEL_DIR = join(LAB, '.cache/v2-r25-backup/models/v2-anatomy');
 const SDK_DIR = join(LAB, 'vendor/cubism/CubismSdkForWeb-5-r.5');
 const FALLBACK_DIR = resolve(LAB, '../../ai_voice_assistant/assets/states/layers');
-const OUT_DIR = join(LAB, 'reports/v3-r3/forensic');
+const OUT_DIR = join(LAB, 'reports/v3-r7/forensic');
 const FRAMES_DIR = join(OUT_DIR, 'frames');
 
 const MIME = {
@@ -28,7 +28,7 @@ const HARNESS_CODE = `
 import { Avatar } from '${LAB.replace(/\\/g, '/')}/viewer/avatar';
 import { CubismMatrix44 } from '@cubism/math/cubismmatrix44';
 import { createPhysics } from '${LAB.replace(/\\/g, '/')}/viewer/v2-physics.mjs';
-import { ease, eyelid, listeningArm, planMove, sampleMove } from '${LAB.replace(/\\/g, '/')}/viewer/v2-motion.mjs';
+import { contemplateBlend, ease, eyelid, listeningArm, planMove, sampleMove } from '${LAB.replace(/\\/g, '/')}/viewer/v2-motion.mjs';
 
 async function loadModel(prefix, canvasId) {
   const canvas = document.getElementById(canvasId);
@@ -122,7 +122,7 @@ async function boot() {
       const cols = [
         ['GT: ' + row.label, gtStage],
         ['v2-r25 SDK', v2Img],
-        ['v3-r3 SDK', v3Img],
+        ['v3-r7 SDK', v3Img],
       ];
       const oy = r * (cellH + 28);
       for (let col = 0; col < 3; col++) {
@@ -191,13 +191,22 @@ async function boot() {
       current.ParamAngleX += gain * 0.52 * Math.sin(clock * 1.04);
       current.ParamAngleY += 0.68 * breath;
       if (state === 'SENDING') {
-        const wThink = gain * (ease(elapsed, 0.5, 1.0) - ease(elapsed, 1.8, 2.3));
+        const { head, gaze, eyeOpen } = contemplateBlend(elapsed + 1.35);
+        const wHead = gain * head;
+        const wGaze = gain * gaze;
+        const targetOpen = 1 - gain * (1 - eyeOpen);
         const tf = v3.presets.sending_1?.thinkFace;
-        if (tf && wThink > 0.001) {
+        if (tf) {
           for (const [id, val] of Object.entries(tf)) {
-            if (id in current && typeof val === 'number') current[id] += (val - current[id]) * wThink;
+            if (!(id in current) || typeof val !== 'number') continue;
+            if (id === 'ParamEyeLOpen' || id === 'ParamEyeROpen') continue;
+            const w = (id.startsWith('ParamEyeBall') || id === 'ParamThoughtGaze') ? wGaze : wHead;
+            current[id] += (val - current[id]) * w;
           }
         }
+        current.ParamEyeBallY = (current.ParamEyeBallY ?? 0) - 0.42 * wGaze;
+        current.ParamEyeLOpen = Math.min(current.ParamEyeLOpen, targetOpen);
+        current.ParamEyeROpen = Math.min(current.ParamEyeROpen, targetOpen);
       }
       if (current.ParamEyeLOpen > 0.7 && current.ParamEyeROpen > 0.7) {
         blink -= dt;
@@ -223,7 +232,7 @@ async function boot() {
     cctx.fillRect(10, 10, 390, 28);
     cctx.fillStyle = '#fff';
     cctx.font = 'bold 14px monospace';
-    cctx.fillText(\`v3-r3 | t=\${tNow.toFixed(2)}s | \${state} (\${key}) R:\${current.ParamArmRightHandShape} L:\${current.ParamArmLeftHandShape}\`, 18, 29);
+    cctx.fillText(\`v3-r7 | t=\${tNow.toFixed(2)}s | \${state} (\${key}) R:\${current.ParamArmRightHandShape} L:\${current.ParamArmLeftHandShape}\`, 18, 29);
     return comp.toDataURL('image/jpeg', 0.92).split(',')[1];
   }
 
@@ -299,8 +308,8 @@ try {
   if (err) throw new Error(err);
 
   const sheetUrl = await page.evaluate(() => window.__forensic.buildComparisonSheet());
-  await writeFile(join(OUT_DIR, 'forensic-v2-vs-v3r3-vs-gt.png'), Buffer.from(sheetUrl.split(',')[1], 'base64'));
-  console.log('Saved forensic-v2-vs-v3r3-vs-gt.png');
+  await writeFile(join(OUT_DIR, 'forensic-v2-vs-v3r7-vs-gt.png'), Buffer.from(sheetUrl.split(',')[1], 'base64'));
+  console.log('Saved forensic-v2-vs-v3r7-vs-gt.png');
 
   const n = await page.evaluate(() => window.__forensic.totalFrames);
   for (let i = 0; i < n; i++) {

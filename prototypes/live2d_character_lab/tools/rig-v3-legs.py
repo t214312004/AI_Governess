@@ -76,7 +76,7 @@ def sleeve_ease(x, y, angle, slide=0):
     bend = max(0, min(angle / 94, (151 - angle) / 57))
     drop = bend * max(0, -slide / 45) * smooth(-14, 60, x)
     inner = bend * max(0, -slide / 45) * (1 - smooth(-52, 7, x))
-    return inset + (13 * drop + 13 * inner) * smooth(2, 95, y) * (1 - smooth(234, 351, y))
+    return inset + (4.0 * drop + 4.0 * inner) * smooth(2, 95, y) * (1 - smooth(234, 351, y))
 
 
 def fit_left_sleeve(client, ids, base):
@@ -161,6 +161,134 @@ def support_cast(client, ids):
     rig.apply_batched(client, "rig_deform", moves, 48)
 
 
+EYE_BLINK_MESHES = (
+    "ArtMeshEyelashL", "ArtMeshEyelashR",
+    "ArtMeshEyeCloseL", "ArtMeshEyeCloseR",
+    "ArtMeshFaceDetail4", "ArtMeshFaceDetail5",
+    "ArtMeshFaceDetail6", "ArtMeshFaceDetail7",
+    "ArtMeshFaceDetail8", "ArtMeshFaceDetail9",
+)
+
+
+def refine_eye_blink(client):
+    """Preserve lush eyelash thickness & zero-gap sclera-locked lid handoff across EyeOpen 0.00..1.00.
+
+    In polish-v11, SharedLidL/R scales both ArtMeshEyelash and ArtMeshEyewhite vertically by 0.025 at EyeOpen=0,
+    compressing the open upper lash stroke to ~2px at EyeOpen=0.15..0.25 while ArtMeshEyeClose was squashed to 0.08
+    and white sclera (Detail8/9) snapped to opacity=1.0 at EyeOpen=0.02.
+    Using ArtMeshEyewhite's exact upper rim y_sclera_top(x) guarantees ONLY upper-rim lash vertices lift while
+    lower-rim vertices stay locked slightly onto the sclera (ZERO white gap, ZERO double-lash hollow oval!).
+    """
+    for side, closed_lid, upper_fold, sclera in (
+        ("L", "ArtMeshFaceDetail4", "ArtMeshFaceDetail6", "ArtMeshFaceDetail8"),
+        ("R", "ArtMeshFaceDetail5", "ArtMeshFaceDetail7", "ArtMeshFaceDetail9"),
+    ):
+        axis = f"ParamEye{side}Open"
+        # 1. Compute exact sclera top-rim curve y_sclera_top(x) from ArtMeshEyewhite{side}
+        ew_items = client.call("mesh_get_topology", {"target": f"mesh:ArtMeshEyewhite{side}", "limit": 4096})[0]["items"]
+        ew_mid_y = 0.5 * (min(y for _, _, y in ew_items) + max(y for _, _, y in ew_items))
+        top_pts = sorted((x, y) for _, x, y in ew_items if y <= ew_mid_y)
+
+        def y_sclera_top(qx, pts=top_pts):
+            if qx <= pts[0][0]:
+                return pts[0][1]
+            if qx >= pts[-1][0]:
+                return pts[-1][1]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                if x0 <= qx <= x1:
+                    return y0 + (y1 - y0) * (qx - x0) / max(1e-6, x1 - x0)
+            return pts[-1][1]
+
+        # 2. Open upper eyelash: lock lower rim cleanly onto sclera (normalized 0..1 lash_h coords!),
+        # lift ONLY upper-rim vertices with 4-decimal precision (avoiding offset_surface's round(..., 2)!)
+        lash = f"mesh:ArtMeshEyelash{side}"
+        topo = client.call("mesh_get_topology", {"target": lash, "limit": 4096})[0]
+        items = topo["items"]
+        ys_el = [y for _, _, y in items]
+        lash_h = max(ys_el) - min(ys_el)
+        above_by_idx = {}
+        for idx, x, y in items:
+            above_by_idx[idx] = min(0.28 * lash_h, max(0.0, y_sclera_top(x) - y))
+        n_upper = sum(1 for a in above_by_idx.values() if a > 0.02 * lash_h)
+        assert 0.25 <= n_upper / len(items) <= 0.75, f"Unexpected upper-rim split on {lash}: {n_upper}/{len(items)} (lash_h={lash_h})"
+        print(f"  {lash}: lash_h={lash_h:.4f}, upper_rim={n_upper}/{len(items)}", flush=True)
+
+        seed_stops = (0.12, 0.15, 0.18, 0.25, 0.40)
+        client.edit("keyform_apply", changes=[{"op": "seed", "target": lash, "key": {axis: v}} for v in seed_stops])
+        client.edit("keyform_apply", changes=[
+            {"op": "copy", "target": lash, "key": {axis: v}, "from": {axis: 1.0}}
+            for v in seed_stops
+        ])
+        moves = []
+        for v, lift_mult, bot_frac in (
+            (0.12, 2.00, 0.08),
+            (0.15, 1.85, 0.07),
+            (0.18, 1.55, 0.06),
+            (0.25, 1.10, 0.05),
+            (0.40, 0.50, 0.03),
+        ):
+            pos = {idx: [x, y] for idx, x, y in items}
+            # Group vertices by 4-decimal quantized dy in normalized lash coords
+            groups = {}
+            for idx, (x, y) in pos.items():
+                a = above_by_idx[idx]
+                dy = (-lift_mult * a) if a > 0.02 * lash_h else (bot_frac * lash_h)
+                dy_q = round(dy, 4)
+                if dy_q != 0.0:
+                    groups.setdefault(dy_q, []).append(idx)
+            entries = list(groups.items())
+            for start in range(0, len(entries), 16):
+                cur_ys = [p[1] for p in pos.values()]
+                cur_h = max(cur_ys) - min(cur_ys)
+                ops = []
+                for dy_q, idxs in entries[start:start + 16]:
+                    ops.append({"type": "translate", "delta": [0.0, dy_q / cur_h], "selection": {"indices": idxs}})
+                    for idx in idxs:
+                        pos[idx][1] += dy_q
+                moves.append({"target": lash, "key": {axis: v}, "operations": ops})
+        rig.apply_batched(client, "rig_deform", moves, 48)
+        client.edit("keyform_apply", changes=[
+            {"op": "set", "target": lash, "key": {axis: v}, "channels": {"opacity": op}}
+            for v, op in ((0.0, 0.0), (0.12, 0.0), (0.15, 1.0), (0.16, 1.0), (0.18, 1.0), (0.25, 1.0), (0.40, 1.0), (1.0, 1.0))
+        ])
+
+        # 3. Closed curved eyelash: cleanly transition out by 0.15 so it NEVER creates a double-lash oval!
+        closed = f"mesh:ArtMeshEyeClose{side}"
+        client.edit("keyform_apply", changes=[
+            {"op": "seed", "target": closed, "key": {axis: v}} for v in (0.12, 0.14, 0.15, 0.16)
+        ])
+        for v, sy_f, dy_f in ((0.12, 0.48, -0.06), (0.14, 0.34, -0.09), (0.15, 0.24, -0.10), (0.16, 0.24, -0.10), (1.0, 0.24, -0.10)):
+            client.edit("keyform_apply", changes=[
+                {"op": "copy", "target": closed, "key": {axis: v}, "from": {axis: 0.0}}
+            ])
+            client.edit("rig_deform", changes=[{
+                "target": closed,
+                "key": {axis: v},
+                "operations": [
+                    {"type": "scale", "factors": [1.0, sy_f], "pivot": [0.5, 0.5]},
+                    {"type": "translate", "delta": [0.0, dy_f]},
+                ],
+            }])
+        client.edit("keyform_apply", changes=[
+            {"op": "set", "target": closed, "key": {axis: v}, "channels": {"opacity": op}}
+            for v, op in ((0.0, 1.0), (0.12, 1.0), (0.14, 0.55), (0.15, 0.0), (0.16, 0.0), (1.0, 0.0))
+        ])
+
+        # 4. Sclera (Detail8/9), closed-lid skin (Detail4/5), and upper crease (Detail6/7) smooth handoff!
+        for mesh_id, stops in (
+            (sclera, ((0.0, 0.0), (0.02, 0.0), (0.13, 0.0), (0.17, 0.55), (0.22, 1.0), (1.0, 1.0))),
+            (closed_lid, ((0.0, 1.0), (0.13, 1.0), (0.17, 0.40), (0.20, 0.0), (0.22, 0.0), (1.0, 0.0))),
+            (upper_fold, ((0.0, 0.0), (0.12, 0.0), (0.15, 0.12), (0.22, 0.32), (0.50, 0.72), (1.0, 1.0))),
+        ):
+            tgt = f"mesh:{mesh_id}"
+            client.edit("keyform_apply", changes=[{"op": "seed", "target": tgt, "key": {axis: v}} for v, _ in stops])
+            client.edit("keyform_apply", changes=[
+                {"op": "set", "target": tgt, "key": {axis: v}, "channels": {"opacity": op}}
+                for v, op in stops
+            ])
+    print("Refined eye blink sclera-locked lash thickness & zero-overlap handoff across EyeOpen 0.00..1.00!", flush=True)
+
+
 def build(client, draft):
     shutil.copyfile(rig.PROJECT, upper)
     shutil.copyfile(lookup, base_ids)
@@ -168,6 +296,7 @@ def build(client, draft):
     client.edit("project_open", path=str(upper), discard_unsaved=True)
     rig.finish_contours(client, ids, sleeve_ease)
     follow_thought_pitch(client)
+    refine_eye_blink(client)
     meta = json.loads(rig.BASE_META.read_bytes())
     before = meta["before_atlas"]
     face_ord = meta.get("face_ord", 420)
@@ -369,7 +498,7 @@ def run_legs_build_and_export():
                     atlas = build(client, draft)
                     with tempfile.TemporaryDirectory(dir=rig.PROJECT.parent) as staged:
                         ready = Path(staged) / rig.PROJECT.name
-                        g2.preserve_face(g2.base, draft, ready, (), atlas)
+                        g2.preserve_face(g2.base, draft, ready, EYE_BLINK_MESHES, atlas)
                         ready.replace(rig.PROJECT)
             finally:
                 proc.terminate()

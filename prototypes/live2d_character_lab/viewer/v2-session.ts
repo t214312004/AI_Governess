@@ -1,6 +1,6 @@
 import { Avatar } from './avatar';
 import { CubismMatrix44 } from '@cubism/math/cubismmatrix44';
-import { ease, eyelid, listeningArm } from './v2-motion.mjs';
+import { contemplateBlend, ease, eyelid, listeningArm } from './v2-motion.mjs';
 import { createPhysics } from './v2-physics.mjs';
 import { planMove, sampleMove } from './v2-session-hands.mjs';
 import { approachMouth, rmsToMouth } from './v2-voice.mjs';
@@ -126,19 +126,28 @@ async function start() {
         current.ParamAngleX += gain * 0.65 * Math.sin(clock * 0.84);
         current.ParamHeadTilt += gain * 0.55 * Math.cos(clock * 0.72);
       } else if (state === 'SENDING') {
-        // Periodic calm closed-eye contemplation nod (sending_5 cycle, ~2.2s dwell)
-        const cs = clock % 7.4;
-        const wThink = gain * (ease(cs, 1.8, 2.35) - ease(cs, 4.55, 5.35));
+        // Physiological human contemplation nod: gaze lowers first, head nods calmly,
+        // and eyelids close/reopen at crisp human speed (150ms down / 180ms up)!
+        // Use per-pose elapsed (not monotonic clock) so entering SENDING never starts mid-closure!
+        const { head, gaze, eyeOpen } = contemplateBlend(elapsed);
+        const wHead = gain * head;
+        const wGaze = gain * gaze;
+        const targetOpen = 1 - gain * (1 - eyeOpen);
         if (presets.sending_1?.thinkFace) {
-          blendFace(current, presets.sending_1.thinkFace, wThink);
-        } else {
-          current.ParamAngleY -= 2.4 * wThink;
-          current.ParamHeadTilt -= 1.8 * wThink;
-          if (wThink > 0.35) {
-            current.ParamEyeLOpen = Math.min(current.ParamEyeLOpen, 1 - ease(wThink, 0.35, 0.75));
-            current.ParamEyeROpen = Math.min(current.ParamEyeROpen, 1 - ease(wThink, 0.35, 0.75));
+          for (const [id, val] of Object.entries(presets.sending_1.thinkFace)) {
+            if (!(id in current) || typeof val !== 'number') continue;
+            if (id === 'ParamEyeLOpen' || id === 'ParamEyeROpen') continue;
+            const w = (id.startsWith('ParamEyeBall') || id === 'ParamThoughtGaze') ? wGaze : wHead;
+            current[id] = current[id] + (val - current[id]) * w;
           }
+        } else {
+          current.ParamAngleY -= 2.4 * wHead;
+          current.ParamHeadTilt -= 1.8 * wHead;
         }
+        // Subtle downward gaze lead right before lid closure prevents upward-gazing lower sclera!
+        current.ParamEyeBallY = (current.ParamEyeBallY ?? 0) - 0.42 * wGaze;
+        current.ParamEyeLOpen = Math.min(current.ParamEyeLOpen, targetOpen);
+        current.ParamEyeROpen = Math.min(current.ParamEyeROpen, targetOpen);
       } else if (state === 'SPEAKING') {
         // Expressive micro-nods & organic speaking wrist/elbow cadence
         current.ParamAngleY += gain * 0.75 * Math.sin(clock * 2.15) * (0.45 + mouth * 0.55);

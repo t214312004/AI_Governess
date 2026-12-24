@@ -20,6 +20,29 @@ export function eyelid(seconds) {
   return 1 - ease(seconds, 0, .066) + ease(seconds, .085, .202);
 }
 
+// Natural human contemplation cycle for SENDING:
+// Decouples gaze-down lead, calm head nod, and physiological eyelid closure
+// (150ms gravity-accelerated close & 180ms crisp reopen — never lingers in 0.12..0.25!).
+export const contemplatePeriod = 7.4;
+export function contemplateBlend(seconds) {
+  const cs = ((seconds % contemplatePeriod) + contemplatePeriod) % contemplatePeriod;
+  const gaze = ease(cs, 1.56, 1.90) - ease(cs, 4.46, 4.92);
+  const head = ease(cs, 1.72, 2.42) - ease(cs, 4.38, 5.18);
+  let eyeOpen = 1;
+  if (cs >= 1.82 && cs < 1.97) {
+    // 150ms calm human close: accelerates cleanly through 0.35 -> 0.00 in < 45ms!
+    const u = clamp((cs - 1.82) / 0.15);
+    eyeOpen = 1 - Math.pow(u, 2.15);
+  } else if (cs >= 1.97 && cs < 4.42) {
+    eyeOpen = 0;
+  } else if (cs >= 4.42 && cs < 4.60) {
+    // 180ms natural human reopen: crisply lifts off 0.00 -> 0.45, settles softly to 1.00!
+    const u = clamp((cs - 4.42) / 0.18);
+    eyeOpen = 1 - Math.pow(1 - u, 2.15);
+  }
+  return { head, gaze, eyeOpen };
+}
+
 export const listenPeriod = 4.8;
 export function listeningArm(arm, relaxed, seconds) {
   const t = seconds % listenPeriod;
@@ -34,6 +57,8 @@ export function listeningArm(arm, relaxed, seconds) {
 
 const sides = ['Right', 'Left'];
 const prefix = (side) => 'ParamArm' + side;
+
+const dedupChain = (arr) => arr.filter((v, i) => i === 0 || v !== arr[i - 1]);
 
 // Determine clean ordered hand bridge sequence [from, ...inBetweens, to]
 export function rightHandChain(a, b) {
@@ -52,21 +77,26 @@ export function rightHandChain(a, b) {
   if (pair === '4-3') return [4, 8, 3];
   if (pair === '3-2') return [3, 8, 9, 2];
   if (pair === '2-3') return [2, 9, 8, 3];
-  // Hand01(0) <-> raised: pass smoothly through 9(Hand16) / 8(Hand15)
+  // Hand01(0) <-> raised poses: keep back-of-hand upright past chest height before turning outward!
+  // Never flash full palm-outward Hand16(9) at waist/lower-chest when raising from idle clasp!
   if (a === 0 && b === 2) return [0, 9, 2];
   if (a === 2 && b === 0) return [2, 9, 0];
-  if (a === 0 && [1, 3, 4, 5].includes(b)) return [0, 9, 8, b];
-  if (b === 0 && [1, 3, 4, 5].includes(a)) return [a, 8, 9, 0];
+  if (a === 0 && b === 4) return [0, 7, 4];
+  if (a === 4 && b === 0) return [4, 7, 0];
+  if (a === 0 && (b === 1 || b === 5)) return [0, 7, 6, b];
+  if ((a === 1 || a === 5) && b === 0) return [a, 6, 7, 0];
+  if (a === 0 && b === 3) return [0, 7, 8, 3];
+  if (a === 3 && b === 0) return [3, 8, 7, 0];
   // Any other distinct pair involving open palm(5) or ear(1)
   if ((a === 5 && [1, 3].includes(b)) || (b === 5 && [1, 3].includes(a))) return [a, 7, 6, b];
   if ((a === 1 && [3, 4].includes(b)) || (b === 1 && [3, 4].includes(a))) return [a, 6, 8, b];
-  return [a, 8, b];
+  return dedupChain([a, 8, b]);
 }
 
 export function leftHandChain(a, b) {
   if (a === b) return [a];
   // Left Hand04(1) <-> Hand02/10/12/07: always bridge cleanly through Hand17L(5)
-  if (a === 1 || b === 1) return [a, 5, b];
+  if (a === 1 || b === 1) return dedupChain([a, 5, b]);
   return [a, b];
 }
 
@@ -74,10 +104,10 @@ function pickFromChain(chain, t, swap) {
   const n = chain.length;
   if (n <= 1) return chain[0];
   if (n === 2) return t < swap ? chain[0] : chain[1];
-  // Spread intermediate transition frames cleanly centered around swap
-  const span = n === 3 ? 0.22 : n === 4 ? 0.34 : 0.44;
-  const start = clamp(swap - span * 0.5, 0.14, 0.5);
-  const end = clamp(swap + span * 0.5, start + 0.1, 0.86);
+  // Spread intermediate transition frames cleanly centered around swap (allow late above-chest flips up to 0.88!)
+  const span = n === 3 ? 0.22 : n === 4 ? 0.30 : 0.44;
+  const start = clamp(swap - span * 0.5, 0.14, 0.62);
+  const end = clamp(swap + span * 0.5, start + 0.1, 0.88);
   if (t < start) return chain[0];
   if (t >= end) return chain[n - 1];
   const inner = n - 2;
@@ -105,7 +135,11 @@ export function planMove(from, to) {
   const duration = clamp(0.42 + range * 0.0038, minDur, 1.04);
   const raise = to.ParamArmRightElbowAngle < -125;
   const lower = from.ParamArmRightElbowAngle < -125;
-  const swapR = raise === lower ? 0.49 : raise ? 0.525 : 0.465;
+  // Delay 180-deg outward hand flip when raising from waist clasp Hand01(0) until hand passes chest height (t >= 0.53)!
+  // Symmetrically turn inward early while still above chest when lowering back to clasp.
+  const claspRaiseFlip = a === 0 && [1, 3, 5].includes(b);
+  const claspLowerFlip = b === 0 && [1, 3, 5].includes(a);
+  const swapR = claspRaiseFlip ? 0.68 : claspLowerFlip ? 0.34 : (raise === lower ? 0.49 : raise ? 0.525 : 0.465);
   const swapL = from.ParamArmLeftHandShape === 1 ? 0.40 : to.ParamArmLeftHandShape === 1 ? 0.60 : 0.5;
   const blink = (range > 76 || from.ParamMouthThink !== to.ParamMouthThink) &&
     Math.min(from.ParamEyeLOpen, from.ParamEyeROpen, to.ParamEyeLOpen, to.ParamEyeROpen) > 0.75;

@@ -134,7 +134,7 @@ def test_old_level_cannot_reopen_mouth(cut):
 def test_corrupt_asset_is_rejected(tmp_path):
     (tmp_path / 'index.html').write_bytes(b'tampered')
     files = {'index.html': hashlib.sha256(b'good').hexdigest()}
-    (tmp_path / 'manifest.json').write_text(json.dumps({'revision': 'v3-r3', 'files': files}))
+    (tmp_path / 'manifest.json').write_text(json.dumps({'revision': 'v3-r7', 'files': files}))
     digest = hashlib.sha256((tmp_path / 'manifest.json').read_bytes()).hexdigest()
     with patch('ui.live2d_renderer.MANIFEST_SHA256', digest):
         with pytest.raises(ValueError, match='Corrupt Live2D asset: index.html'):
@@ -142,7 +142,7 @@ def test_corrupt_asset_is_rejected(tmp_path):
 
 
 def test_manifest_must_match_approved_stage(tmp_path):
-    (tmp_path / 'manifest.json').write_text(json.dumps({'revision': 'v3-r3', 'files': {}}))
+    (tmp_path / 'manifest.json').write_text(json.dumps({'revision': 'v3-r7', 'files': {}}))
     with pytest.raises(ValueError, match='Corrupt Live2D asset: manifest.json'):
         load_assets(tmp_path, 0)
 

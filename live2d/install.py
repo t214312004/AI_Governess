@@ -109,14 +109,14 @@ def build(temp):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Sophia v3-r3　僅使用自行取得的 SDK 與有權使用的角色檔。')
+    parser = argparse.ArgumentParser(description='Sophia v3-r7　僅使用自行取得的 SDK 與有權使用的角色檔。')
     parser.add_argument('--sdk', type=Path, help='Cubism SDK for Web 5-r.5 ZIP 或解壓目錄')
     parser.add_argument('--character', type=Path, default=HERE / 'character', help='角色目錄，預設使用隨附的 live2d/character')
     parser.add_argument('--verify', action='store_true', help='只檢查已安裝版本')
     args = parser.parse_args()
     if DEST.exists():
         verify(DEST)
-        print(f'已安裝 v3-r3，{len(LOCK["runtime"]["files"])} 個檔案、manifest 與背景均相符。未重建或覆寫。')
+        print(f'已安裝 v3-r7，{len(LOCK["runtime"]["files"])} 個檔案、manifest 與背景均相符。未重建或覆寫。')
         return
     if args.verify:
         raise ValueError('尚未安裝。請執行 live2d\\install.cmd --sdk "SDK 路徑"。')
@@ -141,7 +141,7 @@ def main():
             shutil.copytree(runtime, stage)
             verify(stage)
             stage.rename(DEST)
-    print('Sophia v3-r3 安裝完成。請重新啟動 start.bat。')
+    print('Sophia v3-r7 安裝完成。請重新啟動 start.bat。')
 
 
 if __name__ == '__main__':

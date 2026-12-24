@@ -70,13 +70,6 @@ function armParamsForPose(poseKey) {
     ParamArmLeftCuffSlide: l.cuff_slide ?? 0,
     ParamArmLeftWristAngle: l.wrist_deg ?? 0,
     ParamArmLeftHandShape: LEFT_HAND_INDEX[l.hand],
-    // Settle the clasp lower against the jacket. Preserve both bone lengths
-    // and the calibrated elbow excursion, including its transition timing.
-    ...(poseKey==='idle_listen_1' ? {
-      ParamArmRightShoulderX: 0, ParamArmRightUpperAngle: 5.55,
-      ParamArmRightForearmDepth: .90, ParamArmRightWristAngle: -7.5,
-      ParamArmRightCuffSlide: -6,
-    } : {}),
   };
 }
 
@@ -324,20 +317,30 @@ for (const a of keys) for (const b of keys) {
   await writeFile(new URL(file, folder), JSON.stringify(motion)+'\n');
   model.FileReferences.Motions['Transition_'+a+'__'+b] = [{ File:file, FadeInTime:0, FadeOutTime:0 }];
 }
-// A complete nod. Eyes lead the head, settle closed, then reopen on the return.
+// A complete nod. Gaze lowers first, eyelids close crisply (150ms) & reopen cleanly (180ms).
 const thought = buildMotion('sending_1', presets.sending_1.face);
 const down = {...faceDefaults, ...faceParams('sending_5')};
 for (const curve of thought.Curves) {
   const {Id, Segments} = curve;
   if (!(Id in down) || Segments[1] === down[Id]) continue;
-  const timing = /^ParamEye[LR]Open$/.test(Id) ? [.35,.55,1.52,1.82]
-    : (Id.startsWith('ParamEyeBall') || Id==='ParamThoughtGaze') ? [.11,.49,1.4,2.03]
-    : Id.startsWith('ParamBrow') ? [.23,.84,1.5,2.24] : [.26,1.06,1.27,2.21];
+  const isEye = /^ParamEye[LR]Open$/.test(Id);
+  const timing = isEye ? [.35,.50,1.58,1.76]
+    : (Id.startsWith('ParamEyeBall') || Id==='ParamThoughtGaze') ? [.11,.46,1.46,2.03]
+    : Id.startsWith('ParamBrow') ? [.23,.84,1.50,2.24] : [.26,1.06,1.27,2.21];
   const [start,closed,lift,end] = timing;
   Segments.length = 2;
   for(let i=1;i<=72;i++) {
     const t = i / 30;
-    const f = ease(t,start,closed) - ease(t,lift,end);
+    let f;
+    if (isEye) {
+      if (t < start) f = 0;
+      else if (t < closed) f = Math.pow((t - start) / (closed - start), 2.15);
+      else if (t < lift) f = 1;
+      else if (t < end) f = Math.pow(1 - (t - lift) / (end - lift), 2.15);
+      else f = 0;
+    } else {
+      f = ease(t,start,closed) - ease(t,lift,end);
+    }
     Segments.push(0,+t.toFixed(6),+(Segments[1]+f*(down[Id]-Segments[1])).toFixed(6));
   }
 }
@@ -353,6 +356,6 @@ balance.Curves=[{Target:'Parameter',Id:'ParamWeightShift',Segments:segments}];
 Object.assign(balance.Meta,{Fps:24,Duration:6,CurveCount:1,TotalSegmentCount:144,TotalPointCount:145});
 await save(new URL('motions/balance.motion3.json',folder),balance);
 model.FileReferences.Motions.Balance=[{File:'motions/balance.motion3.json',FadeInTime:.2,FadeOutTime:.2}];
-// v3-r3: preserve baked sleeve-light textures written by bake-v3-sleeves.mjs.
+// v3-r7: preserve baked sleeve-light textures written by bake-v3-sleeves.mjs.
 await save(modelFile, model);
-console.log(`Packaged ${keys.length} Gesture motions + ${seen.size} unique Reference motions into models/v2-anatomy/ (v3-r3 baked sleeves).`);
+console.log(`Packaged ${keys.length} Gesture motions + ${seen.size} unique Reference motions into models/v2-anatomy/ (v3-r7 baked sleeves).`);

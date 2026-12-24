@@ -17,7 +17,7 @@ const LAB = resolve(import.meta.dirname, '..');
 const MODEL_DIR = join(LAB, 'models/v2-anatomy');
 const SDK_DIR = join(LAB, 'vendor/cubism/CubismSdkForWeb-5-r.5');
 const FALLBACK_DIR = resolve(LAB, '../../ai_voice_assistant/assets/states/layers');
-const OUT_DIR = join(LAB, 'reports/v3-r3/stage3-qa');
+const OUT_DIR = join(LAB, 'reports/v3-r7/stage3-qa');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -324,7 +324,7 @@ try {
   const keyParams = ['ParamHairFront', 'ParamHairBack', 'ParamHairSideR', 'ParamHairSideL', 'ParamEarringSwing', 'ParamArmRightHandShape', 'ParamArmLeftHandShape'];
   const summaryParams = Object.fromEntries(keyParams.map((k) => [k, modelInfo.params[k] ?? null]));
   const metrics = {
-    revision: 'v3-r1',
+    revision: 'v3-r7',
     drawableCount: modelInfo.drawableCount,
     paramCount: modelInfo.paramCount,
     keyParams: summaryParams,

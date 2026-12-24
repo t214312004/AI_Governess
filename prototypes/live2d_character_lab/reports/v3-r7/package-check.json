@@ -1,0 +1,11 @@
+{
+  "revision": "v3-r7",
+  "files": {
+    "original.model3.json": "5b9da724c9828f4feb7b3a7ff52adf9347ba9ae151528cd8be222e1c2993c501",
+    "original.moc3": "efd38da21e217c31edbfebb6b3e96109d0c38bbec301ecbcae1311dace7f45e4",
+    "original.4096/sleeve-light-00.png": "d84105c8051fbca57c874e2232075f9e986e896daa339433a7222e245b133e8b",
+    "original.4096/texture_01.png": "f546aa9a7d479cb6fe891317a75d4fdac786b13fdde9fef0aba48af37b936ade",
+    "original.4096/texture_02.png": "600ca0d920d7e10902bed1757c5f65caaf7492173a150e88b9daa6c2cfb59830",
+    "pose-presets.json": "9f4c896c051638702ca785bb3e50c0be2629328baeb93e3c7c51213edc16b7cf"
+  }
+}

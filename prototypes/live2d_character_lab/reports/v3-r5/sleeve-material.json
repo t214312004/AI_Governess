@@ -1,0 +1,39 @@
+{
+  "revision": "v3-r5",
+  "moc3": "e173ef8b8c68cf6e9d67311e80c2168b04d1a58dbf8df26b9352151177864803",
+  "pages": [
+    {
+      "page": 0,
+      "source": "original.4096/texture_00.png",
+      "sourceSha256": "61f07da1c7fc363c4def7211d8a1dbaa0a7ef2cbe1a4644fb16bd99560bbb8f1",
+      "material": "original.4096/sleeve-light-00.png",
+      "materialSha256": "313107c5285f31d5e9e40055ffcb8c3f7fad83e717d8c7a16f156ae8707fcb14"
+    }
+  ],
+  "pageMap": {
+    "UpperArmR": 0,
+    "ForearmSideR": 0,
+    "ElbowTipR": 0,
+    "ElbowInkR": 0,
+    "ElbowFoldR": 0,
+    "UpperArmL": 0,
+    "ForearmSideL": 0,
+    "ElbowTipL": 0,
+    "ElbowInkL": 0,
+    "ElbowFoldL": 0,
+    "ElbowShadeL": 0
+  },
+  "counts": {
+    "UpperArmR": 33260,
+    "ForearmSideR": 35628,
+    "ElbowTipR": 259,
+    "ElbowInkR": 216,
+    "ElbowFoldR": 436,
+    "UpperArmL": 33260,
+    "ForearmSideL": 45572,
+    "ElbowTipL": 265,
+    "ElbowInkL": 213,
+    "ElbowFoldL": 434,
+    "ElbowShadeL": 9823
+  }
+}

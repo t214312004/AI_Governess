@@ -75,7 +75,7 @@ def texture(name):
 
 def compute_parts_digest():
     h = hashlib.sha256()
-    h.update(b"v3-r3")
+    h.update(b"v3-r7")
     h.update(json.dumps(PARTS, sort_keys=True).encode())
     h.update(hashlib.sha256(g2.base.read_bytes()).digest())
     h.update((PARTS_DIR / "SharedSkinV2.png").read_bytes())
@@ -238,12 +238,12 @@ def load_or_build_imported_base(client):
 # v3-r1 gentle, anatomically safe flexion (mcp <= 14°, pip <= 12°).
 # Zero claw crushing or finger telescoping!
 FLEX = {
-    "Hand01": (90, 349, 0, 39, 10, 8, 1, 52),
+    "Hand01": (80, 275, 0, 52, 10, 8, 1, 52),
     "Hand02": (126, 302, -13, 61, 12, 10, 0, 0),
     "Hand03": (145, 277, -18, 65, 13, 11, -1, 42),
-    "Hand04": (89, 309, 9, 75, 13, 10, -1, 35),
+    "Hand04": (78, 315, 0, 75, 12, 9, -1, 35),
     "Hand05": (87, 308, 0, 40, 10, 8, -1, 38),
-    "Hand07": (102, 245, 0, 51, 10, 8, 1, 42),
+    "Hand07": (68, 272, 10, 72, 10, 8, 0, 0),
     "Hand08": (85, 349, -17, 57, 14, 12, -1, 23),
     "Hand09": (86, 300, 28, 63, 12, 10, 1, 60),
     "Hand10": (112, 246, -5, 27, 10, 8, 1, 38),
@@ -285,9 +285,9 @@ TURN = {
 # Exact calibrated PALM_BIND & SKIN_CENTER matching restored v2-r25 Hand01..12,
 # plus neutral (1.0, 1.0, 0) for our clean v3-r2 transition hands Hand13..17L!
 PALM_BIND = {
-    "Hand01": (0.96, 0.97, -34), "Hand02": (1.0, 1.01, 0),
-    "Hand04": (1.0, 0.94, -39), "Hand05": (1.0, 0.985, -12),
-    "Hand07": (0.94, 0.97, 0), "Hand08": (0.94, 0.955, -9),
+    "Hand01": (1.0, 1.0, 0), "Hand02": (1.0, 1.01, 0),
+    "Hand04": (1.0, 1.0, 0), "Hand05": (1.0, 0.985, -12),
+    "Hand07": (1.0, 1.0, 0), "Hand08": (0.94, 0.955, -9),
     "Hand09": (0.97, 0.99, 0), "Hand10": (1.035, 1.06, 11),
     "Hand11": (1.035, 1.0, 0), "Hand12": (1.11, 1.09, 14),
     "Hand13": (1.0, 1.0, 0), "Hand14": (1.0, 1.0, 0),
@@ -297,7 +297,7 @@ PALM_BIND = {
 
 WRIST_KEYS = (-45, -18, 0, 18, 45)
 SKIN_CENTER = {
-    "Hand04": -8, "Hand05": -4, "Hand07": 6, "Hand10": 5,
+    "Hand04": 0, "Hand05": -4, "Hand07": 0, "Hand10": 5,
     "Hand12": 2, "Hand13": 0, "Hand14": 0, "Hand15": 0, "Hand16": 0, "Hand17L": 0,
 }
 
@@ -539,12 +539,12 @@ def elbow_drape(x, y, suf, angle, turn):
 
 def sleeve_profile(x, y, suf, slide=0, angle=0, turn=0):
     bulge = 1 - g2.smoothstep(12, 246, y)
-    outer = -1 if suf == "R" else 1
-    flare = .13 * g2.smoothstep(115, 246, y) if suf == "L" else 0
+    flare = .035 * g2.smoothstep(115, 246, y) if suf == "L" else 0
     drape = max(0, -slide / 45) * g2.smoothstep(30, 211, y) if suf == "L" else 0
     tx, ty = elbow_drape(x, y, suf, angle, turn)
-    return (tx + x * (.066 + .18 * bulge + flare) + outer * 5 * bulge + drape * (16 + .26 * x),
-            ty - 7 * (1 - g2.smoothstep(-12, 95, y)) - drape * .075 * x)
+    # v3-r6: combines v3-r4 natural round elbow fullness with v3-r5 snug cuffs (zero pointy tip, zero bloated lump!)
+    return (tx + x * (.020 + .055 * bulge + flare) + drape * (5 + .07 * x),
+            ty - 3.5 * (1 - g2.smoothstep(-12, 95, y)) - drape * .045 * x)
 
 
 def left_sleeve(x, y, depth, slide, angle, top):
@@ -573,10 +573,12 @@ def right_sleeve(x, y, depth, slide, opening, turn, angle):
     travel = max(-.55 * shaft, slide - .35 * depth * shaft)
     dy += min(1, max(0, y / FOREARM_BLUE_LEN)) * (shaft - FOREARM_BLUE_LEN + travel)
     if opening:
+        # v3-r5 consistent snug cardigan cuff across ALL poses (eliminates giant +26.5% trumpet flare
+        # and +30px horn scoop on speaking_3/speaking_7 while keeping subtle 3D wrist perspective!)
         flare = g2.smoothstep(20, 236, y)
-        dx += .265 * x * flare
-        dy += 30 * (x / 52) ** 2 * g2.smoothstep(106, 282, y)
-        dy -= 22 * max(0, y - FOREARM_BLUE_LEN) / 77
+        dx += .045 * x * flare
+        dy += 9.0 * (x / 58) ** 2 * g2.smoothstep(106, 282, y)
+        dy -= 7.0 * max(0, y - FOREARM_BLUE_LEN) / 77
     return dx + tx, dy + ty
 
 
@@ -585,13 +587,14 @@ def lining(x, y, depth, slide, opening):
         travel = slide - .35 * depth * FOREARM_BLUE_LEN
         return -.20 * x, travel + 272 + .54 * (y - 246) - y
     travel = max(-.55 * 168, slide - .35 * depth * 168)
-    return .035 * x, travel - 4 + 5 * (x / 69) ** 2
+    # Tuck clean horn-free ForearmOpenBackR snugly behind wrist matching GT cuff rim!
+    return -.02 * x, travel + 2 + 4 * (x / 64) ** 2
 
 
 def finish_contours(client, ids, left_ease=None):
     for side in ("Right", "Left"):
         for piece, angles in (("ElbowInk", (-195, -42, -15, 0, 15, 42, 195)),
-                              ("ElbowTip", (-195, -140, -92, 0, 92, 140, 195)),
+                              ("ElbowTip", (-195, -178, -151, -122, -94, -72, 0, 72, 94, 122, 151, 178, 195)),
                               ("ElbowFold", (-195, -135, -105, -50, -20, 0, 20, 50, 105, 135, 195))):
             if piece != "ElbowFold":
                 angles = sorted(set(angles).union(elbow_keys(side[0])))
@@ -606,7 +609,24 @@ def finish_contours(client, ids, left_ease=None):
                 def contour(x, y):
                     if piece != "ElbowFold":
                         u, v = x, y
-                        if side == "Left" and piece == "ElbowInk" and angle > 0:
+                        if piece == "ElbowTip":
+                            # v3-r7 exact polar-arc sweep: unrolls ElbowTip along r=CAP_R strictly up to
+                            # exposed silhouette phi_end = bend - 180 + 5 deg (100% solid outline at 90-180 deg,
+                            # ZERO gap at 178 deg, ZERO line cutting across UpperArm at 90 deg!)
+                            bend = (-angle) if side == "Right" else angle
+                            if bend > 0:
+                                sign_x = 1.0 if side == "Right" else -1.0
+                                phi = math.degrees(math.atan2(y, sign_x * x))
+                                if phi > 90.0:
+                                    phi -= 360.0
+                                phi_start, phi_rest_end = -120.0, 4.0
+                                s = max(0.0, min(1.0, (phi - phi_start) / (phi_rest_end - phi_start)))
+                                phi_end = max(-104.0, min(phi_rest_end, bend - 180.0 + 5.0))
+                                phi_new = phi_start + s * (phi_end - phi_start)
+                                radius = math.hypot(x, y)
+                                u = sign_x * radius * math.cos(math.radians(phi_new))
+                                v = radius * math.sin(math.radians(phi_new))
+                        elif side == "Left" and piece == "ElbowInk" and angle > 0:
                             wrap = min(1, angle / 42, max(0, (151 - angle) / 57))
                             theta = math.atan2(-y, x)
                             if theta > 0:
@@ -877,18 +897,13 @@ def build(client, draft):
             upper_keys.append({"op": "seed", "target": upper_mesh, "key": key})
 
             def shoulder(x, y):
-                u = max(0, min(1, (y + 25) / 445))
-                outside = -1 if suf == "R" else 1
-                arc = math.sin(math.pi * u)
-                flare = g2.smoothstep(230, 390, y) * (1 - g2.smoothstep(410, 478, y))
-                dx = (x * .115 + outside * 4) * arc + (x * .085 + outside * 2) * flare
+                out_sign = -1.0 if side == "Right" else 1.0
+                outer_side = g2.smoothstep(-16.0, 68.0, out_sign * x)
+                u = max(0.0, min(1.0, (y + 38.0) / 468.0))
+                # v3-r7: rounded convex outer cardigan curve on BOTH arms matching GT silhouette (fixes shaved-straight border!)
+                curve = math.sin(math.pi * u) ** 0.72
+                dx = out_sign * 13.0 * outer_side * curve + (x * 0.032) * math.sin(math.pi * u)
                 dx += 24 * turn * g2.smoothstep(18, 255, y)
-                if side == "Left":
-                    dx -= (2.8 + .085 * x) * g2.smoothstep(64, 340, y)
-                    if 80 <= bend <= 94:
-                        outer = g2.smoothstep(-25, 62, x)
-                        span = g2.smoothstep(38, 255, y) * (1 - g2.smoothstep(296, 430, y))
-                        dx += 35 * outer * span
                 dy = axial_shaft_offset(y, upper_top_y, CAP_R, CAP_R + L_UPPER, 1 - .38 * ud)
                 return dx, dy
             upper_defs.extend(g2.offset_surface(upper_mesh, key, upper_topo, shoulder))
@@ -931,8 +946,8 @@ def build(client, draft):
 
         et_mesh = meshes[f"ElbowTip{suf}"]
         et_keys = []
-        for ang in sorted(set(elbow_keys(suf)).union((-195, -140, -92, 0, 92, 140, 195))):
-            op_b = max(0, min(1, (abs(ang) - 92) / 48))
+        for ang in sorted(set(elbow_keys(suf)).union((-195, -178, -151, -122, -94, -72, 0, 72, 94, 122, 151, 178, 195))):
+            op_b = max(0.0, min(1.0, (abs(ang) - 72.0) / 16.0))
             for turn in open_vals:
                 key = {p_ea: ang}
                 if turn is not None:

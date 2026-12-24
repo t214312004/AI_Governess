@@ -54,7 +54,7 @@ V2_DIR = LAB / "authoring/v2-anatomy"
 RAW_V3 = V2_DIR / "raw/v3"
 PARTS_DIR = V2_DIR / "parts"
 ENV_DIR = LAB / ".cache/v2-anatomy-envelopes"
-QA_DIR = LAB / "reports/v3-r3/stage1-qa"
+QA_DIR = LAB / "reports/v3-r7/stage1-qa"
 
 PARTS_DIR.mkdir(parents=True, exist_ok=True)
 ENV_DIR.mkdir(parents=True, exist_ok=True)
@@ -875,6 +875,450 @@ def extract_v3r2_transition_hand(src_path: Path, crop_box, rot_deg: float, targe
     return spec, audit
 
 
+def slice_capsule_to_dims(rgba_img: Image.Image, target_w: int, target_total_h: int,
+                          cap_ratio: float = 0.5, bottom_is_cuff: bool = False,
+                          cuff_seam_y_frac: float | None = None, target_cuff_h: int = 78) -> Image.Image:
+    """Resize vertical capsule sleeve to exact target width & height WITHOUT squashing circular caps."""
+    bbox = rgba_img.getchannel("A").getbbox()
+    cropped = rgba_img.crop(bbox)
+    sw, sh = cropped.size
+    scale = target_w / float(sw)
+    uniform_h = int(round(sh * scale))
+    uni = cropped.resize((target_w, uniform_h), Image.Resampling.LANCZOS)
+
+    cap_h = int(round(target_w * cap_ratio))
+    if not bottom_is_cuff:
+        top_part = uni.crop((0, 0, target_w, cap_h))
+        bot_part = uni.crop((0, uniform_h - cap_h, target_w, uniform_h))
+        mid_src = uni.crop((0, cap_h, target_w, uniform_h - cap_h))
+        mid_h = target_total_h - 2 * cap_h
+        mid_dst = mid_src.resize((target_w, mid_h), Image.Resampling.LANCZOS)
+        out = Image.new("RGBA", (target_w, target_total_h), (0, 0, 0, 0))
+        out.paste(top_part, (0, 0))
+        out.paste(mid_dst, (0, cap_h))
+        out.paste(bot_part, (0, cap_h + mid_h))
+        return out
+    seam_y = int(round(float(cuff_seam_y_frac) * uniform_h))
+    top_part = uni.crop((0, 0, target_w, cap_h))
+    mid_src = uni.crop((0, cap_h, target_w, seam_y))
+    cuff_src = uni.crop((0, seam_y, target_w, uniform_h))
+    cuff_dst = cuff_src.resize((target_w, target_cuff_h), Image.Resampling.LANCZOS)
+    mid_h = target_total_h - cap_h - target_cuff_h
+    mid_dst = mid_src.resize((target_w, mid_h), Image.Resampling.LANCZOS)
+    out = Image.new("RGBA", (target_w, target_total_h), (0, 0, 0, 0))
+    out.paste(top_part, (0, 0))
+    out.paste(mid_dst, (0, cap_h))
+    out.paste(cuff_dst, (0, cap_h + mid_h))
+    return out
+
+
+def match_sleeve_colors_and_ink_v4(arr: np.ndarray, target_blue=(190.0, 219.0, 232.0),
+                                   target_cream=(253.0, 236.0, 220.0), target_ink=(22.0, 14.0, 15.0)) -> np.ndarray:
+    """Calibrate new v4 sleeves strictly to Torso blue/cream RGB and uniform ~2.65px charcoal-black ink."""
+    out = arr.copy()
+    r, g, b, a = out[:, :, 0], out[:, :, 1], out[:, :, 2], out[:, :, 3]
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+
+    # 1. Exact sky-blue cardigan match
+    is_sky = (a > 200) & ((b - r) > 10) & (r > 140) & (r < 228) & (b > 190)
+    if np.sum(is_sky) >= 100:
+        cur_b = np.array([float(np.median(out[:, :, c][is_sky])) for c in range(3)], dtype=np.float32)
+        delta_b = np.array(target_blue, dtype=np.float32) - cur_b
+        blue_w = np.clip(((b - r) - 6.0) / 14.0, 0.0, 1.0) * (a > 120)
+        for c in range(3):
+            out[:, :, c] = np.clip(out[:, :, c] + delta_b[c] * blue_w, 0.0, 255.0)
+
+    # 2. Exact warm cream cuff match
+    r, g, b = out[:, :, 0], out[:, :, 1], out[:, :, 2]
+    is_cr = (a > 200) & (r > 225) & (g > 200) & (b > 175) & ((r - b) > 14) & ((r - b) < 58)
+    if np.sum(is_cr) >= 80:
+        cur_cr = np.array([float(np.median(out[:, :, c][is_cr])) for c in range(3)], dtype=np.float32)
+        delta_cr = np.array(target_cream, dtype=np.float32) - cur_cr
+        cr_w = np.clip(((r - b) - 10.0) / 16.0, 0.0, 1.0) * np.clip((r - 210.0) / 25.0, 0.0, 1.0) * (a > 120)
+        for c in range(3):
+            out[:, :, c] = np.clip(out[:, :, c] + delta_cr[c] * cr_w, 0.0, 255.0)
+
+    # 3. Uniform crisp charcoal-black ink matching Torso & Hands (zero white halo!)
+    r, g, b = out[:, :, 0], out[:, :, 1], out[:, :, 2]
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    ink_w = np.clip((135.0 - lum) / 55.0, 0.0, 1.0) * (a > 40)
+    for c in range(3):
+        out[:, :, c] = out[:, :, c] * (1.0 - 0.85 * ink_w) + target_ink[c] * (0.85 * ink_w)
+    semi = (a > 0) & (a < 240)
+    for c in range(3):
+        out[:, :, c] = np.where(semi, target_ink[c], out[:, :, c])
+    return out
+
+
+def normalize_sleeve_taper(arr: np.ndarray, half_w_fn) -> np.ndarray:
+    """Smoothly resample each horizontal scanline of a sleeve onto exact tailored half-width profile half_w_fn(y).
+
+    Uses 1D-smoothed source bounds + analytic sub-pixel AA edge mask so borders are 100% vector-smooth
+    (ZERO 1px stairstep notches!) while preserving 100% of painted anime cel-shading and cloth folds.
+    """
+    h, w = arr.shape[:2]
+    cx = (w - 1) * 0.5
+    out = np.zeros_like(arr)
+    xs_grid = np.arange(w, dtype=np.float32)
+
+    # Measure continuous sub-pixel left/right foreground boundaries per row and smooth along y!
+    x0_arr = np.full(h, np.nan, dtype=np.float32)
+    x1_arr = np.full(h, np.nan, dtype=np.float32)
+    for y in range(h):
+        row_a = arr[y, :, 3]
+        fg = np.flatnonzero(row_a > 64.0)
+        if len(fg) >= 6:
+            x0_arr[y] = float(fg[0])
+            x1_arr[y] = float(fg[-1])
+    valid_ys = np.flatnonzero(~np.isnan(x0_arr))
+    if len(valid_ys) < 10:
+        return arr.copy()
+    # Smooth source center & half-width inside shaft rows (keep caps smooth too)
+    src_cx_raw = 0.5 * (x0_arr + x1_arr)
+    src_hw_raw = 0.5 * (x1_arr - x0_arr)
+    v0, v1 = int(valid_ys[0]), int(valid_ys[-1])
+    src_cx_s = np.interp(np.arange(h), valid_ys, src_cx_raw[valid_ys]).astype(np.float32)
+    src_hw_s = np.interp(np.arange(h), valid_ys, src_hw_raw[valid_ys]).astype(np.float32)
+    # Apply gentle Gaussian smoothing strictly on non-cap shaft rows so vertical silhouette is silky smooth!
+    shaft_slice = slice(min(h, v0 + 18), max(v0 + 18, v1 - 18))
+    src_cx_s[shaft_slice] = gaussian_filter(src_cx_s[shaft_slice], sigma=3.5)
+    src_hw_s[shaft_slice] = gaussian_filter(src_hw_s[shaft_slice], sigma=3.5)
+
+    for y in range(v0, v1 + 1):
+        dst_hw = float(half_w_fn(y, h, w))
+        if dst_hw < 1.5:
+            continue
+        src_cx = float(src_cx_s[y])
+        src_hw = max(2.0, float(src_hw_s[y]))
+        u = (xs_grid - cx) / dst_hw
+        src_x = src_cx + u * src_hw
+        # Smooth sub-pixel analytic alpha edge along exact target contour (ZERO sawtooth!)
+        edge_dist = dst_hw - np.abs(xs_grid - cx)
+        aa_mask = np.clip((edge_dist + 0.75) / 1.5, 0.0, 1.0)
+        for c in range(3):
+            out[y, :, c] = np.interp(src_x, xs_grid, arr[y, :, c], left=22.0, right=22.0)
+        src_a = np.interp(src_x, xs_grid, arr[y, :, 3], left=0.0, right=0.0)
+        out[y, :, 3] = np.minimum(src_a, aa_mask * 255.0)
+    return out
+
+
+def unify_sleeve_outer_ink(arr: np.ndarray, target_ink=(22.0, 14.0, 15.0), outer_ink_px: float = 2.65) -> np.ndarray:
+    """Keep outer cardigan silhouette outline crisp and uniform (~2.65px) after width normalization."""
+    out = arr.copy()
+    a = out[:, :, 3]
+    fg = a > 128.0
+    if not np.any(fg):
+        return out
+    dist_in = distance_transform_edt(fg)
+    outer_w = np.clip((outer_ink_px - dist_in) / 1.15, 0.0, 1.0) * (a > 20.0)
+    for c in range(3):
+        out[:, :, c] = out[:, :, c] * (1.0 - outer_w) + target_ink[c] * outer_w
+    semi = (a > 0) & (a < 240)
+    for c in range(3):
+        out[:, :, c] = np.where(semi, target_ink[c], out[:, :, c])
+    return out
+
+
+def build_consistent_open_cuff_back(forearm_r_arr: np.ndarray, target_w: int = 138, target_h: int = 337) -> Image.Image:
+    """Synthesize a clean, horn-free ForearmOpenBackR matching ForearmSideR's exact cuff width, cream color, & ink."""
+    out = np.zeros((target_h, target_w, 4), dtype=np.float32)
+    yy, xx = np.indices((target_h, target_w), dtype=np.float32)
+    cx = target_w * 0.5
+    # Measure exact cuff half-width near bottom of ForearmSideR (~62px)
+    cuff_row = forearm_r_arr[min(forearm_r_arr.shape[0] - 12, CAP_R + FOREARM_BLUE_LEN + CUFF_H - 12), :, 3]
+    cxs = np.flatnonzero(cuff_row > 128.0)
+    hw = 0.5 * (float(cxs[-1] - cxs[0])) if len(cxs) >= 20 else 62.0
+    hw = max(56.0, min(64.0, hw))
+
+    # Clean curved back-of-cuff oval tucked smoothly behind wrist (y ~ 292..335, zero sharp horns!)
+    y_rim_top = 294.0
+    y_bot_center = 334.0
+    nx = (xx - cx) / hw
+    inside_x = np.abs(nx) <= 1.0
+    # Outer bottom arc (gentle elliptical rim matching ForearmSideR's curved hem)
+    y_outer = y_rim_top + (y_bot_center - y_rim_top) * np.sqrt(np.clip(1.0 - nx * nx, 0.0, 1.0))
+    # Inner shaded opening cavity
+    y_inner_top = y_rim_top + 6.0
+    y_inner_bot = y_bot_center - 7.0
+    nx_in = (xx - cx) / (hw - 6.0)
+    y_inner = y_inner_top + (y_inner_bot - y_inner_top) * np.sqrt(np.clip(1.0 - nx_in * nx_in, 0.0, 1.0))
+
+    # Smooth AA mask of outer oval cup (y between y_rim_top and y_outer)
+    d_bot = y_outer - yy
+    d_top = yy - y_rim_top
+    d_side = (1.0 - np.abs(nx)) * hw
+    sdf_in = np.minimum(np.minimum(d_bot, d_top), d_side)
+    alpha = np.clip((sdf_in + 0.8) / 1.6, 0.0, 1.0) * 255.0
+
+    # Fill: warm shaded inner cuff lining [230, 202, 186] inside cavity, warm cream rim [253, 236, 220] on lip
+    in_cavity = (yy >= y_inner_top) & (yy <= y_inner) & (np.abs(nx_in) <= 1.0)
+    cav_w = gaussian_filter(in_cavity.astype(np.float32), sigma=1.1)
+    cream_rim = np.array([253.0, 236.0, 220.0], dtype=np.float32)
+    lining_sh = np.array([228.0, 198.0, 182.0], dtype=np.float32)
+    ink_col = np.array([22.0, 14.0, 15.0], dtype=np.float32)
+    for c in range(3):
+        out[:, :, c] = cream_rim[c] * (1.0 - cav_w) + lining_sh[c] * cav_w
+
+    # Crisp uniform 2.65px charcoal outline along bottom & outer sides (open top tucks inside front cuff!)
+    border_d = np.minimum(d_bot, d_side)
+    outer_ink = np.clip((2.75 - border_d) / 1.1, 0.0, 1.0) * (yy > y_rim_top + 2.0)
+    # Subtle inner rim accent line along inner curve
+    inner_edge = np.exp(-((yy - y_inner) ** 2) / 1.8) * (np.abs(nx_in) <= 0.96) * 0.55
+    total_ink = np.maximum(outer_ink, inner_edge)
+    for c in range(3):
+        out[:, :, c] = out[:, :, c] * (1.0 - total_ink) + ink_col[c] * total_ink
+    # Soft top fade so top horizontal edge never shows behind thin wrists
+    top_fade = np.clip((yy - y_rim_top) / 8.0, 0.0, 1.0)
+    out[:, :, 3] = alpha * top_fade
+    semi = (out[:, :, 3] > 0) & (out[:, :, 3] < 240) & (yy > y_rim_top + 6.0)
+    for c in range(3):
+        out[:, :, c] = np.where(semi, ink_col[c], out[:, :, c])
+    return Image.fromarray(np.clip(np.rint(out), 0, 255).astype(np.uint8), "RGBA")
+
+
+def build_sleek_sleeves_v4() -> dict:
+    """Build v5 natural-shaded, subtly folded UpperArmR/L, ForearmSideR/L, ForearmOpenBackR, & Elbow* layers."""
+    print("Building v5 natural cel-shaded & softly folded UpperArm, ForearmSide & consistent OpenCuff...", flush=True)
+    # --- 1. UpperArmR / UpperArmL (from raw-upper-arm-v5.jpg with gentle tailored cardigan taper & folds!) ---
+    raw_u = Image.open(RAW_V3 / "raw-upper-arm-v5.jpg").convert("RGB")
+    clean_u = extract_on_white_porter_duff(raw_u, white_thresh=238, sat_thresh=18)
+    total_uh = int(round(L_UPPER + 2 * CAP_R))  # 554 px
+    cap_u = slice_capsule_to_dims(clean_u, SLEEVE_W, total_uh, cap_ratio=0.5, bottom_is_cuff=False)
+
+    def upper_half_w(y, h, w):
+        r = w * 0.5 - 1.0  # 68.0 px -> full 136px width matching CAP_R=69 round elbow!
+        if y < CAP_R:
+            # Fuller tailored jacket shoulder crest (eliminates Torso-to-UpperArm shoulder step/drop-off!)
+            t = (CAP_R - y) / float(CAP_R)
+            return r * math.sqrt(max(0.0, 1.0 - (t ** 2.45)))
+        if y > h - CAP_R:
+            # TRUE FULL-RADIUS ROUND ELBOW CAP (1.00 * r, matching v3-r4's natural round elbows!)
+            t = (y - (h - CAP_R)) / float(CAP_R)
+            return r * math.sqrt(max(0.0, 1.0 - t * t))
+        # Subtle graceful convex upper-arm silhouette (no shaved-straight edge, no Popeye bulge!)
+        u = (y - CAP_R) / float(max(1, h - 2 * CAP_R))
+        return r * (0.985 + 0.015 * math.sin(math.pi * u) + 0.015 * (u * u))
+
+    arr_u = normalize_sleeve_taper(np.array(cap_u, dtype=np.float32), upper_half_w)
+    arr_u = match_sleeve_colors_and_ink_v4(arr_u)
+    arr_u = unify_sleeve_outer_ink(arr_u, outer_ink_px=2.70)
+    hu, wu = arr_u.shape[:2]
+    yy, xx = np.indices((hu, wu))
+    lum_u = 0.299 * arr_u[:, :, 0] + 0.587 * arr_u[:, :, 1] + 0.114 * arr_u[:, :, 2]
+
+    # Build shared horizontal elbow-zone cel shading profile C_elbow(x) so UpperArm bottom & ForearmSide top
+    # share ONE IDENTICAL smooth cloth gradient across the elbow overlap zone (eliminating any two-image seam
+    # while keeping the painted cardigan folds clearly visible on mid-upper-arm & mid-forearm!)
+    u_nx = np.clip((xx.astype(np.float32) - wu * 0.5) / (wu * 0.5), -1.0, 1.0)  # -1=outer lit, +1=inner shaded
+    s_inner = np.clip((u_nx - 0.18) / 0.72, 0.0, 1.0)
+    s_inner = s_inner * s_inner * (3.0 - 2.0 * s_inner)
+    s_hi = np.clip((-0.68 - u_nx) / 0.28, 0.0, 1.0)
+    elbow_grad = np.zeros((hu, wu, 3), dtype=np.float32)
+    base_sky = np.array([190.0, 219.0, 232.0], dtype=np.float32)
+    sh_peri = np.array([154.0, 190.0, 218.0], dtype=np.float32)
+    hi_sky = np.array([214.0, 234.0, 243.0], dtype=np.float32)
+    for c in range(3):
+        col_g = base_sky[c] * (1.0 - s_inner) + sh_peri[c] * s_inner
+        elbow_grad[:, :, c] = col_g * (1.0 - 0.55 * s_hi) + hi_sky[c] * (0.55 * s_hi)
+    # Smoothly fade UpperArm's lower 110px cloth into shared elbow_grad (preserving outer dark charcoal ink!)
+    is_cloth_u = (arr_u[:, :, 3] > 200) & (lum_u > 135)
+    u_elbow_w = np.clip((yy.astype(np.float32) - (hu - CAP_R - 95.0)) / 80.0, 0.0, 1.0) * is_cloth_u * 0.88
+    for c in range(3):
+        arr_u[:, :, c] = arr_u[:, :, c] * (1.0 - u_elbow_w) + elbow_grad[:, :, c] * u_elbow_w
+
+    # Remove dark ink strictly inside inner-chest shoulder merge zone (x > w*0.46, y < CAP_R + 62)
+    kill_ink = (lum_u < 155) & (arr_u[:, :, 3] > 20) & (xx > wu * 0.46) & (yy < CAP_R + 62)
+    for row in np.unique(np.nonzero(kill_ink)[0]):
+        cols = np.nonzero(kill_ink[row])[0]
+        ref_y = min(hu - 1, max(int(row), 20))
+        arr_u[row, cols, :3] = arr_u[ref_y, int(wu * 0.44), :3]
+
+    # Subtle set-in navy shoulder seam matching Torso
+    y_seam = yy.astype(np.float32)
+    t_s = np.clip((y_seam - 14.0) / float(CAP_R + 76), 0.0, 1.0)
+    x_seam = wu * 0.48 + (wu * 0.45) * (t_s ** 0.88)
+    dist_s = np.abs(xx - x_seam)
+    seam_w = np.where(
+        (y_seam >= 14) & (y_seam <= CAP_R + 90),
+        np.clip((1.8 - dist_s) / 1.1, 0.0, 1.0) * (np.maximum(0.0, np.sin(np.pi * t_s)) ** 0.75) * 0.62,
+        0.0,
+    ) * (arr_u[:, :, 3] > 220)
+    for c, sc in enumerate((44.0, 66.0, 114.0)):
+        arr_u[:, :, c] = arr_u[:, :, c] * (1.0 - seam_w) + sc * seam_w
+
+    right_of_seam = np.clip((xx - (x_seam + 2.0)) / 22.0, 0.0, 1.0)
+    top_zone = np.clip((CAP_R + 74 - yy) / 68.0, 0.0, 1.0)
+    arr_u[:, :, 3] *= 1.0 - top_zone * right_of_seam * 0.96
+
+    upper_r = Image.fromarray(np.clip(np.rint(arr_u), 0, 255).astype(np.uint8), "RGBA")
+    upper_l = upper_r.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    upper_r.save(PARTS_DIR / "UpperArmR.png")
+    upper_l.save(PARTS_DIR / "UpperArmL.png")
+
+    # --- 2. ForearmSideR / ForearmSideL: v3-r4 FULL ROUND ELBOW + v3-r5 NATURAL FOLDS & SNUG CUFF! ---
+    raw_f = Image.open(RAW_V3 / "raw-forearm-side-v5.jpg").convert("RGB")
+    clean_f = extract_on_white_porter_duff(raw_f, white_thresh=238, sat_thresh=18)
+    total_fh = CAP_R + FOREARM_BLUE_LEN + CUFF_H  # 371 px
+    # Verified blue->cream seam on raw-forearm-side-v5.jpg (seam_frac = 0.8843)
+    cap_f = slice_capsule_to_dims(
+        clean_f, SLEEVE_W, total_fh, cap_ratio=0.5,
+        bottom_is_cuff=True, cuff_seam_y_frac=0.8843, target_cuff_h=CUFF_H
+    )
+
+    def forearm_half_w(y, h, w):
+        r = w * 0.5 - 1.0  # 68.0 px -> TRUE FULL-RADIUS ROUND ELBOW (matches UpperArm & ElbowInk 1:1!)
+        if y < CAP_R:
+            t = (CAP_R - y) / float(CAP_R)
+            return r * math.sqrt(max(0.0, 1.0 - t * t))
+        # Stay full & round through elbow bend (y = CAP_R..CAP_R+28), then taper gracefully to snug v3-r5 cuff (0.905)!
+        u = min(1.0, max(0.0, (y - (CAP_R + 24.0)) / float(max(1, h - CAP_R - 32))))
+        hw = r * (1.00 - 0.095 * (3 * u * u - 2 * u * u * u))
+        if y > h - 10:
+            tc = (y - (h - 10)) / 10.0
+            hw *= math.sqrt(max(0.0, 1.0 - 0.22 * tc * tc))
+        return hw
+
+    arr_f = normalize_sleeve_taper(np.array(cap_f, dtype=np.float32), forearm_half_w)
+    arr_f = match_sleeve_colors_and_ink_v4(arr_f)
+    arr_f = unify_sleeve_outer_ink(arr_f, outer_ink_px=2.70)
+    hf, wf = arr_f.shape[:2]
+    yyf, xxf = np.indices((hf, wf))
+    cx, cy = wf / 2.0, float(CAP_R)
+    rad = np.hypot(xxf - cx, yyf - cy)
+    phi_deg = np.degrees(np.arctan2(yyf - cy, xxf - cx))  # -180=outer left, -90=elbow tip, 0=inner right
+    lum_f = 0.299 * arr_f[:, :, 0] + 0.587 * arr_f[:, :, 1] + 0.114 * arr_f[:, :, 2]
+    is_dark = (lum_f < 145) & (arr_f[:, :, 3] > 20)
+
+    ink_a = np.zeros_like(arr_f)
+    ink_b = np.zeros_like(arr_f)
+    fold_layer = np.zeros_like(arr_f)
+    top_z_a = np.clip((CAP_R + 10 - yyf) / 20.0, 0.0, 1.0)
+    # v3-r7: vector-smooth continuous SDF 2.75px outer charcoal stroke matching ForearmSideR's exact contour!
+    # Keep ElbowTip at 100% alpha down to yyf=CAP_R (phi=0 deg) so ElbowInk + polar-swept ElbowTip + ForearmSide
+    # form ONE 100% unbroken, notch-free 2.7px charcoal outline at 90-180 deg!
+    top_z_b = np.clip((CAP_R + 14 - yyf) / 14.0, 0.0, 1.0)
+    dist_in_f = distance_transform_edt(arr_f[:, :, 3] > 128.0)
+    smooth_stroke = np.clip((2.85 - dist_in_f) / 1.15, 0.0, 1.0) * (arr_f[:, :, 3] / 255.0)
+    arc_a_taper = np.clip((-104.0 - phi_deg) / 16.0, 0.0, 1.0)
+    arc_b_taper = np.clip((phi_deg - (-120.0)) / 16.0, 0.0, 1.0) * np.clip((6.0 - phi_deg) / 8.0, 0.0, 1.0)
+    for c, vc in enumerate((22.0, 14.0, 15.0)):
+        ink_a[:, :, c] = vc
+        ink_b[:, :, c] = vc
+    ink_a[:, :, 3] = smooth_stroke * top_z_a * arc_a_taper * 255.0
+    ink_b[:, :, 3] = smooth_stroke * top_z_b * arc_b_taper * 255.0
+
+    # Delicate soft inner-elbow fabric bend shading (subtle cel-shaded crease, NEVER a harsh dark boundary cut!)
+    u_fold = (xxf - wf * 0.58) / (wf * 0.38)
+    fold_y = (cy + 4.0) - 7.0 * (np.maximum(0.0, np.sin(np.pi * np.clip(u_fold, 0.0, 1.0))) ** 0.9)
+    d_fold = np.abs(yyf - fold_y)
+    in_sleeve = (rad < CAP_R - 3.0) | (yyf >= cy)
+    fold_span = np.clip(u_fold / 0.25, 0.0, 1.0) * np.clip((1.00 - u_fold) / 0.14, 0.0, 1.0)
+    fold_thick = 0.75 + 0.55 * np.clip(u_fold, 0.0, 1.0)
+    fold_line_a = np.clip((fold_thick - d_fold) / 0.95, 0.0, 1.0) * fold_span * in_sleeve * 0.26
+    sh_dy = fold_y - yyf
+    sh_a = (
+        np.clip(sh_dy / 3.5, 0.0, 1.0)
+        * np.clip((14.0 - sh_dy) / 10.0, 0.0, 1.0)
+        * np.clip((u_fold - 0.12) / 0.25, 0.0, 1.0)
+        * np.clip((0.98 - u_fold) / 0.14, 0.0, 1.0)
+        * in_sleeve * 0.24
+    )
+    for mask_a, col in ((sh_a, (144.0, 178.0, 210.0)), (fold_line_a, (82.0, 110.0, 148.0))):
+        a_old = fold_layer[:, :, 3] / 255.0
+        a_new = mask_a
+        a_out = a_new + a_old * (1.0 - a_new)
+        safe = np.maximum(a_out, 1e-6)
+        for c in range(3):
+            fold_layer[:, :, c] = (col[c] * a_new + fold_layer[:, :, c] * a_old * (1.0 - a_new)) / safe
+        fold_layer[:, :, 3] = np.clip(a_out * 255.0, 0.0, 255.0)
+
+    # Seamless upper-cap cloth fusion (v3-r7):
+    # 1) Remove ONLY the semicircular top cap ink strictly above yyf < CAP_R (NEVER erase shaft's inner border!)
+    side_arr = arr_f.copy()
+    top_cap_dark = is_dark & (yyf < CAP_R)
+    if np.any(top_cap_dark):
+        dy_c = (cy + 20) - yyf
+        dx_c = cx - xxf
+        d_c = np.maximum(np.hypot(dx_c, dy_c), 1.0)
+        sx_i = np.clip(np.rint(xxf + dx_c / d_c * 14.0).astype(int), 0, wf - 1)
+        sy_i = np.clip(np.rint(yyf + dy_c / d_c * 14.0).astype(int), 0, hf - 1)
+        erase_w = np.clip((CAP_R - 1.0 - yyf) / 8.0, 0.0, 1.0)
+        for c in range(3):
+            side_arr[:, :, c] = np.where(top_cap_dark, arr_f[:, :, c] * (1.0 - erase_w) + arr_f[sy_i, sx_i, c] * erase_w, side_arr[:, :, c])
+    # 2) Unify ForearmSide's upper 105px cloth shading with the EXACT SAME shared elbow_grad(x) used on UpperArm!
+    f_nx = np.clip((xxf.astype(np.float32) - wf * 0.5) / (wf * 0.5), -1.0, 1.0)
+    fs_in = np.clip((f_nx - 0.18) / 0.72, 0.0, 1.0)
+    fs_in = fs_in * fs_in * (3.0 - 2.0 * fs_in)
+    fs_hi = np.clip((-0.68 - f_nx) / 0.28, 0.0, 1.0)
+    f_elbow_grad = np.zeros((hf, wf, 3), dtype=np.float32)
+    for c in range(3):
+        col_g = base_sky[c] * (1.0 - fs_in) + sh_peri[c] * fs_in
+        f_elbow_grad[:, :, c] = col_g * (1.0 - 0.55 * fs_hi) + hi_sky[c] * (0.55 * fs_hi)
+    f_cloth_mask = (side_arr[:, :, 3] > 200) & ((0.299 * side_arr[:, :, 0] + 0.587 * side_arr[:, :, 1] + 0.114 * side_arr[:, :, 2]) > 135)
+    dome_blend = np.clip((CAP_R + 48 - yyf) / 96.0, 0.0, 1.0) * f_cloth_mask * 0.92
+    for c in range(3):
+        side_arr[:, :, c] = side_arr[:, :, c] * (1.0 - dome_blend) + f_elbow_grad[:, :, c] * dome_blend
+    # 3) Keep ForearmSide 100% SOLID OPAQUE blue cloth right up to CAP_R - 0.5 with crisp 2px AA!
+    #    (Deleted v3-r6's 22px rim_inner_soft alpha dissolve that made bent elbows transparent!)
+    rim_outer = np.clip((CAP_R - 0.5 - rad) / 2.0, 0.0, 1.0)
+    side_arr[:, :, 3] = np.where(yyf < CAP_R, np.minimum(side_arr[:, :, 3], rim_outer * 255.0), side_arr[:, :, 3])
+
+    forearm_r = Image.fromarray(np.clip(np.rint(side_arr), 0, 255).astype(np.uint8), "RGBA")
+    forearm_l = forearm_r.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    ink_r = Image.fromarray(np.clip(np.rint(ink_a), 0, 255).astype(np.uint8), "RGBA")
+    ink_l = ink_r.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    tip_r = Image.fromarray(np.clip(np.rint(ink_b), 0, 255).astype(np.uint8), "RGBA")
+    tip_l = tip_r.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    fold_r = Image.fromarray(np.clip(np.rint(fold_layer), 0, 255).astype(np.uint8), "RGBA")
+    fold_l = fold_r.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+    forearm_r.save(PARTS_DIR / "ForearmSideR.png")
+    forearm_l.save(PARTS_DIR / "ForearmSideL.png")
+    # Build matching clean, horn-free ForearmOpenBackR with identical cuff width, cream color, & ink!
+    build_consistent_open_cuff_back(side_arr, target_w=SLEEVE_W, target_h=337).save(PARTS_DIR / "ForearmOpenBackR.png")
+
+    # Build proper soft elbow-crease alpha gradient for ElbowShadeL.png (strictly upper elbow crease,
+    # ZERO alpha on lower shaft or cream cuff — matches build-v2-elbow-light.mjs contract!)
+    es_arr = np.zeros((hf, wf, 4), dtype=np.float32)
+    es_x = (wf / 2.0) - (xxf + 0.5)
+    es_y = (yyf + 0.5) - float(CAP_R)
+    def _smooth(lo, hi, val):
+        t = np.clip((val - lo) / (hi - lo), 0.0, 1.0)
+        return t * t * (3.0 - 2.0 * t)
+    es_fold = -48.0 + 0.38 * np.hypot(es_x - 8.0, 11.0)
+    es_hem = 1.0 - _smooth(es_fold - 9.0, es_fold + 9.0, es_y)
+    es_inner = _smooth(18.0, 52.0, -es_x) * (1.0 - _smooth(-25.0, 68.0, es_y))
+    es_shade = (es_hem + es_inner - es_hem * es_inner) * (1.0 - 0.61 * _smooth(28.0, 65.0, es_x))
+    es_shade *= (1.0 - _smooth(52.0, 74.0, es_y))  # strictly zero below elbow crease & cuff!
+    es_arr[:, :, 0] = 92.0
+    es_arr[:, :, 1] = 139.0
+    es_arr[:, :, 2] = 185.0
+    es_arr[:, :, 3] = np.clip(np.rint(255.0 * 0.28 * es_shade), 0.0, 255.0)
+    Image.fromarray(es_arr.astype(np.uint8), "RGBA").save(PARTS_DIR / "ElbowShadeL.png")
+    er_dx, er_dy, er_w, er_h = trim_and_save(ink_r, PARTS_DIR / "ElbowInkR.png", pad=2)
+    el_dx, el_dy, el_w, el_h = trim_and_save(ink_l, PARTS_DIR / "ElbowInkL.png", pad=2)
+    tr_dx, tr_dy, tr_w, tr_h = trim_and_save(tip_r, PARTS_DIR / "ElbowTipR.png", pad=2)
+    tl_dx, tl_dy, tl_w, tl_h = trim_and_save(tip_l, PARTS_DIR / "ElbowTipL.png", pad=2)
+    fr_dx, fr_dy, fr_w, fr_h = trim_and_save(fold_r, PARTS_DIR / "ElbowFoldR.png", pad=2)
+    fl_dx, fl_dy, fl_w, fl_h = trim_and_save(fold_l, PARTS_DIR / "ElbowFoldL.png", pad=2)
+
+    sx_r = X_MID - SHOULDER_HALF_SPAN
+    sx_l = X_MID + SHOULDER_HALF_SPAN
+    elbow_y = SHOULDER_Y + L_UPPER
+    return {
+        "UpperArmR": {"file": "UpperArmR.png", "side": "right", "x": int(round(sx_r - SLEEVE_W / 2)), "y": int(round(SHOULDER_Y - CAP_R)), "w": SLEEVE_W, "h": total_uh, "pivot": [sx_r, SHOULDER_Y], "order": 4},
+        "UpperArmL": {"file": "UpperArmL.png", "side": "left", "x": int(round(sx_l - SLEEVE_W / 2)), "y": int(round(SHOULDER_Y - CAP_R)), "w": SLEEVE_W, "h": total_uh, "pivot": [sx_l, SHOULDER_Y], "order": 2},
+        "ForearmSideR": {"file": "ForearmSideR.png", "side": "right", "x": int(round(sx_r - SLEEVE_W / 2)), "y": int(round(elbow_y - CAP_R)), "w": SLEEVE_W, "h": total_fh, "pivot": [sx_r, elbow_y], "order": 886},
+        "ForearmSideL": {"file": "ForearmSideL.png", "side": "left", "x": int(round(sx_l - SLEEVE_W / 2)), "y": int(round(elbow_y - CAP_R)), "w": SLEEVE_W, "h": total_fh, "pivot": [sx_l, elbow_y], "order": 876},
+        "ElbowInkR": {"file": "ElbowInkR.png", "side": "right", "x": int(round(sx_r - SLEEVE_W / 2)) + er_dx, "y": int(round(elbow_y - CAP_R)) + er_dy, "w": er_w, "h": er_h, "pivot": [sx_r, elbow_y], "order": 887},
+        "ElbowTipR": {"file": "ElbowTipR.png", "side": "right", "x": int(round(sx_r - SLEEVE_W / 2)) + tr_dx, "y": int(round(elbow_y - CAP_R)) + tr_dy, "w": tr_w, "h": tr_h, "pivot": [sx_r, elbow_y], "order": 888},
+        "ElbowFoldR": {"file": "ElbowFoldR.png", "side": "right", "x": int(round(sx_r - SLEEVE_W / 2)) + fr_dx, "y": int(round(elbow_y - CAP_R)) + fr_dy, "w": fr_w, "h": fr_h, "pivot": [sx_r, elbow_y], "order": 889},
+        "ElbowInkL": {"file": "ElbowInkL.png", "side": "left", "x": int(round(sx_l - SLEEVE_W / 2)) + el_dx, "y": int(round(elbow_y - CAP_R)) + el_dy, "w": el_w, "h": el_h, "pivot": [sx_l, elbow_y], "order": 877},
+        "ElbowTipL": {"file": "ElbowTipL.png", "side": "left", "x": int(round(sx_l - SLEEVE_W / 2)) + tl_dx, "y": int(round(elbow_y - CAP_R)) + tl_dy, "w": tl_w, "h": tl_h, "pivot": [sx_l, elbow_y], "order": 878},
+        "ElbowFoldL": {"file": "ElbowFoldL.png", "side": "left", "x": int(round(sx_l - SLEEVE_W / 2)) + fl_dx, "y": int(round(elbow_y - CAP_R)) + fl_dy, "w": fl_w, "h": fl_h, "pivot": [sx_l, elbow_y], "order": 879},
+    }
+
+
 def harmonize_hand_skin_and_ink(arr: np.ndarray, target_skin=(250.0, 219.0, 204.0),
                                 target_ink=(20.0, 11.0, 11.0), outer_ink_px: float = 2.75,
                                 top_open_rows: int = 18) -> np.ndarray:
@@ -932,26 +1376,41 @@ def harmonize_hand_skin_and_ink(arr: np.ndarray, target_skin=(250.0, 219.0, 204.
 
 
 def extract_v3r3_hd_closeup_hand(src_path: Path, scale: float, wy_raw: float, side: str, name: str,
-                                 target_skin=(250.0, 219.0, 204.0)) -> tuple[dict, dict]:
-    """Extract a dedicated 832x1248 close-up redrawn hand (Hand13..Hand17L) at native studio quality!
+                                 target_skin=(250.0, 219.0, 204.0), rotate_deg: float = 0.0,
+                                 extend_stub: bool = False) -> tuple[dict, dict]:
+    """Extract a dedicated 832x1248 close-up redrawn hand at native studio quality!
 
-    Directly downscales 2.0x-2.1x via LANCZOS (NO upscaling, NO synthetic wrist guessing!),
-    harmonizing skin tone & uniform ~2.75px #140B0B anime lineart to match GT Hand08/09/11!
+    Directly downscales 2.0x-3.0x via LANCZOS, harmonizing skin tone & uniform ~2.6px #140B0B anime lineart
+    to match GT Hand08/09/11! Optional rotate_deg aligns slanted wrists straight vertical; optional extend_stub
+    cleanly extends short bare forearm stubs up to 166px above wrist so they stay tucked inside cuffs.
     """
     raw_rgb = Image.open(src_path).convert("RGB")
+    if abs(rotate_deg) > 1e-3:
+        # Rotate around center on pure white background and transform wy_raw accurately
+        rw, rh = raw_rgb.size
+        raw_rgb = raw_rgb.rotate(rotate_deg, resample=Image.Resampling.BICUBIC, expand=False, fillcolor=(255, 255, 255))
+        # Estimate rotated y of wrist point near horizontal center
+        rad_r = math.radians(-rotate_deg)
+        wy_raw = rh * 0.5 + (wy_raw - rh * 0.5) * math.cos(rad_r)
     # Clean Porter-Duff extraction on pure #FFFFFF white at native 832x1248
     rgba_hi = extract_on_white_porter_duff(raw_rgb, white_thresh=238, sat_thresh=18)
     arr_hi = np.array(rgba_hi, dtype=np.float32)
     arr_hi = keep_largest_component(arr_hi, thresh=24)
 
-    # Harmonize skin tone + deepen charcoal-black ink + unify outer contour BEFORE 2x LANCZOS downscale!
+    # Remove any thin black horizontal cap line at the very top of bare forearm stub (e.g. raw-hand-04-v5)
+    top_nz_hi = np.flatnonzero(arr_hi[:, :, 3].max(axis=1) > 40)
+    if len(top_nz_hi):
+        y_trim_hi = int(top_nz_hi[0]) + 14
+        arr_hi[:y_trim_hi, :, 3] = 0.0
+
+    # Harmonize skin tone + deepen charcoal-black ink + unify outer contour BEFORE downscale!
     outer_hi = 3.45 / max(scale, 0.25)
     arr_hi = harmonize_hand_skin_and_ink(
         arr_hi, target_skin=target_skin, target_ink=(20.0, 11.0, 11.0),
         outer_ink_px=outer_hi, top_open_rows=28
     )
 
-    # Downscale cleanly via LANCZOS (true ~2x supersampled sub-pixel AA!)
+    # Downscale cleanly via LANCZOS (true 2x-3x supersampled sub-pixel AA!)
     nw = max(16, int(round(arr_hi.shape[1] * scale)))
     nh = max(16, int(round(arr_hi.shape[0] * scale)))
     scaled = np.array(
@@ -960,6 +1419,23 @@ def extract_v3r3_hd_closeup_hand(src_path: Path, scale: float, wy_raw: float, si
         dtype=np.float32
     )
     wy_s = wy_raw * scale
+
+    # Optional clean upward bare-forearm extension if top stub is shorter than 166px above wrist
+    top_nz = np.flatnonzero(scaled[:, :, 3].max(axis=1) > 30)
+    cur_stub = (wy_s - float(top_nz[0])) if len(top_nz) else 0.0
+    if extend_stub and cur_stub < 164.0 and len(top_nz):
+        need_top = max(0, int(math.ceil(174.0 - wy_s)))
+        if need_top > 0:
+            pad_top = np.zeros((need_top, scaled.shape[1], 4), dtype=np.float32)
+            scaled = np.vstack([pad_top, scaled])
+            wy_s += need_top
+        top_nz2 = np.flatnonzero(scaled[:, :, 3].max(axis=1) > 120)
+        y_src_row = int(top_nz2[0]) + 20
+        y_target_top = max(0, int(round(wy_s - 166.0)))
+        if y_target_top < y_src_row:
+            ref_row = scaled[y_src_row:y_src_row + 6].mean(axis=0)
+            for ry in range(y_target_top, y_src_row):
+                scaled[ry] = ref_row
 
     # Clean top feather right at the top of the native bare forearm stub (tucks deep inside cuff!)
     y_cut_top = max(0, int(round(wy_s - 166.0)))
@@ -1204,14 +1680,23 @@ def main():
         shutil.copy2(bak_parts_dir / "ElbowShadeL.png", PARTS_DIR / "ElbowShadeL.png")
     print(f"Restored {len(keep_v2_names)} proven high-res v2-r25 body/sleeve/hand parts!", flush=True)
 
-    # Harmonize Hand04 (from raw-hand-04-v2.jpg) skin tone + charcoal-black ink width to match GT Hand08/09/11!
-    h4_arr = np.array(Image.open(PARTS_DIR / "Hand04.png").convert("RGBA"), dtype=np.float32)
-    h4_arr = harmonize_hand_skin_and_ink(
-        h4_arr, target_skin=(250.0, 219.0, 204.0), target_ink=(20.0, 11.0, 11.0),
-        outer_ink_px=3.40, top_open_rows=18
+    # 1b. Replace UpperArmR/L, ForearmSideR/L & Elbow* with brand-new sleek seamless v4 redraws!
+    specs.update(build_sleek_sleeves_v4())
+
+    # 1c. Replace Hand01 (idle_listen_1 viewer-L clasping hand), Hand04 (collecting_1 viewer-R hanging hand),
+    # and Hand07 (hot_listen_1 viewer-R back hand) with brand-new GT-faithful 832x1248 studio redraws!
+    specs["Hand01"], hand_audit["Hand01"] = extract_v3r3_hd_closeup_hand(
+        RAW_V3 / "raw-hand-01-v5.jpg", 84.0 / 252.0, 470.0, "right", "Hand01",
+        rotate_deg=-8.4, extend_stub=True
     )
-    Image.fromarray(np.clip(np.rint(h4_arr), 0, 255).astype(np.uint8), "RGBA").save(PARTS_DIR / "Hand04.png")
-    hand_audit["Hand04"] = measure_hand(PARTS_DIR / "Hand04.png", *specs["Hand04"]["wrist_local"], "v3-r3-harmonized/Hand04.png")
+    specs["Hand04"], hand_audit["Hand04"] = extract_v3r3_hd_closeup_hand(
+        RAW_V3 / "raw-hand-04-v5.jpg", 78.0 / 190.0, 390.0, "left", "Hand04",
+        rotate_deg=0.0, extend_stub=True
+    )
+    specs["Hand07"], hand_audit["Hand07"] = extract_v3r3_hd_closeup_hand(
+        RAW_V3 / "raw-hand-07-v7.jpg", 0.588, 572.0, "left", "Hand07",
+        rotate_deg=-2.8, extend_stub=True
+    )
 
     # 2. Build pixel-exact v3-r3 Head / Chin / Neck / Hair / Earrings layers!
     specs.update(build_head_hair_neck_earrings_v3r2(idle_rgba, idle_w_arr))
@@ -1239,16 +1724,45 @@ def main():
     for name, info in specs.items():
         Image.new("RGBA", (info["w"], info["h"]), (255, 255, 255, 255)).save(ENV_DIR / f"{name}.png")
 
+    # Calibrate symmetrical human-proportion arm poses for idle_listen_1, speaking_3, and speaking_7!
+    poses = json.loads(json.dumps(bak_spec["poses"]))
+    # idle_listen_1: symmetrical sleek elbows & viewer-left Hand01 snugly grasping viewer-right wrist like GT!
+    poses["idle_listen_1"]["right"].update({
+        "sx": 2, "sy": 2.0, "upper_deg": 6.4, "upper_depth": 0.04,
+        "elbow_deg": -68.5, "forearm_depth": 0.50, "wrist_deg": -15.0, "cuff_slide": -10,
+    })
+    poses["idle_listen_1"]["left"].update({
+        "sx": 0, "sy": 2.0, "upper_deg": -6.4, "upper_depth": 0.04,
+        "elbow_deg": 68.5, "forearm_depth": 0.44, "wrist_deg": -8.0, "cuff_slide": -10,
+    })
+    # collecting_1 viewer-right (L) hanging arm: pixel-exact vertical alignment matching GT!
+    poses["collecting_1"]["left"].update({
+        "sx": 4, "sy": -1, "upper_deg": -2.8, "elbow_deg": -1.5, "forearm_depth": 0.012, "wrist_deg": 0.5,
+    })
+    # speaking_1/3/7 & sending_1 shoulders: lift sy cleanly so shoulders sit FLUSH with Torso (ZERO step/drop-off!)
+    poses["speaking_1"]["right"].update({"sy": 10})
+    poses["speaking_1"]["left"].update({"sy": 12})
+    poses["sending_1"]["right"].update({"sy": 10})
+    poses["sending_1"]["left"].update({"sy": 12})
+    poses["speaking_3"]["right"].update({"sy": 12})
+    poses["speaking_3"]["left"].update({
+        "sx": 10, "sy": 12, "upper_deg": -3.2, "elbow_deg": 86.0, "forearm_depth": 0.06,
+    })
+    poses["speaking_7"]["right"].update({"sy": 10})
+    poses["speaking_7"]["left"].update({
+        "sx": 12, "sy": 12, "upper_deg": -5.8, "elbow_deg": 89.0, "forearm_depth": 0.10,
+    })
+
     bundle = {
-        "revision": "v3-r3",
+        "revision": "v3-r7",
         "anatomy": bak_spec["anatomy"],
         "parts": specs,
-        "poses": bak_spec["poses"],
+        "poses": poses,
     }
     (V2_DIR / "parts-spec.json").write_text(json.dumps(bundle, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     generate_v3r2_qa(specs, hand_audit, idle_rgba)
     audit_full_consistency(idle_rgba)
-    print(f"Prepared {len(specs)} commercial-grade v3-r3 parts + SharedSkinV2.png + QA + Consistency Audit!", flush=True)
+    print(f"Prepared {len(specs)} commercial-grade v3-r4 parts + sleek sleeves + SharedSkinV2.png + QA!", flush=True)
 
 
 if __name__ == "__main__":

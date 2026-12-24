@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 
 const sdk = 'vendor/cubism/CubismSdkForWeb-5-r.5/';
 const out = '../../ai_voice_assistant/assets/live2d/';
-const revision = 'v3-r3';
+const revision = 'v3-r7';
 const pkg = JSON.parse(await readFile('reports/' + revision + '/package-check.json'));
 assert.equal(pkg.revision, revision);
 const files = new Map();

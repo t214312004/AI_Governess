@@ -1,6 +1,84 @@
 # 愛管家（Sophia）Live2D 模型接手交接書
 
-## 2026-12-23 · v3-r3 五張過渡手專用高解析重繪＋全角色膚色／衣色／描線一致性精修（已安裝至主程式）
+## 2026-12-24 · v3-r7 實心手肘與連續極座標黑線外框＋原圖級 Hand07 重繪＋雙側上臂圓潤外弧（已安裝至主程式）
+
+- **目前活躍版本為 `v3-r7`**（針對 `v3-r6` 逐圖 5 處標註回饋逐一徹底根治）：
+- **1. 消除彎肘半透明透色與缺邊（`speaking_1` 178° 彎肘 & `idle->coll` ~95° 中途彎肘）**：
+  - 於 `tools/prepare-v3-parts.py` 刪除 `ForearmSide` 上帽的 22 px 透明淡出（`rim_inner_soft`），改為全程實心不透明（`alpha = 255` 至 `CAP_R - 0.5` 配 2 px AA），徹底根除彎肘時後方粉紅手掌或白色背景透出布面的問題；同時在 `bake-v3-sleeves.mjs` 將帽緣額外壓暗柔化至 `0.10` 以維持直臂無接縫。
+  - 以與 `ForearmSide` 相同的連續 SDF 距離場生成無鋸齒 `2.70 px` 炭黑弧線 `ElbowInk`（`-180°..-104°`）與 `ElbowTip`（`-120°..+4°`），並於 `tools/rig-v3-anatomy.py` 的 `finish_contours()` 導入**極座標隨彎角展開（`phi_end = bend - 180° + 5°`）**與 `72° -> 88°` 提早顯現曲線：90°–115° 彎肘時外框 100% 飽滿圓潤且精準停於上臂邊界（不切入布面），178° 折肘時展開至 `+3°` 與前臂內側線無縫相接，零斷線。
+- **2. 修復待機直臂內側邊界黑線缺口（`Straight Elbow`）**：
+  - 刪除 `prepare-v3-parts.py` 中 `inner_taper_w` 對 `y = CAP_R..CAP_R + 26` 內側黑線的誤刪，僅保留 `yyf < CAP_R` 圓帽內側描線清除，恢復 100% 連續無缺口的直臂內側炭黑外框。
+- **3. 重繪 `hot_listen_1` 畫面右側背面手（`Hand07`）**：
+  - 參照原圖 `hot_listen_1.png` 專用重繪 `832×1248` 獨立 3/4 背面左腕手 `raw-hand-07-v7.jpg`（移除舊版外翻突出拇指塊、爪狀手指與 `1.85 px` 淡棕細線），校正 `-2.8°` 筆直手腕並提取為均勻炭黑描線（`3.32 px`、`[21, 11, 11]`）與一致膚色（`[250, 218, 203]`），同步歸零 `PALM_BIND`/`SKIN_CENTER` 並校準 `FLEX["Hand07"]`，使 `hot_listen_1` 雙手合握幾乎與原圖無異。
+- **4. 雙側上臂外側邊界圓潤外弧（左右手對稱修正）**：
+  - 於 `tools/rig-v3-anatomy.py` 的 `shoulder()` 移除舊版 `UpperArmL` 內削項，並對左右上臂對稱施加平滑外凸曲線 `out_sign * 13.0 * outer_side * sin(pi * u)^0.72`，消除兩側上臂過於削直的觀感且絕不產生過凸腫塊。
+- **品管證據**：
+  - 五大姿勢原圖像素差圖、三方比較與 14 秒 30 FPS 實機錄影：`reports/v3-r7/forensic/`（`diagnose-arms-after.png`、`forensic-v2-vs-v3r7-vs-gt.png`、`v3-r7-live-audit.mp4`、`sending-eye-closeup.mp4`）。
+  - Stage 3 官方 Cubism Web SDK 5-r.5 圖表：`reports/v3-r7/stage3-qa/`（`closeups-v3.png`、`transitions-key-v3.png`、`endpoints-v3.png`、`physics-sway-v3.png`、`qa-metrics.json`）。
+
+---
+
+## 2026-12-24 · v3-r6 綜合 v3-r4 圓潤手肘與 v3-r5 自然皺摺／合身袖口＋肩膀無縫對齊＋舉手過胸後翻轉節奏（已由 v3-r7 取代）
+
+- **目前活躍版本為 `v3-r6`**（針對 `v3-r5` 逐圖 7 處標註回饋一次收斂到位）：
+- **1. 上臂自然外弧＋圓潤無縫手肘（綜合 `v3-r4` 手肘優點與 `v3-r5` 皺摺／袖口優點）**：
+  - 於 `tools/prepare-v3-parts.py` 與 `tools/rig-v3-anatomy.py` 恢復上臂柔和外凸弧度（`0.064 * arc`），消除上臂削直感。
+  - 將 `UpperArm` 下肘帽與 `ForearmSide` 上肘帽恢復滿圓半徑 `CAP_R = 69 px`（`sleeve_profile` 微調為 `0.020 + 0.055 * bulge`），根除 `v3-r5` 橢圓窄肘造成的尖細手肘與外框缺口；肘下仍優雅收往 `v3-r5` 的統一合身袖口。
+  - 於肘部重疊區 `±55 px` 將上下臂布面收斂至同一條天藍→紫藍水平漸層（保留上臂／前臂中段的繪製布面微皺摺），並將 `ForearmSide` 上內緣描線平滑漸隱、柔化 `ElbowFold` 內折線，徹底消除 90° 彎肘與待機肘的兩圖接痕。
+- **2. 肩膀無縫對齊**：
+  - 飽滿 `UpperArm` 上肩帽弧線（`1 - t^2.45`）並將 `speaking_1/3/7` 與 `sending_1` 的 `sy` 自 `25–26` 拉回 `10–12`，消除肩線落差。
+- **3. 延後畫面左手舉起翻轉 180° 至超過胸部高度**：
+  - 修改 `viewer/v2-motion.mjs`（同步更新 `tests/v2-motion.test.mjs` 35/35 通過）：從待機合掌（`Hand01`）舉手至 `collecting_1` / `speaking_1` / `speaking_7` 時維持手背朝外直到通過胸部高度（`swapR = 0.68`，`t <= 0.50` 皆維持 `Hand01`），再經 `Hand14`（直立微轉）→ `Hand13`／`Hand15` 於胸上自然翻轉朝外；放下時則對稱於高處先收轉再落回腰前。
+- **品管證據**：
+  - 四組重點原圖差圖、三方比較、3 倍特寫與 20 格轉場：`reports/v3-r6/forensic/`（`diagnose-arms-after.png`、`forensic-v2-vs-v3r6-vs-gt.png`、`v3-r6-live-audit.mp4`）與 `reports/v3-r6/stage3-qa/`（`closeups-v3.png`、`transitions-key-v3.png`、`endpoints-v3.png`）。
+
+---
+
+## 2026-12-23 · v3-r5 自然布面皺摺雙袖＋全姿勢統一合身袖口＋原圖級 Hand01/Hand04 重繪與待機握腕校準（已由 v3-r6 取代）
+
+- **目前活躍版本為 `v3-r5`**（保留 `v3-r4` 全部去腫塊、無縫肘部與 `refine_eye_blink` 閉眼骨架／節奏升級，並針對 `v3-r4` 檢視回饋完成 4 項高精細度原圖對齊精修）：
+- **1. `idle_listen_1` 畫面左手（`Hand01`）原圖級重繪＋自然覆握畫面右手腕**：
+  - 根因：舊版 `Hand01.png` 輪廓偏方硬且缺拇指輪廓，加上 `rig-v3-anatomy.py` 中 `PALM_BIND["Hand01"]` 遺留 `shift = -34 px` 將手掌往袖口回縮，使左手無法覆握住右手腕。
+  - 修正：參照原圖 `idle_listen_1.png` 專用重繪 `832×1248` 近景 `raw-hand-01-v5.jpg`（含柔圓指節、四指微捲與右側拇指弧度），以 `-8.4°` 校正筆直手腕並 3× Lanczos 提取（膚色 `[250, 218, 204]`、描線 `2.77 px`）；移除 `-34 px` 回縮偏移，並將 `idle_listen_1` 姿勢校準至畫面左手自然覆握畫面右手腕與袖口交界。
+- **2. 左右上臂與前臂（`UpperArmR/L`、`ForearmSideR/L`）自然合身布面層次與微皺摺**：
+  - 根因：`v3-r4` 袖子過於直筒平滑，且 `bake-v3-sleeves.mjs` 舊版程式碼覆寫了 84%–94% 藍袖像素成單一平塗色，抹除了布料層次。
+  - 修正：重新繪製含柔和紫藍內側陰影與細緻布面微皺摺之 `raw-upper-arm-v5.jpg` 與 `raw-forearm-side-v5.jpg`，以 1D 高斯平滑 `normalize_sleeve_taper()` 保留優雅微收腰輪廓與零鋸齒描線，並移除 `bake-v3-sleeves.mjs` 的平塗覆寫層以 100% 呈現繪製皺摺與光影；於 `rig-v3-anatomy.py` 恢復柔和的 `0.038 * arc` 外套垂墜。
+- **3. `speaking_3` / `speaking_7` 畫面左袖口收斂＋全姿勢袖口外觀統一**：
+  - 根因：`rig-v3-anatomy.py` 的 `right_sleeve()` 在 `opening=True` 時把袖口橫向撐寬 `+26.5%`、邊緣下扯 `+30 px` 形成喇叭口，且舊版背面內襯 `ForearmOpenBackR.png` 兩側帶尖角。
+  - 修正：將開袖變形大幅收斂為自然微透視（`dx += 0.045 * x * flare`、`dy += 9 * (x/58)^2`），並於 `prepare-v3-parts.py` 以 `build_consistent_open_cuff_back()` 依 `ForearmSideR` 同寬同色同線寬重製圓潤無尖角之 `ForearmOpenBackR.png`，使全部 7 組標準姿勢呈現一致的合身米白針織袖口。
+- **4. `collecting_1` 畫面右手（`Hand04`）原圖級重繪與垂臂對齊**：
+  - 參照原圖 `collecting_1.png` 專用重繪 `832×1248` 近景 `raw-hand-04-v5.jpg`（圓弧拇指、細緻虎口縫隙與自然垂放層次五指，膚色 `[250, 219, 204]`、描線 `2.72 px`），並移除舊版 `PALM_BIND`/`SKIN_CENTER` 偏移與微調垂臂位置至與原圖重合。
+- **品管證據**：
+  - 四大重點前後與原圖像素差圖：`reports/v3-r5/forensic/diagnose-arms-after.png`、`forensic-v2-vs-v3r5-vs-gt.png`。
+  - 14 秒五狀態 30 FPS 實機錄影：`reports/v3-r5/forensic/v3-r5-live-audit.mp4`。
+  - Stage 3 官方 Cubism Web SDK 5-r.5 圖表：`reports/v3-r5/stage3-qa/`（`endpoints-v3.png`、`closeups-v3.png`、`transitions-key-v3.png`、`physics-sway-v3.png`、`qa-metrics.json`）。
+
+---
+
+## 2026-12-23 · v3-r4 雙袖重繪去腫塊與對接無縫化＋SENDING 閉眼骨架與節奏全面重製（已由 v3-r5 取代）
+
+- **目前活躍版本為 `v3-r4`**（針對 `v3-r3` 實機檢視發現的三項具體瑕疵逐一根除：畫面右上臂外凸、待機肘部腫脹與接縫／右下臂過長、以及 `SENDING` 慢速閉眼不自然）。
+- **1. `speaking_3` / `speaking_7` 畫面右上臂（`UpperArmL`）異常粗大與外凸根治**：
+  - 根因：`tools/rig-v3-anatomy.py` 遺留於手肘彎折 `80°..94°` 時將 `UpperArmL` 外緣額外膨脹 `+35 px` 的邏輯，疊加 `arc/flare` 與過大肩部偏移造成上臂明顯凸出。
+  - 修正：刪除遺留 `+35 px` 上臂膨脹並大幅收斂 `arc/flare` 與 `sleeve_profile()`；重繪兩張乾淨無硬折線之專用 `832×1248` 外套袖子（`raw-upper-arm-v4.jpg`、`raw-forearm-side-v4.jpg`），並將 `speaking_3`/`speaking_7` 畫面右臂微調貼合原圖自然肩袖輪廓（`diagnose-arms-after.png` 零紅色外凸）。
+- **2. `idle_listen_1` 肘部腫脹、上下臂接縫與畫面右下臂（`ForearmSideL`）比例失衡根治**：
+  - 根因：`sleeve_profile()` 膨脹手肘圓帽達 `+24.6%`，舊袖子有高反差斜折紋在未柔化圓帽邊界撞線，且舊設定左／右前臂 `forearm_depth` 嚴重不對稱（`L=0.02` vs `R=0.90`）導致畫面右下臂比原圖垂低 `104 px`。
+  - 修正：以 `build_sleek_sleeves_v4()` 統一新袖天藍外套色（`[190, 219..220, 232]`）、米白袖口（`[253, 236, 220]`）與描線粗細（`2.75–2.99 px`），上帽內側做 18px 平滑融邊，重作只作用在上肘內折之柔和 `ElbowShadeL.png` 並調柔 `bake-v3-sleeves.mjs` 人工帽緣壓暗；同時將 `idle_listen_1` 雙臂調整為對稱人體比例（`R: upper_deg=6.6, elbow_deg=-67.0, forearm_depth=0.58`; `L: upper_deg=-6.6, elbow_deg=67.5, forearm_depth=0.46`），肘部纖細、上下臂完全無接縫、雙袖口與合掌位置對稱自然。
+- **3. `SENDING` 閉眼「過程長相＋速度」雙重根治**：
+  - 根因診斷（見 `reports/v3-r4/forensic/diagnose-sending-eyes.png` 與 `eye-open-sweep.png`）：
+    1. **骨架幾何問題**：`polish-v11` 的 `SharedLidL/R` 變形器在閉眼時將開眼上睫毛整片垂直壓扁至 `0.025`，導致 `EyeOpen = 0.12..0.30` 時上睫毛細成 `1.5–2 px` 細線，同時閉眼睫毛也被壓成 `2.3 px`、白鞏膜（`ArtMeshFaceDetail8/9`）卻在 `0.02` 就跳滿不透明度，形成「無睫毛白縫」怪象。
+    2. **速度與視線問題**：舊版 `sending_1` 維持仰視（`ParamEyeBallY = +0.14`）並以緩慢 550ms/800ms 五次 S 曲線拉長停留在怪異半閉區間的時間。
+  - 雙管齊下修正：
+    - 在 `tools/rig-v3-legs.py` 新增 `refine_eye_blink()`（以 `ArtMeshEyewhite` 上緣無因次精準鎖定睫毛下緣零縫隙、僅在局部空間補償上睫毛厚度，並消除開／閉睫毛交疊重影、延後鞏膜開啟至 `0.13..0.22`），使 `EyeOpen = 1.00 → 0.00` 每一階（包含慢動作逐格檢視）皆維持豐盈自然睫毛。
+    - 在 `viewer/v2-motion.mjs` 與 `viewer/v2-session.ts` 新增 `contemplateBlend(seconds)`（並更新 `Contemplate` 動作檔與單元測試 `35/35`）：先自然低垂視線（`ParamEyeBallY -= 0.42`）、再以重力加速人類閉眼曲線 `1 - u^2.15`（`150 ms` 閉眼 / `180 ms` 張眼）與從容點頭節奏（`700–800 ms`）自然銜接。
+- **品管證據**：
+  - 前後手臂輪廓差圖與 `EyeOpen` 逐階特寫：`reports/v3-r4/forensic/`（`diagnose-arms.png` vs `diagnose-arms-after.png`、`eye-open-sweep.png`、`forensic-v2-vs-v3r4-vs-gt.png`）。
+  - 動態實拍 MP4 檢核：`reports/v3-r4/forensic/sending-eyes-closeup.mp4`（30 FPS 近景閉眼全過程）與 `reports/v3-r4/forensic/v3-r4-live-audit.mp4`（14 秒 30 FPS 五狀態實機）。
+  - Stage 3 官方 Cubism Web SDK 5-r.5 圖表：`reports/v3-r4/stage3-qa/`（`endpoints-v3.png`、`closeups-v3.png`、`transitions-key-v3.png`、`physics-sway-v3.png`、`qa-metrics.json`）。
+
+---
+
+## 2026-12-23 · v3-r3 五張過渡手專用高解析重繪＋全角色膚色／衣色／描線一致性精修（已由 v3-r4 取代）
 
 - **目前活躍版本為 `v3-r3`**（基於 `v3-r2` 全面重繪 5 張專用 `832×1248` 近景過渡手並完成全角色定量膚色／衣色／邊界黑線粗細統一校準）。
 - **5 張過渡手部原圖級重繪（`authoring/v2-anatomy/raw/v3/raw-hand-{13,14,15,16,17L}-v3.jpg`）**：

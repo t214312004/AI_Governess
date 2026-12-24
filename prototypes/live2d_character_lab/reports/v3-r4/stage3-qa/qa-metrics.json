@@ -1,0 +1,86 @@
+{
+  "revision": "v3-r1",
+  "drawableCount": 84,
+  "paramCount": 62,
+  "keyParams": {
+    "ParamHairFront": {
+      "min": -1,
+      "max": 1,
+      "def": 0
+    },
+    "ParamHairBack": {
+      "min": -1,
+      "max": 1,
+      "def": 0
+    },
+    "ParamHairSideR": {
+      "min": -1,
+      "max": 1,
+      "def": 0
+    },
+    "ParamHairSideL": {
+      "min": -1,
+      "max": 1,
+      "def": 0
+    },
+    "ParamEarringSwing": {
+      "min": -1,
+      "max": 1,
+      "def": 0
+    },
+    "ParamArmRightHandShape": {
+      "min": 0,
+      "max": 9,
+      "def": 0
+    },
+    "ParamArmLeftHandShape": {
+      "min": 0,
+      "max": 5,
+      "def": 0
+    }
+  },
+  "physicsSamples": [
+    {
+      "frame": 0,
+      "ParamHairFront": -0.00027,
+      "ParamHairSideR": -0.00025,
+      "ParamHairSideL": 0.00062,
+      "ParamHairBack": -0.0002,
+      "ParamEarringSwing": -0.0001
+    },
+    {
+      "frame": 14,
+      "ParamHairFront": 0.03526,
+      "ParamHairSideR": 0.08824,
+      "ParamHairSideL": 0.13361,
+      "ParamHairBack": 0.04401,
+      "ParamEarringSwing": 0.28341
+    },
+    {
+      "frame": 24,
+      "ParamHairFront": 0.13533,
+      "ParamHairSideR": 0.3018,
+      "ParamHairSideL": 0.36777,
+      "ParamHairBack": 0.20598,
+      "ParamEarringSwing": 0.5325
+    },
+    {
+      "frame": 38,
+      "ParamHairFront": -0.01946,
+      "ParamHairSideR": 0.01831,
+      "ParamHairSideL": 0.09212,
+      "ParamHairBack": 0.09205,
+      "ParamEarringSwing": -0.33034
+    },
+    {
+      "frame": 56,
+      "ParamHairFront": -0.12566,
+      "ParamHairSideR": -0.28111,
+      "ParamHairSideL": -0.24464,
+      "ParamHairBack": -0.26579,
+      "ParamEarringSwing": -0.17838
+    }
+  ],
+  "nanErrors": [],
+  "consoleErrors": []
+}
